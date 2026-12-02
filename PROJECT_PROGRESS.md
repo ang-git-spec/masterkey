@@ -4,12 +4,11 @@
 **Current phase**: Phase 1 — Project Foundation
 **Current step**: Step 4 — Project constitution and persistent documentation (in progress)
 **Current branch**: `main`
-**Last successful validation**: 2026-12-02 — Persistent documentation structural checks
-passed (no unresolved placeholders, required headings present, no trailing whitespace);
-project-owner content review pending
-**Last successful commit (this task)**: `5adc730` — `docs: add persistent project documentation and fix AGENTS.md filename`
-**Repository state**: Commit `5adc730` records the persistent documentation. A progress
-update recording this hash is uncommitted; see the Repository Note below.
+**Last successful validation**: 2026-12-02 — Feature 001 specification validated; 5
+clarifications resolved; quality checklist 16/16
+**Last successful commit (this task)**: `ebc8ab7` — `spec: add two-secret password generation feature specification`
+**Repository state**: Commit `ebc8ab7` records Feature 001. A progress update recording this
+hash is uncommitted; see the Repository Note below.
 
 ## Phase 1 — Project Foundation
 
@@ -166,19 +165,28 @@ Planned objectives:
 | 2026-12-01 | `8fa75cc` | Constitution and Spec Kit foundation | `main` | Pre-existing; not created by this task |
 | 2026-12-02 | `a6937bc` | Context7 configuration and initial agent instructions | `main` | Pre-existing; not created by this task |
 | 2026-12-02 | `5adc730` | Persistent project documentation and AGENTS.md filename correction | `main` | Committed; includes all four documentation files |
+| 2026-12-02 | `8b0ea78` | Record documentation commit hash in project progress | `main` | Committed |
+| 2026-12-02 | `ebc8ab7` | Feature 001 two-secret password generation specification | `main` | Committed; specification and quality checklist |
 
 ## Repository Note
 
-`git log` shows three relevant commits:
+`git log` shows five relevant commits:
 
 - `8fa75cc` — MasterKey constitution and Spec Kit foundation (2026-12-01).
 - `a6937bc` — Context7 MCP configuration and initial agent instructions (2026-12-02).
 - `5adc730` — Persistent project documentation and AGENTS.md filename correction
   (2026-12-02).
+- `8b0ea78` — Documentation commit-hash progress update (2026-12-02).
+- `ebc8ab7` — Feature 001 two-secret password generation specification (2026-12-02).
 
 Commit `5adc730` includes all four persistent documentation files and removes the
 malformed `AGENTS.md ` path. Git tracks exactly one file named `AGENTS.md`, and all 11
 sections, including the Context7 policy, remain intact.
+
+Commit `ebc8ab7` adds the Feature 001 specification and its quality checklist. Five
+clarifications were resolved: standalone verification record, basic policy scope,
+case-insensitive identifier normalization, 12-character passphrase minimum with a
+weak-choice warning, and verification record embedded in the keyfile.
 
 This progress update records the confirmed commit hash but is not yet committed. A
 follow-up commit requires explicit project-owner approval.
@@ -187,9 +195,11 @@ follow-up commit requires explicit project-owner approval.
 
 - Phase 1, Step 4 is in progress.
 - The constitution and four mandatory persistent documentation files exist.
-- Commit `5adc730` has been created; no push has occurred.
-- The progress update recording `5adc730` is uncommitted and awaits approval.
-- The next action is project-owner review of the documentation and validation of Step 4.
+- Commit `ebc8ab7` has been created; no push has occurred.
+- Feature 001 specification and clarifications are complete; planning has not started.
+- The progress update recording `ebc8ab7` is uncommitted and awaits approval.
+- The next action is project-owner review of the documentation and specification, then
+  `/speckit.plan`.
 - Step 5 (Foundation validation) must not begin until Step 4 is approved.
 
 ## Rules for Updating This File
