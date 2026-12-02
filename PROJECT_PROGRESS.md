@@ -7,9 +7,9 @@
 **Last successful validation**: 2026-12-02 — Persistent documentation structural checks
 passed (no unresolved placeholders, required headings present, no trailing whitespace);
 project-owner content review pending
-**Last successful commit (this task)**: None
-**Repository state**: No commit created for this task. Pre-existing commits were observed
-in the repository; see the Repository Note below.
+**Last successful commit (this task)**: `5adc730` — `docs: add persistent project documentation and fix AGENTS.md filename`
+**Repository state**: Commit `5adc730` records the persistent documentation. A progress
+update recording this hash is uncommitted; see the Repository Note below.
 
 ## Phase 1 — Project Foundation
 
@@ -165,28 +165,30 @@ Planned objectives:
 |---|---|---|---|---|
 | 2026-12-01 | `8fa75cc` | Constitution and Spec Kit foundation | `main` | Pre-existing; not created by this task |
 | 2026-12-02 | `a6937bc` | Context7 configuration and initial agent instructions | `main` | Pre-existing; not created by this task |
-| 2026-12-02 | None | Persistent project documentation | `main` | No commit created |
+| 2026-12-02 | `5adc730` | Persistent project documentation and AGENTS.md filename correction | `main` | Committed; includes all four documentation files |
 
 ## Repository Note
 
-`git log` shows two commits created before this documentation task:
+`git log` shows three relevant commits:
 
 - `8fa75cc` — MasterKey constitution and Spec Kit foundation (2026-12-01).
 - `a6937bc` — Context7 MCP configuration and initial agent instructions (2026-12-02).
+- `5adc730` — Persistent project documentation and AGENTS.md filename correction
+  (2026-12-02).
 
-This task did not create a commit. The `Last successful commit (this task)` field therefore
-remains `None` as instructed.
+Commit `5adc730` includes all four persistent documentation files and removes the
+malformed `AGENTS.md ` path. Git tracks exactly one file named `AGENTS.md`, and all 11
+sections, including the Context7 policy, remain intact.
 
-Resolved on 2026-12-02: the malformed tracked path `AGENTS.md ` (trailing space) was
-backed up, removed from Git's index and working tree, and the corrected `AGENTS.md` was
-staged. Git now tracks exactly one file named `AGENTS.md`, and all 11 sections, including
-the Context7 policy, remain intact.
+This progress update records the confirmed commit hash but is not yet committed. A
+follow-up commit requires explicit project-owner approval.
 
 ## Current Position and Next Action
 
 - Phase 1, Step 4 is in progress.
 - The constitution and four mandatory persistent documentation files exist.
-- No Git commit has been created.
+- Commit `5adc730` has been created; no push has occurred.
+- The progress update recording `5adc730` is uncommitted and awaits approval.
 - The next action is project-owner review of the documentation and validation of Step 4.
 - Step 5 (Foundation validation) must not begin until Step 4 is approved.
 
