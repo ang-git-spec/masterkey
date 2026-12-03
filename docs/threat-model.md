@@ -126,8 +126,9 @@ If any assumption fails, the corresponding guarantees may fail.
    `0600` permissions in a `0700` directory.
 4. The user keeps the keyfile separate from the vault and backups, so one theft does not
    yield both.
-5. The user chooses a passphrase of at least 12 characters and does not reuse it for other
-   services. MasterKey warns about weak choices but cannot measure real-world entropy.
+5. The user chooses a passphrase of 12–1024 Unicode code points and at most 4096 UTF-8
+   bytes and does not reuse it for other services. MasterKey warns about weak choices but
+   cannot measure real-world entropy.
 6. The user obtains MasterKey and its dependencies from trusted sources and verifies
    signatures or checksums where provided.
 7. The platform's cryptographically secure random source is sound.
@@ -232,7 +233,8 @@ policy are known or guessed.
 
 - The 256-bit key material alone is not a password-generation key.
 - Verification requires Argon2id with calibrated memory and time cost.
-- The passphrase minimum is 12 characters, and weak choices trigger a warning.
+- The passphrase must be 12–1024 Unicode code points and at most 4096 UTF-8 bytes; weak
+  choices trigger a warning.
 - The passphrase is never stored, so it cannot be read from the keyfile.
 - Verification failures are generic and do not reveal proximity to success.
 

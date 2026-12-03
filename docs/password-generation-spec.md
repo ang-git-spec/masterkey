@@ -167,7 +167,9 @@ The order is normative. Changing it changes every derived password and requires 
 - NFKC can merge compatibility characters, for example full-width Latin letters with ASCII.
 - Unicode tables change between releases. Supported Python versions MUST be pinned and
   tested so canonicalization is stable; if a runtime change alters any input's canonical
-  form, a new `idnorm` version MUST be created.
+  form, a new `idnorm` version MUST be created. The approved runtime is CPython 3.12 with
+  Unicode 15.0.0 tables; a runtime whose `unicodedata.unidata_version` differs MUST be
+  refused before canonicalization.
 - Homoglyphs and confusables are not detected in v1. Visually similar identifiers may be
   distinct or may collide. This is a documented usability and phishing risk (threat T-17),
   not a cryptographic break.

@@ -157,6 +157,9 @@ Key lifetimes:
 5. Encode as UTF-8 without a terminator.
 6. Do not trim. Leading and trailing spaces are part of the secret.
 
+The code-point and UTF-8 byte bounds in steps 2-3 are measured on the user's input before
+NFC normalization. NFC is applied only after validation.
+
 Notes:
 
 - NFC makes canonically equivalent input sequences produce the same key. This behavior is
@@ -176,8 +179,11 @@ The warning is non-blocking and MUST NOT reveal the passphrase. Proposed v1 heur
 - a small set of distinct characters;
 - membership in a bundled list of common passwords or common phrases.
 
-The exact heuristic and word list are defined in the implementation plan. Warnings are
-advisory; the 12-code-point minimum is the only hard length rule.
+The exact heuristic and bundled word list are defined in the implementation plan
+(`specs/001-two-secret-password-generation/research.md`, R-16). Warnings are advisory; the
+12-code-point minimum and the 1024-code-point / 4096-byte maximum are the only hard length
+rules. A whitespace-only passphrase below the minimum is rejected; one that meets the bounds
+is accepted and warns.
 
 ## 7. Keyfile Format (`MKEYFILE` v1)
 
@@ -825,7 +831,7 @@ All decisions below were approved by the project owner on 2026-12-02; D-07 was r
 |---|---|---|---|
 | D-01 | Argon2id defaults and ranges | 64 MiB, t=3, p=4; ranges in Section 8.3 | Approved 2026-12-02 |
 | D-02 | HKDF context separation | `salt_ctx(label) = SHA-256(prefix \|\| keyfile_salt \|\| label)`; unique salt and `info` per context | Approved 2026-12-02 |
-| D-03 | Passphrase normalization and bounds | NFC, 12-1024 code points, no trim | Approved 2026-12-02 |
+| D-03 | Passphrase normalization and bounds | NFC, 12-1024 code points, ≤4096 UTF-8 bytes, no trim | Approved 2026-12-02 |
 | D-04 | Unicode version pinning for `idnorm-v1` | Pin supported Python versions and vector-test canonicalization | Approved 2026-12-02 |
 | D-05 | Generation distribution | Constructive minima plus shuffle, not uniform over all compliant strings | Approved 2026-12-02 |
 | D-06 | Default symbol set | 28-character set in Section 12.2 | Approved 2026-12-02 |

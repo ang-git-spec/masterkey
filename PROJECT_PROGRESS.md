@@ -1,16 +1,19 @@
 # PROJECT_PROGRESS.md — MasterKey Development Progress
 
 **Last updated**: 2026-12-03
-**Current phase**: Phase 1 — Project Foundation
-**Current step**: Step 4 — Project constitution and persistent documentation (in progress)
-**Current branch**: `main`
-**Last successful validation**: 2026-12-03 — V-01 to V-09 approved; architecture label
-registry, D-07 status, specifications, PROJECT_SPEC, and progress synchronized; link, JSON,
-heading, byte-count, and consistency checks passed
-**Last confirmed commit**: `704087f` — `docs: add generation and vault/backup specifications`
-**Repository state**: Commit `704087f` records the approved specifications, decisions V-01 to
-V-09, the resolved D-07, and the synchronized documentation. This progress record now
-includes that confirmed hash and is uncommitted. No push has occurred.
+**Current phase**: Phase 2 — Specifications and Security Architecture (in progress)
+**Current step**: Feature 001 planning artifacts under review; latest analysis remediation
+applied; implementation not started
+**Current branch**: `main` (Feature 001 branch not yet created)
+**Last successful validation**: 2026-12-03 — second `/speckit.analyze` remediation applied:
+required root documents created; docstring gate, SC-009 timing proxy, checklist refresh, task
+ordering, and low-severity wording aligned; 38/38 functional requirements and 15/15 success
+criteria mapped; 62 tasks; no application code written
+**Last confirmed commit**: `9e72071` — `updated project progress`
+**Repository state**: `HEAD` is `9e72071`. The required root documents (`README.md`,
+`LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`) and the Feature 001 planning
+artifacts (plan, research, data model, contracts, quickstart, security checklist, and tasks)
+are uncommitted working-tree files. No push has occurred.
 
 ## Phase 1 — Project Foundation
 
@@ -19,7 +22,7 @@ includes that confirmed hash and is uncommitted. No push has occurred.
 | 1 | Workspace initialization | Completed / validated |
 | 2 | Git repository initialization | Completed / validated |
 | 3 | GitHub Spec Kit initialization | Completed / validated |
-| 4 | Project constitution and persistent documentation | In progress |
+| 4 | Project constitution and persistent documentation | In progress — documentation synchronized; constitution cleanup pending |
 | 5 | Foundation validation | Pending |
 
 ### Step 1 — Workspace initialization
@@ -100,18 +103,31 @@ Planned validation:
 
 ## Phase 2 — Specifications and Security Architecture
 
-Status: Documentation drafts created; decisions D-01 to D-10 approved 2026-12-02; overall
-architecture approval pending.
+Status: In progress. Decisions D-01 to D-10 are approved (2026-12-02). The threat model,
+cryptographic architecture, Feature 001 specification, and generation and vault/backup
+specifications are approved (2026-12-03). Feature 001 planning artifacts are created and
+under review. No implementation has started.
 
 Artifacts and approvals:
 
 - `docs/threat-model.md` — assets, adversaries, 30 threat scenarios, residual-risk
-  register, and explicit limitations.
+  register, and explicit limitations. Approved 2026-12-03.
 - `docs/cryptographic-architecture.md` — key hierarchy, keyfile format, Argon2id, HKDF,
   AES-256-GCM, canonicalization, generation, versioning, and test-vector structure.
-  Decisions D-01 to D-10 are approved.
+  Decisions D-01 to D-10 are approved; document approved 2026-12-03.
 - `PROJECT_SPEC.md` — updated to embedded keyfile verification; decisions D-01 to D-10
   recorded as approved.
+- `specs/001-two-secret-password-generation/spec.md` — Feature 001 specification approved
+  2026-12-03.
+- `specs/001-two-secret-password-generation/` planning artifacts — `plan.md`,
+  `research.md`, `data-model.md`, `contracts/`, `quickstart.md`,
+  `checklists/security.md`, and `tasks.md` created and under review; uncommitted.
+- `README.md`, `LICENSE` (GPL-3.0), `SECURITY.md`, `CONTRIBUTING.md`, and `CHANGELOG.md` —
+  required repository documents created at Phase 2 pre-implementation status; independent
+  security review is recorded as pending.
+- `/speckit.analyze` remediation — critical finding C1, high findings H1–H3, medium findings
+  M1–M3, and low findings L1–L8 addressed in the working tree on 2026-12-03. Earlier
+  remediation resolved C1 (raw-`K_gen` path) and H1–H8 from the first analysis run.
 
 Planned objectives:
 
@@ -126,7 +142,8 @@ Planned objectives:
 - Create technical documentation.
 - Review and approve the architecture.
 
-Gate: No cryptographic implementation may begin before this phase is approved.
+Gate: No cryptographic implementation may begin before the Feature 001 plan, checklist, and
+tasks are reviewed and approved.
 
 ## Phase 3 — Cryptographic Core
 
@@ -187,6 +204,8 @@ Planned objectives:
 | 2026-12-01 | Constitution v1.0.0 | Passed — no unresolved placeholders; required headings present; no trailing whitespace |
 | 2026-12-02 | Persistent documentation creation | Passed structural checks — all four files present; no unresolved placeholders; no trailing whitespace; owner content review pending |
 | 2026-12-02 | AGENTS.md filename correction | Passed — malformed trailing-space path backed up and removed; Git tracks exactly one `AGENTS.md`; corrected file hash unchanged; all 11 sections verified |
+| 2026-12-03 | Feature 001 `/speckit.analyze` remediation | Passed — C1 and H1–H8 resolved; 38/38 functional requirements and 15/15 success criteria mapped; 61 tasks; no application code |
+| 2026-12-03 | Second Feature 001 `/speckit.analyze` remediation | Passed — C1 root documents created; H1–H3, M1–M3, and L1–L8 addressed; 38/38 functional requirements and 15/15 success criteria mapped; 62 tasks; no application code |
 
 ## Commit Log
 
@@ -202,10 +221,13 @@ Planned objectives:
 | 2026-12-03 | `0dc5995` | Approve D-01 to D-10 and resolve verification model | `main` | Committed; `PROJECT_SPEC.md`, architecture, progress |
 | 2026-12-03 | `1105c86` | Record architecture approval commit in project progress | `main` | Committed; progress record |
 | 2026-12-03 | `29f1d65` | Synchronize project progress with committed history | `main` | Committed; progress record |
+| 2026-12-03 | `68b3b3c` | Update project progress | `main` | Committed; progress record |
+| 2026-12-03 | `704087f` | Add generation and vault/backup specifications | `main` | Committed; `docs/` artifacts |
+| 2026-12-03 | `9e72071` | Update project progress | `main` | Committed; progress record |
 
 ## Repository Note
 
-`git log` shows ten relevant commits through `29f1d65`:
+`git log` shows thirteen relevant commits through `9e72071`:
 
 - `8fa75cc` — MasterKey constitution and Spec Kit foundation (2026-12-01).
 - `a6937bc` — Context7 MCP configuration and initial agent instructions (2026-12-02).
@@ -218,6 +240,9 @@ Planned objectives:
 - `0dc5995` — Approve D-01 to D-10 and resolve verification model (2026-12-03).
 - `1105c86` — Record the architecture approval commit in project progress (2026-12-03).
 - `29f1d65` — Synchronize project progress with committed history (2026-12-03).
+- `68b3b3c` — Update project progress (2026-12-03).
+- `704087f` — Add generation and vault/backup specifications (2026-12-03).
+- `9e72071` — Update project progress (2026-12-03).
 
 Commit `5adc730` includes all four persistent documentation files and removes the
 malformed `AGENTS.md ` path. Git tracks exactly one file named `AGENTS.md`, and all 11
@@ -225,36 +250,47 @@ sections, including the Context7 policy, remain intact.
 
 Commit `ebc8ab7` adds the Feature 001 specification and its quality checklist. Five
 clarifications were resolved: standalone verification record, basic policy scope,
-case-insensitive identifier normalization, 12-character passphrase minimum with a
-weak-choice warning, and verification record embedded in the keyfile.
+case-insensitive identifier normalization, a 12-character passphrase minimum with a
+weak-choice warning (later refined to 12–1024 code points), and verification record
+embedded in the keyfile.
 
 Commit `e538684` records the Feature 001 specification commit in this progress file.
 
 Commit `107bbe4` adds the formal threat model and cryptographic architecture under
-`docs/`. Both documents remain drafts pending independent security review.
+`docs/`. Both documents were approved by the project owner on 2026-12-03; independent
+security review remains recommended.
 
 On 2026-12-02 the project owner approved architecture decisions D-01 to D-10 and directed
 resolution of the `PROJECT_SPEC.md` verification-model conflict. `PROJECT_SPEC.md` now
 defines embedded keyfile verification in Section 5.4 and records the approved decisions in
 Section 10. The cryptographic architecture records the approvals and the resolved conflict.
 Commit `0dc5995` records these updates on 2026-12-03, and commits `1105c86` and `29f1d65`
-synchronize this progress file.
+synchronize this progress file. Commits `68b3b3c`, `704087f`, and `9e72071` record the
+generation and vault/backup specifications and further synchronize this progress file on
+2026-12-03. The Feature 001 planning artifacts listed in Phase 2 remain uncommitted.
 
 Progress updates are committed only after explicit project-owner approval, and commit
 hashes are recorded only after confirmation.
 
 ## Current Position and Next Action
 
-- Phase 1, Step 4 is in progress.
-- The constitution and four mandatory persistent documentation files exist.
-- Commit `29f1d65` has been created; no push has occurred.
-- Feature 001 specification and clarifications are complete; planning has not started.
-- The threat model and cryptographic architecture are committed drafts awaiting independent
-  review.
-- Decisions D-01 to D-10 are approved; overall architecture approval remains pending.
-- The `PROJECT_SPEC.md` verification conflict is resolved and committed.
-- The next action is to run `/speckit.plan` for Feature 001.
-- Step 5 (Foundation validation) must not begin until Step 4 is approved.
+- Phase 2 is in progress; Phase 1 Step 4 retains one open documentation item: removal of the
+  temporary Sync Impact Report from the constitution before its eventual commit.
+- The constitution and all required repository documents exist: `README.md`, `LICENSE`,
+  `SECURITY.md`, `CONTRIBUTING.md`, `AGENTS.md`, `PROJECT_SPEC.md`, `PROJECT_PROGRESS.md`,
+  `AI_WORKFLOW.md`, and `CHANGELOG.md`.
+- `HEAD` is `9e72071`; no push has occurred.
+- The Feature 001 specification is approved. Its plan, research, data model, contracts,
+  quickstart, security checklist, and tasks are created and uncommitted.
+- The second 2026-12-03 `/speckit.analyze` remediation resolved C1, H1–H3, M1–M3, and L1–L8
+  in the working tree. The earlier remediation resolved the raw-`K_gen` critical finding and
+  H1–H8 from the first run.
+- No application code exists; implementation is not authorized.
+- The Feature 001 branch `001-two-secret-password-generation` has not been created; the
+  branching decision is pending.
+- The next action is project-owner review and approval of the Feature 001 plan, security
+  checklist, and tasks before `/speckit.implement`.
+- Step 5 (Foundation validation) remains pending and must not begin until Step 4 is approved.
 
 ## Rules for Updating This File
 

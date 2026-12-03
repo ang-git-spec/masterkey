@@ -4,7 +4,9 @@
 
 **Created**: 2026-12-02
 
-**Status**: Draft
+**Status**: Approved — 2026-12-03, project owner. Consistency clarifications applied
+2026-12-03: a single "compatible installation" definition, an explicit no-repair rule in
+FR-033, and non-overlapping SC-001/SC-010 wording.
 
 **Input**: User description: "Initial core feature: two-secret authentication using a master passphrase and a >=256-bit binary keyfile, plus deterministic password generation and basic password policies."
 
@@ -15,7 +17,7 @@
 - Q: How should the system confirm that the master passphrase and keyfile belong together in this feature? → A: Use a standalone local verification record created during setup; verification must not depend on the encrypted vault.
 - Q: Which capabilities belong in the initial "policy basics" feature? → A: Basic scope: length, four character categories, excluded characters, and minimum counts per enabled category; custom allowed sets and per-category maximums are deferred.
 - Q: How should service and account identifiers be normalized? → A: Both are trimmed, Unicode-normalized, and treated case-insensitively.
-- Q: What minimum requirement should the master passphrase have? → A: At least 12 characters, no forced character-class rules, and a warning for obviously weak choices.
+- Q: What minimum requirement should the master passphrase have? → A: 12–1024 Unicode code points and at most 4096 UTF-8 bytes, no forced character-class rules, and a non-blocking warning for obviously weak choices.
 - Q: Where should the standalone verification record live? → A: Embedded in the keyfile so the keyfile plus passphrase remain sufficient on another compatible installation.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -54,10 +56,10 @@ with one secret missing or changed and confirm no password is produced.
 6. **Given** the same service and account identifiers entered with different letter case or
    surrounding whitespace, **When** the user generates a password, **Then** the system
    produces the same password.
-7. **Given** a master passphrase shorter than 12 characters, **When** the user attempts
-   setup, **Then** the system rejects it with actionable guidance; **Given** a passphrase of
-   at least 12 characters that appears obviously weak, **When** the user continues, **Then**
-   the system warns the user but permits setup.
+7. **Given** a master passphrase shorter than 12 code points, **When** the user attempts
+   setup, **Then** the system rejects it with actionable guidance; **Given** a passphrase that
+   meets the 12–1024 code-point and 4096-byte bounds but appears obviously weak, **When** the
+   user continues, **Then** the system warns the user but permits setup.
 
 ---
 
@@ -153,7 +155,8 @@ algorithm version and confirm a clear refusal.
 
 ### Edge Cases
 
-- The master passphrase is empty, whitespace-only, or extremely long.
+- The master passphrase is empty, whitespace-only below the minimum, whitespace-only at or
+  above the minimum (accepted with a weak warning), or extremely long.
 - The master passphrase contains Unicode characters that can be represented in more than
   one normalized form.
 - The keyfile is missing, unreadable, empty, truncated, corrupted, or has an unsupported
@@ -182,9 +185,11 @@ algorithm version and confirm a clear refusal.
 #### Two-Secret Authentication
 
 - **FR-001**: The system MUST require both a master passphrase and a keyfile for password
-  generation. Neither secret alone may be sufficient. The master passphrase MUST be at least
-  12 characters; no uppercase, symbol, or other character-class composition rules are
-  imposed, and obviously weak or common passphrases MUST trigger a warning.
+  generation. Neither secret alone may be sufficient. The master passphrase MUST be 12–1024
+  Unicode code points and at most 4096 UTF-8 bytes, measured on the user's input before NFC
+  normalization, with no trimming. No uppercase, symbol, or other character-class
+  composition rules are imposed. Obviously weak or common passphrases that meet the bounds
+  MUST trigger a non-blocking warning.
 - **FR-002**: The system MUST allow the user to create a new keyfile containing at least 256
   bits of independent randomness from a cryptographically secure source.
 - **FR-003**: The keyfile MUST use a dedicated binary format with an identifiable format
@@ -261,7 +266,8 @@ algorithm version and confirm a clear refusal.
   modulo bias or any other systematic bias toward allowed characters.
 - **FR-032**: The system MUST use a documented default symbol set and MUST allow the user to
   exclude individual symbols.
-- **FR-033**: The system MUST reject incompatible policies before producing any password.
+- **FR-033**: The system MUST reject any policy that violates FR-029 before producing any
+  password, and MUST NOT clamp, default, or silently repair it.
 
 #### Scope and Operation
 
@@ -272,7 +278,9 @@ algorithm version and confirm a clear refusal.
 - **FR-036**: The system MUST provide actionable, non-secret-revealing messages for invalid
   policies, invalid keyfiles, unsupported versions, and authentication failures.
 - **FR-037**: The system MUST document the supported keyfile format version, algorithm
-  version, password length range, symbol set, and identifier normalization rules.
+  version, password length range, symbol set, identifier normalization rules, and the exact
+  Python and Unicode versions used for canonicalization. The system MUST refuse to operate
+  when the runtime Unicode version differs from the approved Unicode 15.0.0 tables.
 - **FR-038**: The system MUST make the deterministic result reproducible by an independent
   implementation given the same documented inputs and algorithm version.
 
@@ -307,8 +315,8 @@ algorithm version and confirm a clear refusal.
 
 ### Measurable Outcomes
 
-- **SC-001**: Across 100 repeated generations with identical inputs, restarts, and two
-  compatible installations, 100% of generated passwords are identical.
+- **SC-001**: Across 100 repeated generations with identical inputs in a single process, 100%
+  of generated passwords are identical.
 - **SC-002**: Across the documented policy test matrix, 100% of generated passwords satisfy
   every configured policy rule, with zero violations.
 - **SC-003**: Across the documented invalid-input matrix, 100% of wrong passphrase, wrong
@@ -325,19 +333,25 @@ algorithm version and confirm a clear refusal.
   connections.
 - **SC-008**: 100% of impossible or incompatible policies are rejected before any password
   is produced.
-- **SC-009**: A first-time user with a valid keyfile can complete setup and generate the
-  first password in under 2 minutes in usability testing.
+- **SC-009**: A scripted first-run validation on the reference platform completes keyfile
+  creation, verification, and the first password generation in under 2 minutes. End-user
+  usability testing is deferred to the desktop-interface feature.
 - **SC-010**: 100% of valid profiles regenerate the same password after an application
   restart or migration to a compatible installation.
-- **SC-011**: Character selection shows no bias detectable at the documented statistical
-  confidence threshold across the approved sample size.
+- **SC-011**: Across 1,000,000 generated characters per set, a chi-square goodness-of-fit
+  test at a family-wise α = 0.001 with Bonferroni correction for the five sets (uppercase,
+  lowercase, digits, symbols, and the enabled union; per-set α′ = 0.0002) shows no bias.
+  Critical values are precomputed by the independent reference generator and committed in
+  `tests/vectors/v1/statistics.json`.
 - **SC-012**: An independent implementation using the documented inputs, normalization
   rules, and algorithm version reproduces the same test passwords.
 - **SC-013**: In 100% of verification tests, the standalone verification record embedded in
   the keyfile correctly accepts a matching passphrase-keyfile pair and rejects a mismatched
   pair without requiring the encrypted vault.
-- **SC-014**: 100% of master passphrases shorter than 12 characters are rejected, and 100% of
-  obviously weak passphrases that meet the minimum trigger a warning without blocking setup.
+- **SC-014**: 100% of master passphrases shorter than 12 code points are rejected, 100% of
+  passphrases exceeding 1024 code points or 4096 UTF-8 bytes are rejected, and 100% of
+  passphrases that meet the bounds but match the documented weak-passphrase heuristic
+  trigger a non-blocking warning.
 - **SC-015**: 100% of keyfiles copied to a second compatible installation verify and
   regenerate correctly using only the passphrase and keyfile, with no separate verification
   artifact.
@@ -350,14 +364,21 @@ algorithm version and confirm a clear refusal.
   access unless an approved recovery mechanism exists.
 - The initial supported password length range is 8 through 128 characters, with a default of
   16. Exact bounds may be refined during planning without weakening policy validation.
-- The master passphrase must contain at least 12 characters. No character-class composition
-  rules are imposed, and obviously weak or common passphrases trigger a warning.
+- The master passphrase must contain 12–1024 Unicode code points and at most 4096 UTF-8
+  bytes on the input before NFC normalization. No character-class composition rules are
+  imposed. Passphrases below 12 code points are rejected; obviously weak passphrases that
+  meet the bounds trigger a non-blocking warning.
 - Basic policy scope for this feature includes length, the four standard character
   categories, excluded characters, and minimum counts per enabled category. Custom allowed
   character sets, per-category maximum counts, profile CRUD, profile history, and profile
   import/export are deferred to a later profile-management feature.
 - The initial keyfile format version and algorithm version are version 1. They must be
   explicitly identified and must be refused when unsupported.
+- A *compatible installation* is a MasterKey installation on a supported platform running
+  CPython 3.12.x with the approved Unicode 15.0.0 tables, using algorithm version 1 and
+  keyfile format version 1. Only compatible installations are expected to reproduce the same
+  password. Any other runtime, Unicode version, algorithm version, or keyfile format version
+  is refused rather than approximated. SC-001, SC-010, and SC-015 use this definition.
 - Identifier normalization rules are documented in the technical plan. Service and account
   identifiers are trimmed, Unicode-normalized, and treated case-insensitively.
 - Explicit verification of the two secrets is in scope and uses a standalone verification

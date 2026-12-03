@@ -1,10 +1,12 @@
 # PROJECT_SPEC.md — MasterKey Project Specification
 
-**Status**: Phase 1 draft — updated with the approved Feature 001 verification model and
-Phase 2 decisions D-01 to D-10; remaining architectural decisions are preliminary and
-subject to review and approval.
-**Version**: 0.1.1
-**Last updated**: 2026-12-02
+**Status**: Phase 2 — Specifications and Security Architecture. The Feature 001
+specification is approved (2026-12-03); its plan, research, data model, contracts,
+quickstart, security checklist, and task list are created and under review. The required
+repository documents now exist at pre-implementation status. No implementation is
+authorized.
+**Version**: 0.1.3
+**Last updated**: 2026-12-03
 
 This document describes MasterKey's objectives, scope, architecture, and preliminary
 technical direction. It is not authorization to implement. The governing document is
@@ -390,13 +392,16 @@ Excluded from version 1.0:
 
 ## 10. Architectural Decisions and Status
 
-Status reflects project-owner approvals recorded on 2026-12-02 and 2026-12-03. Approved
-decisions still require the technical plan and do not by themselves authorize
-implementation.
+Status reflects project-owner approvals recorded on 2026-12-02 and 2026-12-03. The Feature
+001 specification is approved; its plan, research, data model, contracts, checklist, and
+tasks are planning artifacts under review. `README.md`, `LICENSE`, `SECURITY.md`,
+`CONTRIBUTING.md`, and `CHANGELOG.md` exist and state the Phase 2 pre-implementation status;
+`SECURITY.md` records that independent security review is pending. Approved decisions still
+require the reviewed technical plan and do not by themselves authorize implementation.
 
 | Decision | Preference | Status |
 |---|---|---|
-| License | GPL-3.0 | Proposed |
+| License | GPL-3.0 | Approved — `LICENSE` added 2026-12-03 |
 | Language | Python | Proposed |
 | GUI | PySide6 | Proposed |
 | KDF | Argon2id (v19; 64 MiB, t=3, p=4 defaults) | Approved 2026-12-02 (D-01) |
@@ -450,15 +455,19 @@ project-owner approval of the threat model. Other items remain open.
     **Resolved by V-02, V-03, V-08, and the migration rules in
     `docs/vault-and-backup-spec.md`.**
 11. Verification flow is resolved by Section 5.4 and the embedded verification record.
-    The final error taxonomy for wrong passphrase, wrong keyfile, corrupted keyfile, and
-    unsupported version remains open for the technical plan.
+    The error taxonomy is resolved for Feature 001 by the plan's typed errors, generic
+    authentication message, and task T049 (FR-012, FR-036).
 12. Threat-model acceptance criteria and documented residual risks. **Resolved by
     project-owner approval of the threat model 2026-12-03.**
-13. Memory-handling strategy and honest documentation of Python limitations.
+13. Memory-handling strategy and honest documentation of Python limitations. **Resolved
+    for Feature 001 by the data model and architecture Section 16.1: best-effort buffer
+    overwrites with documented non-guarantees.**
 14. Clipboard and session-lock behavior, including failure modes.
 15. Independent test-vector source, review process, and committed vector format.
     **Resolved by D-10.**
 16. Dependency versions, lock-file strategy, and vulnerability-scanning tooling.
+    **Resolved for Feature 001 by the plan: constrained dependencies, hash-checked lock
+    files, and `pip-audit`/`detect-secrets` CI gates (T002–T005, T060).**
 17. Debian packaging dependencies, desktop integration, and release-signing approach.
 18. Whether profile history is stored inside the vault or in a separate encrypted artifact.
     **Resolved by V-04: bounded history is stored inside the vault.**
