@@ -1,9 +1,10 @@
 # MasterKey Threat Model
 
-**Status**: Draft for Phase 2 review. This document evaluates threats; it does not
-authorize implementation.
+**Status**: Approved for Phase 2 and updated with Feature 001 implementation traceability.
+This document evaluates threats; it does not authorize a commit, a release, or real-world
+credential use.
 
-**Version**: 0.1.1
+**Version**: 0.1.2
 **Created**: 2026-12-02
 **Last updated**: 2026-12-03
 **Owner**: MasterKey project owner
@@ -942,6 +943,52 @@ Additional coverage beyond the minimum: T-13 through T-30.
 | FR-031 no modulo bias | T-20 |
 | FR-034 local operation | T-11, T-12 |
 | FR-035 no network transmission | T-06, T-09 |
+
+## 13.1 Feature 001 Implementation Traceability
+
+This subsection records where the Feature 001 core implements, tests, or explicitly leaves
+open each threat-relevant control. It is a traceability record, not a security approval.
+File paths are relative to the repository root.
+
+| Threat / control | Implementation | Evidence | Residual status |
+|---|---|---|---|
+| T-02, T-04 Argon2id passphrase hardening | `src/masterkey/crypto/kdf.py` | `tests/unit/test_crypto_kdf.py`; `keyfile-001` vector | Partially mitigated; no quantitative resistance claimed |
+| T-03, T-18 two-secret key material | `src/masterkey/keyfile/service.py`, `src/masterkey/secrets.py` | `tests/integration/test_setup_and_generate.py`, `test_secret_canaries.py` | Mitigated by design; host compromise out of scope |
+| T-05, T-16 keyfile structure and tags | `src/masterkey/keyfile/format.py` | `tests/unit/test_keyfile_format.py`; `keyfile-001`, `negative-*` vectors | Accidental corruption mitigated; forged keyfile remains possible |
+| T-08, T-13 clipboard and reveal | Desktop-interface feature | Not implemented by Feature 001 | Deferred; no protection claimed |
+| T-11, T-12, T-30 dependencies and build | `pyproject.toml`, `.github/workflows/ci.yml`, `.secrets.baseline` | CI gates; lock files blocked (T003) | Partially mitigated; lock files pending |
+| T-14, T-28 memory and remanence | `src/masterkey/secrets.py` (`close()` best effort) | `tests/unit/test_secrets.py` | No erasure guarantee; documented |
+| T-17 identifier collision | `src/masterkey/identity/canonicalize.py` | `canonicalization-*` vectors; Unicode 15 gate | Accepted trade-off; homoglyphs not detected |
+| T-20 weak passphrase and policy | `src/masterkey/secrets.py`, `src/masterkey/policy/` | `tests/unit/test_secrets.py`, `test_policy_validation.py`, `tests/integration/test_policy_matrix.py` | Advisory warnings only |
+| T-21 secret leakage | `src/masterkey/errors.py`, redacted `repr()` implementations | `tests/integration/test_secret_canaries.py` | Partially mitigated; Python runtime copies remain |
+| T-25 malformed policy or profile input | `src/masterkey/policy/validation.py`, `src/masterkey/profiles/` | `policy-reject-*` vectors; `test_profiles_versioning.py` | Partially mitigated; parser bugs remain possible |
+| T-26 timing and side channels | `src/masterkey/crypto/hmac.py`, `src/masterkey/generation/stream.py` | `tests/unit/test_crypto_hmac.py`; `test_bias.py` | Constant-time tag comparison only; Python is not constant-time |
+| T-27 KDF parameter abuse | `src/masterkey/crypto/kdf.py`, `src/masterkey/keyfile/format.py` | `test_crypto_kdf.py`, `test_keyfile_format.py` | Bounded, but maximum in-range cost can still stall |
+| FR-034, FR-035 local operation | Core package contains no network imports | `tests/integration/test_offline.py`, `tests/unit/test_public_api.py` | Mitigated by design and test |
+| SC-011 no modulo bias | `src/masterkey/generation/stream.py` | `tests/integration/test_bias.py`, `statistics.json` | Gate must run on the approved runtime |
+
+Explicit non-claims for Feature 001:
+
+- MasterKey does **not** protect against a compromised operating system, kernel, hypervisor,
+  firmware, or hardware.
+- MasterKey does **not** protect against malware, spyware, or malicious processes running as
+  the user.
+- MasterKey does **not** protect against keyloggers, input-method inspection, accessibility
+  capture, screen capture, or shoulder surfing.
+- MasterKey does **not** protect against clipboard managers or any process that reads the
+  clipboard.
+- MasterKey does **not** claim guaranteed memory erasure; Python `str`/`bytes` copies, swap,
+  hibernation, core dumps, and crash reports remain outside its control.
+- MasterKey does **not** claim that a 12-code-point passphrase is strong, nor that Argon2id
+  makes a weak or reused passphrase safe.
+- MasterKey does **not** prevent vault or backup rollback, replacement, or deletion, and it
+  does **not** implement secure deletion.
+- MasterKey does **not** provide recovery without both secrets, and it does **not** defend
+  against coercion, duress, social engineering, or physical attacks.
+
+Residual risks R-01 through R-14 remain open. Feature 001 implementation does not accept any
+residual risk on the project owner's behalf, and it does not replace independent
+cryptographic and source-code review.
 
 ## 14. Security Review and Acceptance
 

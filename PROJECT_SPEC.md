@@ -1,11 +1,12 @@
 # PROJECT_SPEC.md — MasterKey Project Specification
 
-**Status**: Phase 2 — Specifications and Security Architecture. The Feature 001
-specification is approved (2026-12-03); its plan, research, data model, contracts,
-quickstart, security checklist, and task list are created and under review. The required
-repository documents now exist at pre-implementation status. No implementation is
-authorized.
-**Version**: 0.1.3
+**Status**: Phase 3 — Cryptographic Core. The Feature 001 two-secret password-generation core
+is implemented under `src/masterkey/` and is offline-validated (164 passed, 0 failed, 22
+environment-dependent skips; 47 committed vectors; 15/15 proxy checks). The authoritative
+validation suite, hash-checked lock files, and independent security review remain pending in
+the approved CPython 3.12 / Unicode 15.0.0 environment. No desktop interface, vault, backup,
+or profile-persistence code exists yet.
+**Version**: 0.1.5
 **Last updated**: 2026-12-03
 
 This document describes MasterKey's objectives, scope, architecture, and preliminary
@@ -285,8 +286,8 @@ generation and vault encryption are approved by the generation and vault specifi
 | Key separation | HKDF-SHA-256 | Approved 2026-12-02 (D-02) |
 | Deterministic generation | HMAC-SHA-256 | Approved 2026-12-03 — D-05, D-06; algorithm in `docs/password-generation-spec.md` |
 | Vault encryption | AES-256-GCM | Approved 2026-12-03 (V-01, V-03) |
-| Random generation | Python `secrets` | Pending Phase 2 |
-| Language | Python | Proposed |
+| Random generation | Python `secrets` | Implemented for Feature 001 keyfile generation |
+| Language | Python | Implemented for Feature 001 core |
 | GUI | PySide6 | Proposed |
 | Storage | Encrypted JSON | Proposed |
 | Testing | Pytest | Proposed |
@@ -394,21 +395,23 @@ Excluded from version 1.0:
 
 Status reflects project-owner approvals recorded on 2026-12-02 and 2026-12-03. The Feature
 001 specification is approved; its plan, research, data model, contracts, checklist, and
-tasks are planning artifacts under review. `README.md`, `LICENSE`, `SECURITY.md`,
-`CONTRIBUTING.md`, and `CHANGELOG.md` exist and state the Phase 2 pre-implementation status;
-`SECURITY.md` records that independent security review is pending. Approved decisions still
-require the reviewed technical plan and do not by themselves authorize implementation.
+tasks were approved on 2026-12-03. The Feature 001 core is implemented and offline-validated;
+the full validation suite and independent security review are pending. `README.md`,
+`LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, and `CHANGELOG.md` exist; `SECURITY.md` records
+that independent security review is pending. Approved decisions still require the reviewed
+technical plan and do not by themselves authorize a commit, release, or real-world credential
+use.
 
 | Decision | Preference | Status |
 |---|---|---|
 | License | GPL-3.0 | Approved — `LICENSE` added 2026-12-03 |
-| Language | Python | Proposed |
+| Language | Python | Implemented for Feature 001 core |
 | GUI | PySide6 | Proposed |
 | KDF | Argon2id (v19; 64 MiB, t=3, p=4 defaults) | Approved 2026-12-02 (D-01) |
 | Key separation | HKDF-SHA-256 with per-context salts and labels | Approved 2026-12-02 (D-02) |
 | Deterministic generation | HMAC-SHA-256 stream; constructive minima plus shuffle | Approved 2026-12-03 — D-05, D-06; algorithm in `docs/password-generation-spec.md` |
 | Vault encryption | AES-256-GCM | Approved 2026-12-03 (V-01, V-03) |
-| Random source | Python `secrets` | Proposed |
+| Random source | Python `secrets` | Implemented for Feature 001 keyfile generation |
 | Keyfile format | `MKEYFILE` v1, 144-byte layout | Approved 2026-12-02 (D-08) |
 | Keyfile randomness | At least 256 bits | Required |
 | Keyfile verification | Embedded verification record | Approved 2026-12-02 (Feature 001 FR-010) |

@@ -1,0 +1,139 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "feature/**"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_MINOR: "3.12"
+  APPROVED_UNICODE_VERSION: "15.0.0"
+
+jobs:
+  quality:
+    name: Lint, format, and type check
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up CPython 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install project and development tools
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements-dev.txt ]; then
+            python -m pip install --require-hashes -r requirements-dev.txt
+          else
+            python -m pip install -e ".[dev]"
+          fi
+
+      - name: Ruff format check
+        run: ruff format --check .
+
+      - name: Ruff lint (includes pydocstyle and bandit rules)
+        run: ruff check .
+
+      - name: Mypy strict
+        run: mypy --strict src/masterkey
+
+  test:
+    name: Tests and coverage
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up CPython 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Record runtime and Unicode table versions
+        run: |
+          PATCH="$(python -c 'import platform; print(platform.python_version())')"
+          UNIDATA="$(python -c 'import unicodedata; print(unicodedata.unidata_version)')"
+          echo "CPython patch: ${PATCH}" >> "$GITHUB_STEP_SUMMARY"
+          echo "unicodedata.unidata_version: ${UNIDATA}" >> "$GITHUB_STEP_SUMMARY"
+          python - <<'PY'
+          import platform
+          import sys
+          import unicodedata
+
+          patch = platform.python_version()
+          unidata = unicodedata.unidata_version
+          if sys.version_info[:2] != (3, 12) or not patch.startswith("3.12."):
+              raise SystemExit(f"Unsupported CPython patch: {patch}; 3.12.x is required")
+          if unidata != "15.0.0":
+              raise SystemExit(f"Unsupported Unicode tables: {unidata}; 15.0.0 is required")
+          print(f"Runtime accepted: CPython {patch}, Unicode {unidata}")
+          PY
+
+      - name: Install project and development tools
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements-dev.txt ]; then
+            python -m pip install --require-hashes -r requirements-dev.txt
+          else
+            python -m pip install -e ".[dev]"
+          fi
+
+      - name: Unit and integration tests with coverage
+        run: |
+          pytest tests/unit tests/integration \
+            --cov=src/masterkey --cov-report=term-missing --cov-report=xml
+
+      - name: Project coverage gate (90% lines)
+        run: coverage report --fail-under=90
+
+      - name: Cryptographic core coverage gate (100%)
+        run: |
+          coverage report --fail-under=100 \
+            --include="src/masterkey/crypto/*,src/masterkey/policy/*,src/masterkey/keyfile/*,src/masterkey/generation/*"
+
+      - name: Committed vector gate
+        run: pytest tests/vectors --no-cov
+
+      - name: Upload coverage artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: coverage.xml
+          if-no-files-found: ignore
+
+  security:
+    name: Dependency and secret scanning
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up CPython 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install scanners
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "pip-audit>=2.7,<3" "detect-secrets>=1.5,<2"
+
+      - name: Dependency audit
+        run: |
+          if [ -f requirements.txt ]; then
+            pip-audit --requirement requirements.txt
+          else
+            python -m pip install -e . && pip-audit
+          fi
+
+      - name: Secret scan
+        run: detect-secrets scan --baseline .secrets.baseline --all-files

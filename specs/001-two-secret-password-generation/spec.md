@@ -6,7 +6,7 @@
 
 **Status**: Approved — 2026-12-03, project owner. Consistency clarifications applied
 2026-12-03: a single "compatible installation" definition, an explicit no-repair rule in
-FR-033, and non-overlapping SC-001/SC-010 wording.
+FR-033, non-overlapping SC-001/SC-010 wording, and a concurrency and shared-use assumption.
 
 **Input**: User description: "Initial core feature: two-secret authentication using a master passphrase and a >=256-bit binary keyfile, plus deterministic password generation and basic password policies."
 
@@ -359,6 +359,12 @@ algorithm version and confirm a clear refusal.
 ## Assumptions
 
 - The product is used by a single local user per operating-system account.
+- The core is synchronous and does not coordinate concurrent processes. Concurrent keyfile
+  creation targeting the same path is not supported; callers MUST serialize writes. Repeated
+  sequential keyfile creation and generation by the same local user are supported. Sharing
+  one keyfile across operating-system accounts, and concurrent multi-account use, are out of
+  scope for version 1.0. Copying a keyfile to another compatible installation is supported
+  as described by SC-015.
 - The user is responsible for storing and backing up the keyfile separately from the
   encrypted profile data. Losing the keyfile or passphrase is treated as permanent loss of
   access unless an approved recovery mechanism exists.

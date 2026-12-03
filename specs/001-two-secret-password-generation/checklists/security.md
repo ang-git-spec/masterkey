@@ -16,66 +16,91 @@ requirements quality. It does not mean implementation work is complete.
 
 ## Requirement Completeness — Security Properties
 
-- [ ] CHK001 - Are two-secret enforcement requirements defined for every public generation entry point, and is the vector-oriented path that accepts an already derived key documented as an internal test seam rather than a generation entry point? [Completeness, Spec §FR-001, Plan §contracts/core-api.md]
-- [ ] CHK002 - Are keyfile randomness requirements stated as both a minimum entropy claim and a uniqueness requirement for the per-keyfile salt? [Completeness, Spec §SC-005, Data Model §Keyfile.salt]
-- [ ] CHK003 - Is the independence of the verification record from the vault and from any profile store stated without exception? [Completeness, Spec §FR-010, §SC-013]
-- [ ] CHK004 - Is the distinction between accidental-corruption detection and attacker-recomputed integrity tags documented as a security limitation? [Completeness, Plan §contracts/keyfile-format.md, Architecture §7.3]
-- [ ] CHK005 - Are fail-closed requirements defined for every failure class, including malformed input, integrity failure, authentication failure, and unsupported version? [Completeness, Spec §FR-013, §FR-033]
-- [ ] CHK006 - Are non-persistence requirements stated for the passphrase, raw keyfile bytes, derived keys, and generated passwords across logs, diagnostics, fixtures, and screenshots? [Completeness, Spec §FR-008, §FR-009, §FR-024, §SC-006]
-- [ ] CHK007 - Are filesystem protection requirements defined for keyfile creation, including restrictive permissions, atomic replacement, and cleanup after a failed write? [Gap, Plan §research.md R-04, Architecture §7.2]
-- [ ] CHK008 - Are dependency-integrity requirements defined, including constrained versions, lock files, and vulnerability scanning? [Gap, Constitution §Security Requirements]
+- [x] CHK001 - Are two-secret enforcement requirements defined for every public generation entry point, and is the vector-oriented path that accepts an already derived key documented as an internal test seam rather than a generation entry point? [Completeness, Spec §FR-001, Plan §contracts/core-api.md]
+- [x] CHK002 - Are keyfile randomness requirements stated as both a minimum entropy claim and a uniqueness requirement for the per-keyfile salt? [Completeness, Spec §SC-005, Data Model §Keyfile.salt]
+- [x] CHK003 - Is the independence of the verification record from the vault and from any profile store stated without exception? [Completeness, Spec §FR-010, §SC-013]
+- [x] CHK004 - Is the distinction between accidental-corruption detection and attacker-recomputed integrity tags documented as a security limitation? [Completeness, Plan §contracts/keyfile-format.md, Architecture §7.3]
+- [x] CHK005 - Are fail-closed requirements defined for every failure class, including malformed input, integrity failure, authentication failure, and unsupported version? [Completeness, Spec §FR-013, §FR-033]
+- [x] CHK006 - Are non-persistence requirements stated for the passphrase, raw keyfile bytes, derived keys, and generated passwords across logs, diagnostics, fixtures, and screenshots? [Completeness, Spec §FR-008, §FR-009, §FR-024, §SC-006]
+- [x] CHK007 - Are filesystem protection requirements defined for keyfile creation, including restrictive permissions, atomic replacement, and cleanup after a failed write? [Gap, Plan §research.md R-04, Architecture §7.2]
+- [x] CHK008 - Are dependency-integrity requirements defined, including constrained versions, lock files, and vulnerability scanning? [Gap, Constitution §Security Requirements]
 
 ## Requirement Clarity — Determinism and Normalization
 
-- [ ] CHK009 - Is the Unicode version and normalization procedure pinned precisely enough that canonical bytes cannot drift across supported runtimes? [Clarity, Spec §FR-018, Plan §research.md R-01/R-05]
-- [ ] CHK010 - Is "trimmed" defined by an explicit whitespace property rather than an implementation-dependent whitespace predicate? [Clarity, Spec §FR-018, Plan §research.md R-05]
-- [ ] CHK011 - Is the case-insensitivity rule defined as a specific full case-folding operation with a fixed normalization order? [Clarity, Spec §FR-018, Data Model §ServiceIdentifier.canonical]
-- [ ] CHK012 - Are identifier length bounds and control-character rejection rules specified for both service and account identifiers? [Clarity, Data Model §ServiceIdentifier.raw, §AccountIdentifier.raw]
-- [ ] CHK013 - Is the policy encoding defined as canonical bytes with an explicit field order, width, and excluded-character representation? [Clarity, Spec §FR-015, Data Model §GenerationRequest.policy_canonical]
-- [ ] CHK014 - Is "compatible installation" defined once by explicit runtime, Unicode, algorithm-version, and keyfile-format-version criteria? [Ambiguity, Spec §Assumptions, §SC-001, §SC-010, §SC-015]
-- [ ] CHK015 - Is the statistical confidence threshold and approved sample size for bias detection quantified rather than left to a future document? [Ambiguity, Spec §SC-011]
+- [x] CHK009 - Is the Unicode version and normalization procedure pinned precisely enough that canonical bytes cannot drift across supported runtimes? [Clarity, Spec §FR-018, Plan §research.md R-01/R-05]
+- [x] CHK010 - Is "trimmed" defined by an explicit whitespace property rather than an implementation-dependent whitespace predicate? [Clarity, Spec §FR-018, Plan §research.md R-05]
+- [x] CHK011 - Is the case-insensitivity rule defined as a specific full case-folding operation with a fixed normalization order? [Clarity, Spec §FR-018, Data Model §ServiceIdentifier.canonical]
+- [x] CHK012 - Are identifier length bounds and control-character rejection rules specified for both service and account identifiers? [Clarity, Data Model §ServiceIdentifier.raw, §AccountIdentifier.raw]
+- [x] CHK013 - Is the policy encoding defined as canonical bytes with an explicit field order, width, and excluded-character representation? [Clarity, Spec §FR-015, Data Model §GenerationRequest.policy_canonical]
+- [x] CHK014 - Is "compatible installation" defined once by explicit runtime, Unicode, algorithm-version, and keyfile-format-version criteria? [Ambiguity, Spec §Assumptions, §SC-001, §SC-010, §SC-015]
+- [x] CHK015 - Is the statistical confidence threshold and approved sample size for bias detection quantified rather than left to a future document? [Ambiguity, Spec §SC-011]
 
 ## Requirement Consistency — Spec, Plan, and Data Model
 
-- [ ] CHK016 - Are master-passphrase length requirements consistent between the 12-code-point minimum, the 1024-code-point maximum, and the "extremely long" edge case? [Consistency, Spec §FR-001, Data Model §MasterPassphrase.text]
-- [ ] CHK017 - Are Argon2id parameter ranges consistent across the architecture, plan, and data model, including the memory-cost multiple-of-1024 rule? [Consistency, Data Model §Keyfile.time_cost, §Keyfile.memory_cost, §Keyfile.parallelism]
-- [ ] CHK018 - Are error categories and generic authentication messages consistent between the functional requirements, core API contract, and keyfile contract? [Consistency, Spec §FR-012, §FR-036, Plan §contracts/core-api.md]
-- [ ] CHK019 - Is the treatment of exclusions outside enabled categories stated consistently, including whether they are accepted, rejected, or dropped from encoding? [Consistency, Data Model §PasswordPolicy.excluded, Spec §FR-027]
-- [ ] CHK020 - Is the approved symbol set identified by a stable identifier and an exact character list in a single authoritative location? [Consistency, Spec §FR-032, Data Model §PasswordPolicy.symbol_set_id]
-- [ ] CHK021 - Is "derivation-relevant change" defined consistently for service, account, policy, and algorithm version, including canonical-byte equality? [Consistency, Spec §FR-021, §FR-022, Data Model §ServiceProfile.profile_version]
-- [ ] CHK022 - Do all version-handling requirements require refusal rather than silent fallback for unsupported algorithm and keyfile format versions? [Consistency, Spec §FR-019, §FR-020, Data Model §AlgorithmVersion.value, §KeyfileFormatVersion.value]
+- [x] CHK016 - Are master-passphrase length requirements consistent between the 12-code-point minimum, the 1024-code-point maximum, and the "extremely long" edge case? [Consistency, Spec §FR-001, Data Model §MasterPassphrase.text]
+- [x] CHK017 - Are Argon2id parameter ranges consistent across the architecture, plan, and data model, including the memory-cost multiple-of-1024 rule? [Consistency, Data Model §Keyfile.time_cost, §Keyfile.memory_cost, §Keyfile.parallelism]
+- [x] CHK018 - Are error categories and generic authentication messages consistent between the functional requirements, core API contract, and keyfile contract? [Consistency, Spec §FR-012, §FR-036, Plan §contracts/core-api.md]
+- [x] CHK019 - Is the treatment of exclusions outside enabled categories stated consistently, including whether they are accepted, rejected, or dropped from encoding? [Consistency, Data Model §PasswordPolicy.excluded, Spec §FR-027]
+- [x] CHK020 - Is the approved symbol set identified by a stable identifier and an exact character list in a single authoritative location? [Consistency, Spec §FR-032, Data Model §PasswordPolicy.symbol_set_id]
+- [x] CHK021 - Is "derivation-relevant change" defined consistently for service, account, policy, and algorithm version, including canonical-byte equality? [Consistency, Spec §FR-021, §FR-022, Data Model §ServiceProfile.profile_version]
+- [x] CHK022 - Do all version-handling requirements require refusal rather than silent fallback for unsupported algorithm and keyfile format versions? [Consistency, Spec §FR-019, §FR-020, Data Model §AlgorithmVersion.value, §KeyfileFormatVersion.value]
 
 ## Acceptance Criteria Quality
 
-- [ ] CHK023 - Is the SC-009 two-minute target paired with a defined scripted first-run timing procedure on the reference platform, with end-user usability testing explicitly deferred to the desktop-interface feature? [Measurability, Spec §SC-009]
-- [ ] CHK024 - Can the SC-011 no-detectable-bias criterion be objectively evaluated with the stated statistical method and sample size? [Measurability, Spec §SC-011]
-- [ ] CHK025 - Is the SC-006 zero-occurrence criterion paired with a defined search scope and detection method? [Measurability, Spec §SC-006]
-- [ ] CHK026 - Is independent reproduction in SC-012 defined by explicit artifacts, inputs, and acceptance tolerances? [Measurability, Spec §SC-012, §FR-038]
-- [ ] CHK027 - Is "obviously weak" passphrase defined with concrete criteria that separate a warning from a rejection? [Ambiguity, Spec §SC-014, §FR-001]
+- [x] CHK023 - Is the SC-009 two-minute target paired with a defined scripted first-run timing procedure on the reference platform, with end-user usability testing explicitly deferred to the desktop-interface feature? [Measurability, Spec §SC-009]
+- [x] CHK024 - Can the SC-011 no-detectable-bias criterion be objectively evaluated with the stated statistical method and sample size? [Measurability, Spec §SC-011]
+- [x] CHK025 - Is the SC-006 zero-occurrence criterion paired with a defined search scope and detection method? [Measurability, Spec §SC-006]
+- [x] CHK026 - Is independent reproduction in SC-012 defined by explicit artifacts, inputs, and acceptance tolerances? [Measurability, Spec §SC-012, §FR-038]
+- [x] CHK027 - Is "obviously weak" passphrase defined with concrete criteria that separate a warning from a rejection? [Ambiguity, Spec §SC-014, §FR-001]
 
 ## Scenario and Edge Case Coverage
 
-- [ ] CHK028 - Are requirements defined for concurrent or repeated keyfile creation and generation attempts by the same local user? [Coverage, Gap, Spec §Assumptions]
-- [ ] CHK029 - Are recovery requirements defined for an interrupted keyfile write or a crash between temporary-file creation and atomic replacement? [Coverage, Gap, Plan §research.md R-04]
-- [ ] CHK030 - Are requirements defined for a valid passphrase paired with a valid keyfile from a different setup, including the generic failure message? [Coverage, Spec §FR-011, §FR-012]
-- [ ] CHK031 - Are requirements defined for renamed, moved, and re-extensioned keyfiles so that filesystem metadata cannot affect verification? [Coverage, Spec §FR-006, §FR-007]
-- [ ] CHK032 - Are requirements defined for arbitrary non-keyfile input, including the guarantee that its bytes are never used as key material? [Coverage, Spec §FR-005, §User Story 3]
-- [ ] CHK033 - Are requirements defined for policies that exclude every character of a required category or exhaust the allowed set? [Coverage, Spec §FR-029, Data Model §PasswordPolicy.minimums]
-- [ ] CHK034 - Are the limits of best-effort secret erasure documented as an explicit non-guarantee rather than implied protection? [Coverage, Gap, Constitution §Security Requirements, Architecture §16.1]
+- [x] CHK028 - Are requirements defined for concurrent or repeated keyfile creation and generation attempts by the same local user? [Coverage, Gap, Spec §Assumptions]
+- [x] CHK029 - Are recovery requirements defined for an interrupted keyfile write or a crash between temporary-file creation and atomic replacement? [Coverage, Gap, Plan §research.md R-04]
+- [x] CHK030 - Are requirements defined for a valid passphrase paired with a valid keyfile from a different setup, including the generic failure message? [Coverage, Spec §FR-011, §FR-012]
+- [x] CHK031 - Are requirements defined for renamed, moved, and re-extensioned keyfiles so that filesystem metadata cannot affect verification? [Coverage, Spec §FR-006, §FR-007]
+- [x] CHK032 - Are requirements defined for arbitrary non-keyfile input, including the guarantee that its bytes are never used as key material? [Coverage, Spec §FR-005, §User Story 3]
+- [x] CHK033 - Are requirements defined for policies that exclude every character of a required category or exhaust the allowed set? [Coverage, Spec §FR-029, Data Model §PasswordPolicy.minimums]
+- [x] CHK034 - Are the limits of best-effort secret erasure documented as an explicit non-guarantee rather than implied protection? [Coverage, Gap, Constitution §Security Requirements, Architecture §16.1]
 
 ## Non-Functional Requirements
 
-- [ ] CHK035 - Are constant-time comparison requirements stated for every tag and authentication check? [Completeness, Plan §contracts/keyfile-format.md, Architecture §7.4]
-- [ ] CHK036 - Are memory, swap, core-dump, and crash-reporter limitations documented as residual risks with no unsupported mitigation claim? [Completeness, Spec §Assumptions, Architecture §16.1]
-- [ ] CHK037 - Is the offline guarantee expressed as an enforceable requirement with a defined verification method rather than a statement of intent? [Measurability, Spec §FR-034, §FR-035, §SC-007]
-- [ ] CHK038 - Are performance targets for Argon2id, keyfile validation, and post-derivation generation stated with measurable bounds and a reference platform? [Clarity, Plan §Technical Context]
+- [x] CHK035 - Are constant-time comparison requirements stated for every tag and authentication check? [Completeness, Plan §contracts/keyfile-format.md, Architecture §7.4]
+- [x] CHK036 - Are memory, swap, core-dump, and crash-reporter limitations documented as residual risks with no unsupported mitigation claim? [Completeness, Spec §Assumptions, Architecture §16.1]
+- [x] CHK037 - Is the offline guarantee expressed as an enforceable requirement with a defined verification method rather than a statement of intent? [Measurability, Spec §FR-034, §FR-035, §SC-007]
+- [x] CHK038 - Are performance targets for Argon2id, keyfile validation, and post-derivation generation stated with measurable bounds and a reference platform? [Clarity, Plan §Technical Context]
 
 ## Dependencies, Assumptions, and Traceability
 
-- [ ] CHK039 - Is every security-relevant threat-model scenario mapped to at least one functional requirement or explicit residual risk? [Traceability, Spec §Requirements, Threat Model]
-- [ ] CHK040 - Is the supported Python runtime pinned narrowly enough to keep Unicode tables fixed, and is the refusal behavior for other runtimes specified? [Completeness, Plan §research.md R-01]
-- [ ] CHK041 - Is the single-local-user assumption stated with its consequences for concurrency, shared keyfiles, and multi-account use? [Assumption, Spec §Assumptions]
-- [ ] CHK042 - Is the independent security review recorded as a release gate that does not block planning but must precede real-world use? [Traceability, Constitution §Development Workflow]
+- [x] CHK039 - Is every security-relevant threat-model scenario mapped to at least one functional requirement or explicit residual risk? [Traceability, Spec §Requirements, Threat Model]
+- [x] CHK040 - Is the supported Python runtime pinned narrowly enough to keep Unicode tables fixed, and is the refusal behavior for other runtimes specified? [Completeness, Plan §research.md R-01]
+- [x] CHK041 - Is the single-local-user assumption stated with its consequences for concurrency, shared keyfiles, and multi-account use? [Assumption, Spec §Assumptions]
+- [x] CHK042 - Is the independent security review recorded as a release gate that does not block planning but must precede real-world use? [Traceability, Constitution §Development Workflow]
+
+## Review Record — 2026-12-03
+
+**Reviewer**: OpenCode agent, delegated by the project owner
+**Scope**: Requirements quality for Feature 001 against `spec.md`, `plan.md`, `data-model.md`,
+`contracts/`, `research.md`, the threat model, and the cryptographic architecture
+**Result**: 42 PASS, 0 FAIL, 0 accepted exceptions
+**Gate status**: **CLOSED** — T061 is complete. T013 and the T058 release-review package may
+proceed once the remaining Phase 1/2 setup and vector tasks are complete.
+
+A checked `[x]` item was reviewed and satisfies its requirements-quality criterion.
+
+CHK028 and CHK041 were initially unresolved. The project owner approved this assumption in
+`spec.md`, which resolves both:
+
+> The core is synchronous and does not coordinate concurrent processes. Concurrent keyfile
+> creation targeting the same path is not supported; callers MUST serialize writes. Repeated
+> sequential keyfile creation and generation by the same local user are supported. Sharing one
+> keyfile across operating-system accounts, and concurrent multi-account use, are out of scope
+> for version 1.0. Copying a keyfile to another compatible installation is supported as
+> described by SC-015.
+
+CHK038 is PASS with a calibration note: the plan names Ubuntu 24.04 LTS x86_64/arm64 as the
+target platform, but T016 must record the exact reference architecture used for Argon2id
+timing.
 
 ## Notes
 

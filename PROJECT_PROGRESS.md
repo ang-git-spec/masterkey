@@ -1,21 +1,18 @@
 # PROJECT_PROGRESS.md — MasterKey Development Progress
 
 **Last updated**: 2026-12-03
-**Current phase**: Phase 2 — Specifications and Security Architecture (in progress)
-**Current step**: Feature 001 planning artifacts under review; latest analysis remediation
-applied; implementation not started
+**Current phase**: Phase 3 — Cryptographic Core (Feature 001 implementation complete;
+authoritative validation pending)
+**Current step**: Feature 001 tasks T001–T062 executed. 58 tasks complete; T003, T043, T055,
+and T056 remain blocked or partial because the approved CPython 3.12 / Unicode 15.0.0
+environment and its tools are unavailable.
 **Current branch**: `main` (Feature 001 branch not yet created)
-**Last successful validation**: 2026-12-03 — second `/speckit.analyze` remediation applied:
-required root documents created; docstring gate, SC-009 timing proxy, checklist refresh, task
-ordering, and low-severity wording aligned; 38/38 functional requirements and 15/15 success
-criteria mapped; 62 tasks; no application code written
-**Last confirmed commit**: `c71e127` — `docs: add Phase 2 repository documentation and
-Feature 001 planning artifacts`
-**Repository state**: `HEAD` is `c71e127`. That commit records the required root documents
-(`README.md`, `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`) and the Feature
-001 planning artifacts (plan, research, data model, contracts, quickstart, security
-checklist, and tasks). This progress record now includes the confirmed hash and is
-uncommitted. No push has occurred.
+**Last successful validation**: 2026-12-03 — offline suite 164 passed, 0 failed, 22
+environment-dependent skips; 47 committed vectors cross-validated; 15/15 proxy end-to-end
+checks passed; `compileall` and style checks pass
+**Last confirmed commit**: `08ea0af` — `UPDATED project progress`
+**Repository state**: `HEAD` is `08ea0af`. All Feature 001 implementation, tests, packaging,
+CI, and documentation synchronization remain uncommitted. No push has occurred.
 
 ## Phase 1 — Project Foundation
 
@@ -105,10 +102,10 @@ Planned validation:
 
 ## Phase 2 — Specifications and Security Architecture
 
-Status: In progress. Decisions D-01 to D-10 are approved (2026-12-02). The threat model,
-cryptographic architecture, Feature 001 specification, and generation and vault/backup
-specifications are approved (2026-12-03). Feature 001 planning artifacts are created and
-under review. No implementation has started.
+Status: Complete for Feature 001 planning. Decisions D-01 to D-10 are approved
+(2026-12-02). The threat model, cryptographic architecture, Feature 001 specification, and
+generation and vault/backup specifications are approved (2026-12-03). Feature 001 planning
+artifacts are approved and implementation has begun under Phase 3.
 
 Artifacts and approvals:
 
@@ -149,19 +146,49 @@ tasks are reviewed and approved.
 
 ## Phase 3 — Cryptographic Core
 
-Status: Pending.
+Status: In progress. The Feature 001 two-secret password-generation core is implemented and
+offline-validated. The encrypted vault, profile persistence, backup, and recovery remain
+future work.
 
-Planned objectives:
+Completed for Feature 001:
 
-- Implement key derivation.
-- Implement keyfile generation and verification.
-- Implement deterministic password generation.
-- Implement the password policy engine.
-- Implement the encrypted vault.
-- Implement profile storage.
-- Implement backup and recovery.
-- Run cryptographic test vectors.
-- Validate core security requirements.
+- Packaging metadata (`pyproject.toml`), CI workflow, `.gitignore` verification, and
+  `detect-secrets` baseline.
+- Constants, typed errors, and version dispatch.
+- Argon2id, HKDF-SHA-256, and HMAC-SHA-256 wrappers.
+- Opaque `Passphrase`, weak-passphrase assessment, and the bundled 550-entry weak list.
+- `idnorm-v1` identifier canonicalization with the Unicode 15.0.0 drift gate.
+- Password policy model, validation, and `policy-encode-v1`.
+- `MKEYFILE` v1 format, atomic keyfile service, verification, and generation-key derivation.
+- `pwdgen-v1` keystream, unbiased index selection, category fill, shuffle, and
+  `generate_password`.
+- In-memory service profiles and derivation-relevant change handling.
+- Public API exports with docstrings and redacted representations.
+- Unit, integration, vector, secret-canary, offline, policy-matrix, bias, authentication, and
+  portability tests.
+- Threat-model traceability update and the Feature 001 release-review package.
+
+Validation evidence:
+
+- Offline suite: 164 passed, 0 failed, 22 skipped. Skips are all `argon2-cffi` or
+  Unicode-15-dependent.
+- Vector cross-validation: the independent reference generator and the implementation match
+  every committed generation, stream, policy, keyfile, canonicalization, verification, and
+  negative vector.
+- Proxy end-to-end: 15/15 checks passed, including create→verify→generate in 0.279 s, 144-byte
+  keyfile, mode `0600`, deterministic regeneration, wrong-secret refusal, tamper detection,
+  weak warning, independent `K_pw` match, and no temporary files.
+- `python3 -m compileall -q src tests` passes; line length, trailing whitespace, tab, and
+  unused-import checks pass.
+
+Pending for this phase:
+
+- Authoritative pytest/coverage/Ruff/mypy/`pip-audit`/`detect-secrets` run on CPython 3.12.x
+  with Unicode 15.0.0 and `argon2-cffi` (T056).
+- Hash-checked lock files (T003).
+- Production setup-and-generate timing (T043).
+- Final documentation synchronization after T056 (T055).
+- Encrypted vault, profile persistence, backup, and recovery (future features).
 
 ## Phase 4 — Desktop Application
 
@@ -209,6 +236,15 @@ Planned objectives:
 | 2026-12-03 | Feature 001 `/speckit.analyze` remediation | Passed — C1 and H1–H8 resolved; 38/38 functional requirements and 15/15 success criteria mapped; 61 tasks; no application code |
 | 2026-12-03 | Second Feature 001 `/speckit.analyze` remediation | Passed — C1 root documents created; H1–H3, M1–M3, and L1–L8 addressed; 38/38 functional requirements and 15/15 success criteria mapped; 62 tasks; no application code |
 | 2026-12-03 | Phase 2 documentation commit | Passed — 21 files, 2,900 insertions; staged set contained no secrets, keyfiles, or vaults; commit `c71e127` created on `main`; no push |
+| 2026-12-03 | T061 security checklist review | Passed — 42/42 items reviewed; CHK028 and CHK041 resolved by an approved concurrency/shared-use assumption; T013 gate closed |
+| 2026-12-03 | T001 package and test tree | Passed — created `src/masterkey/{crypto,identity,policy,keyfile,generation,profiles}`, `tests/{unit,integration,vectors/v1,vectors/tools,fixtures}`, and seven 0-byte `__init__.py` files; no application code |
+| 2026-12-03 | Feature 001 implementation T002–T062 | Passed with documented blockers — 58/62 tasks complete; `pyproject.toml`, CI, crypto, secrets, identity, policy, keyfile, generation, versioning, profiles, public API, and tests created; T003, T043, T055, T056 remain blocked or partial |
+| 2026-12-03 | Feature 001 committed vectors | Passed — 47 vectors plus `manifest.json` and `statistics.json` generated; SHA-256 manifest verified; reference generator and implementation reproduce every vector |
+| 2026-12-03 | Feature 001 offline suite | Passed — 164 passed, 0 failed, 22 skipped with an ad-hoc pytest shim; skips are `argon2-cffi` or Unicode-15 dependent |
+| 2026-12-03 | Feature 001 proxy end-to-end | Passed — 15/15 checks; create→verify→generate 0.279 s; `K_pw` matches `keyfile-001`; clearly labelled as a `cryptography` proxy, not the production `argon2-cffi` run |
+| 2026-12-03 | Feature 001 static checks | Passed — `compileall`; line length ≤ 100; no trailing whitespace or tabs; no unused imports |
+| 2026-12-03 | T057 threat-model traceability | Passed — Feature 001 implementation traceability, residual risks, and explicit non-claims recorded in `docs/threat-model.md` |
+| 2026-12-03 | T058 release-review package | Passed — `specs/001-two-secret-password-generation/release-review.md` created with artifacts, vectors, offline and proxy evidence, blockers, and independent-review requirement |
 
 ## Commit Log
 
@@ -228,10 +264,11 @@ Planned objectives:
 | 2026-12-03 | `704087f` | Add generation and vault/backup specifications | `main` | Committed; `docs/` artifacts |
 | 2026-12-03 | `9e72071` | Update project progress | `main` | Committed; progress record |
 | 2026-12-03 | `c71e127` | Add Phase 2 repository documentation and Feature 001 planning artifacts | `main` | Committed; root documents, docs, specification, plan, contracts, checklists, and tasks |
+| 2026-12-03 | `08ea0af` | Update project progress | `main` | Committed; progress record |
 
 ## Repository Note
 
-`git log` shows fourteen relevant commits through `c71e127`:
+`git log` shows fifteen relevant commits through `08ea0af`:
 
 - `8fa75cc` — MasterKey constitution and Spec Kit foundation (2026-12-01).
 - `a6937bc` — Context7 MCP configuration and initial agent instructions (2026-12-02).
@@ -249,6 +286,7 @@ Planned objectives:
 - `9e72071` — Update project progress (2026-12-03).
 - `c71e127` — Add Phase 2 repository documentation and Feature 001 planning artifacts
   (2026-12-03).
+- `08ea0af` — Update project progress (2026-12-03).
 
 Commit `5adc730` includes all four persistent documentation files and removes the
 malformed `AGENTS.md ` path. Git tracks exactly one file named `AGENTS.md`, and all 11
@@ -281,24 +319,27 @@ hashes are recorded only after confirmation.
 
 ## Current Position and Next Action
 
-- Phase 2 is in progress; Phase 1 Step 4 retains one open documentation item: removal of the
-  temporary Sync Impact Report from the constitution before its eventual commit.
+- Phase 3 is in progress. The Feature 001 core is implemented and offline-validated; the
+  authoritative validation suite is blocked by the missing approved environment.
+- Phase 1 Step 4 retains one open documentation item: removal of the temporary Sync Impact
+  Report from the constitution before its eventual commit.
 - The constitution and all required repository documents exist: `README.md`, `LICENSE`,
   `SECURITY.md`, `CONTRIBUTING.md`, `AGENTS.md`, `PROJECT_SPEC.md`, `PROJECT_PROGRESS.md`,
   `AI_WORKFLOW.md`, and `CHANGELOG.md`.
-- `HEAD` is `c71e127`; no push has occurred.
-- The Feature 001 specification is approved. Its plan, research, data model, contracts,
-  quickstart, security checklist, and tasks were committed in `c71e127`.
-- The second 2026-12-03 `/speckit.analyze` remediation resolved C1, H1–H3, M1–M3, and L1–L8
-  in `c71e127`. The earlier remediation resolved the raw-`K_gen` critical finding and H1–H8
-  from the first run.
-- This progress record is the only uncommitted change and awaits approval for a follow-up
-  progress commit.
-- No application code exists; implementation is not authorized.
+- `HEAD` is `08ea0af`; all Feature 001 work is uncommitted and no push has occurred.
+- 58 of 62 Feature 001 tasks are complete. T003 (lock files), T043 (production timing), T055
+  (final sync), and T056 (full validation) remain blocked or partial.
+- T061 is complete: all 42 security-checklist items pass. T057 and T058 are complete:
+  `docs/threat-model.md` records Feature 001 traceability and
+  `specs/001-two-secret-password-generation/release-review.md` records the review package.
+- Offline evidence: 164 passed, 0 failed, 22 skipped; 47 vectors cross-validated; 15/15 proxy
+  checks passed.
 - The Feature 001 branch `001-two-secret-password-generation` has not been created; the
   branching decision is pending.
-- The next action is project-owner review and approval of the Feature 001 plan, security
-  checklist, and tasks before `/speckit.implement`.
+- The next action is to run T056 in an approved CPython 3.12.x / Unicode 15.0.0 environment
+  with `argon2-cffi`, `pytest`, `ruff`, `mypy`, `coverage`, `pip-audit`, `detect-secrets`, and
+  `pip-tools`, then complete T003, T043, and T055.
+- No commit or push may occur without the exact approval phrases in `AGENTS.md`.
 - Step 5 (Foundation validation) remains pending and must not begin until Step 4 is approved.
 
 ## Rules for Updating This File
