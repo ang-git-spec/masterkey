@@ -1,14 +1,15 @@
 # MasterKey Cryptographic Architecture
 
-**Status**: Draft for Phase 2 review. This document is a design proposal and does not
-authorize implementation.
+**Status**: Draft for Phase 2 review. Decisions D-01 to D-10 are approved; the document as
+a whole remains a design proposal and does not authorize implementation.
 
-**Version**: 0.1.0
+**Version**: 0.1.1
 **Created**: 2026-12-02
 **Last updated**: 2026-12-02
 **Owner**: MasterKey project owner
 **Author**: OpenCode
-**Review status**: Pending project-owner review and independent cryptographic review
+**Review status**: Decisions D-01 to D-10 approved 2026-12-02; overall document pending
+independent cryptographic review
 
 ## 1. Purpose and Scope
 
@@ -22,12 +23,14 @@ It is subordinate to:
 - [PROJECT_SPEC.md](../PROJECT_SPEC.md)
 - [Feature 001 specification](../specs/001-two-secret-password-generation/spec.md)
 
-Where those documents conflict, the constitution wins. Section 19 records known conflicts
-and open decisions.
+Where those documents conflict, the constitution wins. Section 19 records resolved
+conflicts and decision status.
 
 The algorithms named here are the constitution's baseline proposal: Argon2id, HKDF,
-HMAC-SHA-256, AES-256-GCM, and a cryptographically secure random source. They remain
-subject to Phase 2 approval and independent review before implementation.
+HMAC-SHA-256, AES-256-GCM, and a cryptographically secure random source. Argon2id and the
+HKDF construction are approved by decisions D-01 and D-02. Remaining algorithm choices,
+including AES-256-GCM vault usage, remain subject to Phase 2 approval. All of them remain
+subject to independent review before implementation.
 
 ### 1.1 Normative language
 
@@ -788,33 +791,34 @@ Structural arguments are primary. Statistical tests supplement them:
 6. The project preserves historical vector sets so independent implementations can verify
    every supported version.
 
-## 19. Known Conflicts and Open Decisions
+## 19. Resolved Conflicts and Decision Status
 
-### 19.1 Known conflict: vault-based versus keyfile-based verification
+### 19.1 Resolved conflict: vault-based versus keyfile-based verification
 
-`PROJECT_SPEC.md` Section 5.4 and the decision table in Section 10 describe verification
-through the authenticated vault, marked "Pending Phase 2". Feature 001 clarifies and
-requires a standalone verification record embedded in the keyfile (FR-003, FR-010,
-SC-013, SC-015). This document follows the Feature 001 decision.
+`PROJECT_SPEC.md` Sections 5.4 and 10 previously described verification through the
+authenticated vault. Feature 001 requires a standalone verification record embedded in the
+keyfile (FR-003, FR-010, SC-013, SC-015).
 
-`PROJECT_SPEC.md` remains stale on this point. Its Section 5.4 is a Phase 1 preliminary
-statement that predates the Feature 001 clarification, and it requires a separate approved
-update. This document does not modify it.
+On 2026-12-02 the project owner approved this task, and the documentation was updated:
+`PROJECT_SPEC.md` Section 5.4 now defines embedded keyfile verification, and its Section 10
+records the decision as approved. The conflict is resolved.
 
-### 19.2 Decisions requiring approval
+### 19.2 Decision status
 
-| ID | Decision | Proposed answer | Status |
+All decisions below were approved by the project owner on 2026-12-02.
+
+| ID | Decision | Approved answer | Status |
 |---|---|---|---|
-| D-01 | Argon2id defaults and ranges | 64 MiB, t=3, p=4; ranges in Section 8.3 | Pending |
-| D-02 | HKDF context separation | `salt_ctx(label) = SHA-256(prefix \|\| keyfile_salt \|\| label)`; unique salt and `info` per context | Pending |
-| D-03 | Passphrase normalization and bounds | NFC, 12-1024 code points, no trim | Pending |
-| D-04 | Unicode version pinning for `idnorm-v1` | Pin supported Python versions and vector-test canonicalization | Pending |
-| D-05 | Generation distribution | Constructive minima plus shuffle, not uniform over all compliant strings | Pending |
-| D-06 | Default symbol set | 28-character set in Section 12.2 | Pending |
-| D-07 | Vault associated data schema | Deferred to vault feature plan | Pending |
-| D-08 | Keyfile layout offsets | 144-byte layout in Section 7.1 | Pending |
-| D-09 | Rollback detection | Best-effort local last-seen marker only | Pending |
-| D-10 | Test-vector review process | Independent generation and second-person review | Pending |
+| D-01 | Argon2id defaults and ranges | 64 MiB, t=3, p=4; ranges in Section 8.3 | Approved 2026-12-02 |
+| D-02 | HKDF context separation | `salt_ctx(label) = SHA-256(prefix \|\| keyfile_salt \|\| label)`; unique salt and `info` per context | Approved 2026-12-02 |
+| D-03 | Passphrase normalization and bounds | NFC, 12-1024 code points, no trim | Approved 2026-12-02 |
+| D-04 | Unicode version pinning for `idnorm-v1` | Pin supported Python versions and vector-test canonicalization | Approved 2026-12-02 |
+| D-05 | Generation distribution | Constructive minima plus shuffle, not uniform over all compliant strings | Approved 2026-12-02 |
+| D-06 | Default symbol set | 28-character set in Section 12.2 | Approved 2026-12-02 |
+| D-07 | Vault associated data schema | Deferred to vault feature plan | Approved 2026-12-02 |
+| D-08 | Keyfile layout offsets | 144-byte layout in Section 7.1 | Approved 2026-12-02 |
+| D-09 | Rollback detection | Best-effort local last-seen marker only | Approved 2026-12-02 |
+| D-10 | Test-vector review process | Independent generation and second-person review | Approved 2026-12-02 |
 
 ## 20. Constitution Compliance Check
 

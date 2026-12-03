@@ -4,11 +4,12 @@
 **Current phase**: Phase 1 — Project Foundation
 **Current step**: Step 4 — Project constitution and persistent documentation (in progress)
 **Current branch**: `main`
-**Last successful validation**: 2026-12-02 — Feature 001 specification validated; 5
-clarifications resolved; quality checklist 16/16
-**Last successful commit (this task)**: `ebc8ab7` — `spec: add two-secret password generation feature specification`
-**Repository state**: Commit `ebc8ab7` records Feature 001. A progress update recording this
-hash is uncommitted; see the Repository Note below.
+**Last successful validation**: 2026-12-02 — PROJECT_SPEC verification conflict resolved;
+architecture decisions D-01 to D-10 approved; documentation consistency checks passed
+**Last confirmed commit**: `107bbe4` — `docs: add threat model and cryptographic architecture`
+**Repository state**: Commit `107bbe4` records the threat model and cryptographic
+architecture. `PROJECT_SPEC.md` now defines embedded keyfile verification and records the
+approved decisions D-01 to D-10.
 
 ## Phase 1 — Project Foundation
 
@@ -81,7 +82,18 @@ Planned validation:
 
 ## Phase 2 — Specifications and Security Architecture
 
-Status: Pending.
+Status: Documentation drafts created; decisions D-01 to D-10 approved 2026-12-02; overall
+architecture approval pending.
+
+Artifacts and approvals:
+
+- `docs/threat-model.md` — assets, adversaries, 30 threat scenarios, residual-risk
+  register, and explicit limitations.
+- `docs/cryptographic-architecture.md` — key hierarchy, keyfile format, Argon2id, HKDF,
+  AES-256-GCM, canonicalization, generation, versioning, and test-vector structure.
+  Decisions D-01 to D-10 are approved.
+- `PROJECT_SPEC.md` — updated to embedded keyfile verification; decisions D-01 to D-10
+  recorded as approved.
 
 Planned objectives:
 
@@ -167,10 +179,12 @@ Planned objectives:
 | 2026-12-02 | `5adc730` | Persistent project documentation and AGENTS.md filename correction | `main` | Committed; includes all four documentation files |
 | 2026-12-02 | `8b0ea78` | Record documentation commit hash in project progress | `main` | Committed |
 | 2026-12-02 | `ebc8ab7` | Feature 001 two-secret password generation specification | `main` | Committed; specification and quality checklist |
+| 2026-12-02 | `e538684` | Record Feature 001 specification commit in project progress | `main` | Committed |
+| 2026-12-02 | `107bbe4` | Threat model and cryptographic architecture | `main` | Committed; `docs/` artifacts |
 
 ## Repository Note
 
-`git log` shows five relevant commits:
+`git log` shows seven relevant commits:
 
 - `8fa75cc` — MasterKey constitution and Spec Kit foundation (2026-12-01).
 - `a6937bc` — Context7 MCP configuration and initial agent instructions (2026-12-02).
@@ -178,6 +192,8 @@ Planned objectives:
   (2026-12-02).
 - `8b0ea78` — Documentation commit-hash progress update (2026-12-02).
 - `ebc8ab7` — Feature 001 two-secret password generation specification (2026-12-02).
+- `e538684` — Progress record for Feature 001 (2026-12-02).
+- `107bbe4` — Threat model and cryptographic architecture (2026-12-02).
 
 Commit `5adc730` includes all four persistent documentation files and removes the
 malformed `AGENTS.md ` path. Git tracks exactly one file named `AGENTS.md`, and all 11
@@ -188,18 +204,32 @@ clarifications were resolved: standalone verification record, basic policy scope
 case-insensitive identifier normalization, 12-character passphrase minimum with a
 weak-choice warning, and verification record embedded in the keyfile.
 
-This progress update records the confirmed commit hash but is not yet committed. A
-follow-up commit requires explicit project-owner approval.
+Commit `e538684` records the Feature 001 specification commit in this progress file.
+
+Commit `107bbe4` adds the formal threat model and cryptographic architecture under
+`docs/`. Both documents remain drafts pending independent security review.
+
+On 2026-12-02 the project owner approved architecture decisions D-01 to D-10 and directed
+resolution of the `PROJECT_SPEC.md` verification-model conflict. `PROJECT_SPEC.md` now
+defines embedded keyfile verification in Section 5.4 and records the approved decisions in
+Section 10. The cryptographic architecture records the approvals and the resolved conflict.
+Commit approval for these updates is separate.
+
+Progress updates are committed only after explicit project-owner approval, and commit
+hashes are recorded only after confirmation.
 
 ## Current Position and Next Action
 
 - Phase 1, Step 4 is in progress.
 - The constitution and four mandatory persistent documentation files exist.
-- Commit `ebc8ab7` has been created; no push has occurred.
+- Commit `107bbe4` has been created; no push has occurred.
 - Feature 001 specification and clarifications are complete; planning has not started.
-- The progress update recording `ebc8ab7` is uncommitted and awaits approval.
-- The next action is project-owner review of the documentation and specification, then
-  `/speckit.plan`.
+- The threat model and cryptographic architecture are committed drafts awaiting independent
+  review.
+- Decisions D-01 to D-10 are approved; overall architecture approval remains pending.
+- The `PROJECT_SPEC.md` verification conflict is resolved; commit approval is separate.
+- The next action is project-owner review and commit approval for the documentation
+  updates, then `/speckit.plan`.
 - Step 5 (Foundation validation) must not begin until Step 4 is approved.
 
 ## Rules for Updating This File

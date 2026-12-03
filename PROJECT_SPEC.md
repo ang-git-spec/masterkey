@@ -1,8 +1,9 @@
 # PROJECT_SPEC.md — MasterKey Project Specification
 
-**Status**: Phase 1 draft — architectural decisions are preliminary and subject to Phase 2
-review and approval.
-**Version**: 0.1.0
+**Status**: Phase 1 draft — updated with the approved Feature 001 verification model and
+Phase 2 decisions D-01 to D-10; remaining architectural decisions are preliminary and
+subject to review and approval.
+**Version**: 0.1.1
 **Last updated**: 2026-12-02
 
 This document describes MasterKey's objectives, scope, architecture, and preliminary
@@ -92,7 +93,8 @@ Representative use cases:
 - Independent of the master passphrase.
 - Its filename, extension, and filesystem location do not affect authentication.
 - Arbitrary files are not accepted as keyfiles in version 1.0.
-- An explicit verification mechanism detects an incorrect or corrupted keyfile.
+- An explicit verification mechanism embedded in the keyfile detects an incorrect or
+  corrupted keyfile and an incorrect passphrase.
 
 ### 5.3 Derivation Inputs
 
@@ -110,17 +112,23 @@ any derivation-relevant input must produce a different result.
 
 ### 5.4 Verification
 
-An authenticated encrypted vault provides a mechanism to verify that the supplied
-passphrase and keyfile are correct. Verification must detect:
+Two-secret verification uses a standalone verification record embedded in the keyfile, as
+required by Feature 001 FR-010. Verification does not depend on the encrypted vault and
+works on another compatible installation with only the passphrase and keyfile.
+
+Verification must detect:
 
 - Incorrect master passphrase
 - Incorrect keyfile
 - Corrupted or truncated keyfile
 - Unsupported keyfile format or version
-- Vault authentication failure
+- Invalid or tampered verification record
 
 A modified keyfile must not be assumed to produce an error automatically. Verification
-must be explicit.
+must be explicit. Authentication failures must not reveal whether the passphrase, the
+keyfile, or the combination was incorrect; structural failures may be reported
+specifically. The verification record construction is defined in
+`docs/cryptographic-architecture.md`.
 
 ## 6. Functional Scope for Version 1.0
 
@@ -264,20 +272,22 @@ silently replace the two-secret model.
 
 ### 7.1 Baseline Cryptographic Proposal
 
-The following technologies are proposals pending Phase 2 evaluation and approval:
+The table records the proposed technologies and their current approval status. Argon2id and
+the HKDF-SHA-256 construction are approved by decisions D-01 and D-02; the remaining items
+are pending Phase 2 evaluation and approval.
 
-| Component | Proposed technology |
-|---|---|
-| Passphrase-based derivation | Argon2id |
-| Key separation | HKDF |
-| Deterministic generation | HMAC-SHA-256 |
-| Vault encryption | AES-256-GCM |
-| Random generation | Python `secrets` |
-| Language | Python |
-| GUI | PySide6 |
-| Storage | Encrypted JSON |
-| Testing | Pytest |
-| Packaging | Debian `.deb` |
+| Component | Proposed technology | Status |
+|---|---|---|
+| Passphrase-based derivation | Argon2id | Approved 2026-12-02 (D-01) |
+| Key separation | HKDF-SHA-256 | Approved 2026-12-02 (D-02) |
+| Deterministic generation | HMAC-SHA-256 | Partially approved (D-05, D-06); algorithm review pending |
+| Vault encryption | AES-256-GCM | Pending Phase 2 |
+| Random generation | Python `secrets` | Pending Phase 2 |
+| Language | Python | Proposed |
+| GUI | PySide6 | Proposed |
+| Storage | Encrypted JSON | Proposed |
+| Testing | Pytest | Proposed |
+| Packaging | Debian `.deb` | Proposed |
 
 Established libraries must be used. Cryptographic primitives must never be implemented
 from scratch.
@@ -336,10 +346,13 @@ Passing automated tests alone does not establish cryptographic security.
 
 ## 8. Conceptual Data Formats
 
-Exact byte layouts, encodings, and schemas must be defined and approved in Phase 2.
+Exact byte layouts, encodings, and schemas are documented in
+`docs/cryptographic-architecture.md` where resolved; remaining schemas must be defined and
+approved before the affected implementation.
 
-- **Keyfile**: binary, with format identifier, version, random key material, and integrity
-  protection. Exact field sizes and ordering are pending.
+- **Keyfile**: binary, with format identifier, version, KDF parameters, random key
+  material, integrity protection, and the embedded verification record. The 144-byte v1
+  layout is defined in the cryptographic architecture and remains versioned.
 - **Vault**: versioned encrypted envelope containing ciphertext, nonce, authentication tag,
   format version, and KDF parameters. Exact JSON schema is pending.
 - **Profile**: versioned structure containing service, account, policy, and algorithm
@@ -372,25 +385,25 @@ Excluded from version 1.0:
 - SQLite storage unless separately justified
 - Any network capability
 
-## 10. Preliminary Architectural Decisions
+## 10. Architectural Decisions and Status
 
-These are initial preferences for Phase 2 discussion, not immutable decisions or
-implementation authorization.
+Status reflects project-owner approval recorded on 2026-12-02. Approved decisions still
+require the technical plan and do not by themselves authorize implementation.
 
-| Decision | Preliminary preference | Status |
+| Decision | Preference | Status |
 |---|---|---|
 | License | GPL-3.0 | Proposed |
 | Language | Python | Proposed |
 | GUI | PySide6 | Proposed |
-| KDF | Argon2id | Pending Phase 2 |
-| Key separation | HKDF | Pending Phase 2 |
-| Deterministic generation | HMAC-SHA-256 | Pending Phase 2 |
-| Vault encryption | AES-256-GCM | Pending Phase 2 |
+| KDF | Argon2id (v19; 64 MiB, t=3, p=4 defaults) | Approved 2026-12-02 (D-01) |
+| Key separation | HKDF-SHA-256 with per-context salts and labels | Approved 2026-12-02 (D-02) |
+| Deterministic generation | HMAC-SHA-256 stream; constructive minima plus shuffle | Partially approved — D-05, D-06; full algorithm review pending |
+| Vault encryption | AES-256-GCM | Proposed — associated-data schema deferred by approved D-07 |
 | Random source | Python `secrets` | Proposed |
-| Keyfile format | Dedicated binary format | Proposed |
+| Keyfile format | `MKEYFILE` v1, 144-byte layout | Approved 2026-12-02 (D-08) |
 | Keyfile randomness | At least 256 bits | Required |
-| Keyfile verification | Authenticated vault verification | Pending Phase 2 |
-| Vault format | Versioned encrypted JSON envelope | Proposed |
+| Keyfile verification | Embedded verification record | Approved 2026-12-02 (Feature 001 FR-010) |
+| Vault format | Versioned encrypted JSON envelope | Proposed — associated-data schema deferred by approved D-07 |
 | Profile history | Preserve historical snapshots | Proposed |
 | Clipboard clearing | Clear only if contents still match | Proposed |
 | Session locking | Configurable idle timeout | Proposed |
@@ -404,26 +417,38 @@ implementation authorization.
 
 The following must be resolved and documented before the affected implementation begins:
 
-1. Final cryptographic primitive selection and library choices.
+Status note: items 2, 4, 5, 7, and 15 are resolved by approved decisions D-01, D-02, D-04,
+D-08, and D-10. Item 8's associated-data schema is explicitly deferred to the vault feature
+plan by D-07. Item 11's verification model is resolved by Section 5.4; its error taxonomy
+remains open. Other items remain open.
+
+1. Final cryptographic primitive selection and library choices. **Partially resolved by
+   D-01 and D-02; library versions remain open.**
 2. Argon2id parameters: memory, iterations, parallelism, salt size, calibration method, and
-   parameter versioning.
+   parameter versioning. **Resolved by D-01.**
 3. Exact combination of passphrase-derived and keyfile-derived material, including ordering
    and encoding.
-4. HKDF salt, info labels, output lengths, and domain-separation registry.
+4. HKDF salt, info labels, output lengths, and domain-separation registry. **Resolved by
+   D-02.**
 5. Canonicalization rules for service names, domains, and account identifiers, including
-   Unicode handling.
+   Unicode handling. **Resolved by D-04.**
 6. Exact deterministic password-generation algorithm, including rejection-sampling bounds
-   and policy-satisfaction strategy.
+   and policy-satisfaction strategy. **Partially resolved by D-05 and D-06; full algorithm
+   review pending.**
 7. Exact keyfile binary layout, field sizes, integrity mechanism, and version encoding.
+   **Resolved by D-08.**
 8. Exact vault JSON envelope schema, associated data, nonce management, and KDF metadata.
+   **Associated-data schema deferred by D-07; envelope schema remains open.**
 9. Profile schema, import/export format, and profile-history storage model.
 10. Backup format, integrity metadata, and migration/version-compatibility policy.
-11. Explicit verification flow and error taxonomy for wrong passphrase, wrong keyfile,
-    corrupted keyfile, and unsupported version.
+11. Verification flow is resolved by Section 5.4 and the embedded verification record.
+    The final error taxonomy for wrong passphrase, wrong keyfile, corrupted keyfile, and
+    unsupported version remains open for the technical plan.
 12. Threat-model acceptance criteria and documented residual risks.
 13. Memory-handling strategy and honest documentation of Python limitations.
 14. Clipboard and session-lock behavior, including failure modes.
 15. Independent test-vector source, review process, and committed vector format.
+    **Resolved by D-10.**
 16. Dependency versions, lock-file strategy, and vulnerability-scanning tooling.
 17. Debian packaging dependencies, desktop integration, and release-signing approach.
 18. Whether profile history is stored inside the vault or in a separate encrypted artifact.
