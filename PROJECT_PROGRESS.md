@@ -7,9 +7,10 @@
 **Last successful validation**: 2026-12-03 — V-01 to V-09 approved; architecture label
 registry, D-07 status, specifications, PROJECT_SPEC, and progress synchronized; link, JSON,
 heading, byte-count, and consistency checks passed
-**Last confirmed commit**: `29f1d65` — `docs: synchronize project progress with committed history`
-**Repository state**: The approved specifications and synchronized documentation are
-pending commit. No push has occurred.
+**Last confirmed commit**: `704087f` — `docs: add generation and vault/backup specifications`
+**Repository state**: Commit `704087f` records the approved specifications, decisions V-01 to
+V-09, the resolved D-07, and the synchronized documentation. This progress record now
+includes that confirmed hash and is uncommitted. No push has occurred.
 
 ## Phase 1 — Project Foundation
 
