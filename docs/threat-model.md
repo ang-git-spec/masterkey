@@ -3,12 +3,13 @@
 **Status**: Draft for Phase 2 review. This document evaluates threats; it does not
 authorize implementation.
 
-**Version**: 0.1.0
+**Version**: 0.1.1
 **Created**: 2026-12-02
-**Last updated**: 2026-12-02
+**Last updated**: 2026-12-03
 **Owner**: MasterKey project owner
 **Author**: OpenCode
-**Review status**: Pending project-owner review and independent security review
+**Review status**: Project-owner security review completed and approved 2026-12-03.
+External independent review is recommended before release and is not recorded here.
 
 ## 1. Purpose and Scope
 

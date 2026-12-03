@@ -273,15 +273,16 @@ silently replace the two-secret model.
 ### 7.1 Baseline Cryptographic Proposal
 
 The table records the proposed technologies and their current approval status. Argon2id and
-the HKDF-SHA-256 construction are approved by decisions D-01 and D-02; the remaining items
-are pending Phase 2 evaluation and approval.
+the HKDF-SHA-256 construction are approved by decisions D-01 and D-02. Deterministic
+generation and vault encryption are approved by the generation and vault specifications
+(2026-12-03). Remaining items are pending Phase 2 evaluation and approval.
 
 | Component | Proposed technology | Status |
 |---|---|---|
 | Passphrase-based derivation | Argon2id | Approved 2026-12-02 (D-01) |
 | Key separation | HKDF-SHA-256 | Approved 2026-12-02 (D-02) |
-| Deterministic generation | HMAC-SHA-256 | Partially approved (D-05, D-06); algorithm review pending |
-| Vault encryption | AES-256-GCM | Pending Phase 2 |
+| Deterministic generation | HMAC-SHA-256 | Approved 2026-12-03 — D-05, D-06; algorithm in `docs/password-generation-spec.md` |
+| Vault encryption | AES-256-GCM | Approved 2026-12-03 (V-01, V-03) |
 | Random generation | Python `secrets` | Pending Phase 2 |
 | Language | Python | Proposed |
 | GUI | PySide6 | Proposed |
@@ -354,10 +355,12 @@ approved before the affected implementation.
   material, integrity protection, and the embedded verification record. The 144-byte v1
   layout is defined in the cryptographic architecture and remains versioned.
 - **Vault**: versioned encrypted envelope containing ciphertext, nonce, authentication tag,
-  format version, and KDF parameters. Exact JSON schema is pending.
+  format version, and KDF parameters. The JSON schema and associated data are defined by
+  V-01, V-03, and V-04 in `docs/vault-and-backup-spec.md`.
 - **Profile**: versioned structure containing service, account, policy, and algorithm
-  metadata. Import/export schema is pending.
-- **Backup**: encrypted vault export with integrity verification and version metadata.
+  metadata. The in-vault schema is defined by V-04; import/export schema is pending.
+- **Backup**: encrypted vault export with integrity verification and version metadata,
+  defined by V-02 and V-03 in `docs/vault-and-backup-spec.md`.
 
 ## 9. Version 1.0 Scope Summary
 
@@ -387,8 +390,9 @@ Excluded from version 1.0:
 
 ## 10. Architectural Decisions and Status
 
-Status reflects project-owner approval recorded on 2026-12-02. Approved decisions still
-require the technical plan and do not by themselves authorize implementation.
+Status reflects project-owner approvals recorded on 2026-12-02 and 2026-12-03. Approved
+decisions still require the technical plan and do not by themselves authorize
+implementation.
 
 | Decision | Preference | Status |
 |---|---|---|
@@ -397,14 +401,14 @@ require the technical plan and do not by themselves authorize implementation.
 | GUI | PySide6 | Proposed |
 | KDF | Argon2id (v19; 64 MiB, t=3, p=4 defaults) | Approved 2026-12-02 (D-01) |
 | Key separation | HKDF-SHA-256 with per-context salts and labels | Approved 2026-12-02 (D-02) |
-| Deterministic generation | HMAC-SHA-256 stream; constructive minima plus shuffle | Partially approved — D-05, D-06; full algorithm review pending |
-| Vault encryption | AES-256-GCM | Proposed — associated-data schema deferred by approved D-07 |
+| Deterministic generation | HMAC-SHA-256 stream; constructive minima plus shuffle | Approved 2026-12-03 — D-05, D-06; algorithm in `docs/password-generation-spec.md` |
+| Vault encryption | AES-256-GCM | Approved 2026-12-03 (V-01, V-03) |
 | Random source | Python `secrets` | Proposed |
 | Keyfile format | `MKEYFILE` v1, 144-byte layout | Approved 2026-12-02 (D-08) |
 | Keyfile randomness | At least 256 bits | Required |
 | Keyfile verification | Embedded verification record | Approved 2026-12-02 (Feature 001 FR-010) |
-| Vault format | Versioned encrypted JSON envelope | Proposed — associated-data schema deferred by approved D-07 |
-| Profile history | Preserve historical snapshots | Proposed |
+| Vault format | Versioned encrypted JSON envelope | Approved 2026-12-03 (V-01, V-03, V-04) |
+| Profile history | Preserve bounded historical snapshots inside the vault | Approved 2026-12-03 (V-04) |
 | Clipboard clearing | Clear only if contents still match | Proposed |
 | Session locking | Configurable idle timeout | Proposed |
 | Initial Ubuntu target | Ubuntu 24.04 LTS | Proposed |
@@ -418,9 +422,10 @@ require the technical plan and do not by themselves authorize implementation.
 The following must be resolved and documented before the affected implementation begins:
 
 Status note: items 2, 4, 5, 7, and 15 are resolved by approved decisions D-01, D-02, D-04,
-D-08, and D-10. Item 8's associated-data schema is explicitly deferred to the vault feature
-plan by D-07. Item 11's verification model is resolved by Section 5.4; its error taxonomy
-remains open. Other items remain open.
+D-08, and D-10. Items 6, 8, 9, 10, and 18 are resolved by the approved generation and
+vault specifications and decisions V-01 to V-04 and V-08. Item 11's verification model is
+resolved by Section 5.4; its error taxonomy remains open. Item 12 is resolved by
+project-owner approval of the threat model. Other items remain open.
 
 1. Final cryptographic primitive selection and library choices. **Partially resolved by
    D-01 and D-02; library versions remain open.**
@@ -433,18 +438,22 @@ remains open. Other items remain open.
 5. Canonicalization rules for service names, domains, and account identifiers, including
    Unicode handling. **Resolved by D-04.**
 6. Exact deterministic password-generation algorithm, including rejection-sampling bounds
-   and policy-satisfaction strategy. **Partially resolved by D-05 and D-06; full algorithm
-   review pending.**
+   and policy-satisfaction strategy. **Resolved by D-05, D-06, and the approved
+   `docs/password-generation-spec.md`.**
 7. Exact keyfile binary layout, field sizes, integrity mechanism, and version encoding.
    **Resolved by D-08.**
 8. Exact vault JSON envelope schema, associated data, nonce management, and KDF metadata.
-   **Associated-data schema deferred by D-07; envelope schema remains open.**
-9. Profile schema, import/export format, and profile-history storage model.
+   **Resolved by V-01 and V-03 in `docs/vault-and-backup-spec.md`.**
+9. Profile schema, import/export format, and profile-history storage model. **In-vault
+   schema and history resolved by V-04; import/export format remains open.**
 10. Backup format, integrity metadata, and migration/version-compatibility policy.
+    **Resolved by V-02, V-03, V-08, and the migration rules in
+    `docs/vault-and-backup-spec.md`.**
 11. Verification flow is resolved by Section 5.4 and the embedded verification record.
     The final error taxonomy for wrong passphrase, wrong keyfile, corrupted keyfile, and
     unsupported version remains open for the technical plan.
-12. Threat-model acceptance criteria and documented residual risks.
+12. Threat-model acceptance criteria and documented residual risks. **Resolved by
+    project-owner approval of the threat model 2026-12-03.**
 13. Memory-handling strategy and honest documentation of Python limitations.
 14. Clipboard and session-lock behavior, including failure modes.
 15. Independent test-vector source, review process, and committed vector format.
@@ -452,8 +461,11 @@ remains open. Other items remain open.
 16. Dependency versions, lock-file strategy, and vulnerability-scanning tooling.
 17. Debian packaging dependencies, desktop integration, and release-signing approach.
 18. Whether profile history is stored inside the vault or in a separate encrypted artifact.
+    **Resolved by V-04: bounded history is stored inside the vault.**
 19. Error-message policy that avoids secret leakage while remaining actionable.
-20. Independent security review scope, timing, and acceptance criteria.
+20. Independent security review scope, timing, and acceptance criteria. **Project-owner
+    review completed 2026-12-03; external independent review remains recommended before
+    release.**
 
 ## 12. Success Criteria
 

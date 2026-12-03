@@ -4,12 +4,12 @@
 **Current phase**: Phase 1 — Project Foundation
 **Current step**: Step 4 — Project constitution and persistent documentation (in progress)
 **Current branch**: `main`
-**Last successful validation**: 2026-12-02 — PROJECT_SPEC verification conflict resolved;
-architecture decisions D-01 to D-10 approved; documentation consistency checks passed
+**Last successful validation**: 2026-12-03 — V-01 to V-09 approved; architecture label
+registry, D-07 status, specifications, PROJECT_SPEC, and progress synchronized; link, JSON,
+heading, byte-count, and consistency checks passed
 **Last confirmed commit**: `29f1d65` — `docs: synchronize project progress with committed history`
-**Repository state**: Commit `0dc5995` records the D-01 to D-10 approvals and the resolved
-verification model; commits `1105c86` and `29f1d65` synchronize this progress record. No
-push has occurred.
+**Repository state**: The approved specifications and synchronized documentation are
+pending commit. No push has occurred.
 
 ## Phase 1 — Project Foundation
 
@@ -59,13 +59,30 @@ Completed:
 - `AI_WORKFLOW.md` created with incremental development, validation, approval gates, and
   Git workflow.
 - `PROJECT_PROGRESS.md` created and populated.
+- `docs/password-generation-spec.md` created and approved at version 0.1.1: `idnorm-v1`,
+  the policy model and `policy-encode-v1`, the `pwdgen-v1` construction and shuffle,
+  enforcement, entropy guidance, error codes, vector schema, and requirements traceability.
+- `docs/vault-and-backup-spec.md` created and approved at version 0.1.1: vault and backup
+  envelopes, approved 91-byte and 116-byte associated-data layouts, content schema with
+  bounded profile history, atomic writes, rollback marker, restore, migration, and approved
+  decisions V-01 to V-09.
+- Both specifications were validated for resolvable relative links, parseable JSON
+  examples, unique headings, correct AAD and policy byte counts, and absence of trailing
+  whitespace, tabs, unresolved placeholder markers, and absolute paths. They are approved
+  for commit; no application code was written.
+- On 2026-12-03 the project owner approved decisions V-01 to V-09, approved the two
+  specifications, the cryptographic architecture, and the threat model, and authorized
+  adding `MasterKey/v1/vault-aad` and `MasterKey/v1/backup-aad` to the architecture label
+  registry. D-07 is resolved by V-01. `.gitignore` now also protects `*.mkvault*`,
+  `*.mkbackup*`, and `last-seen.json`.
 
 Pending:
 
-- Project-owner review of the four persistent documentation files.
 - Removal of the temporary Sync Impact Report from the constitution before its eventual
   commit.
 - Confirmation that documentation content and status values are accurate.
+- External independent security review remains recommended before release; it is not a
+  substitute for the approved project-owner review and is not yet recorded.
 
 ### Step 5 — Foundation validation
 

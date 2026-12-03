@@ -1,15 +1,16 @@
 # MasterKey Cryptographic Architecture
 
-**Status**: Draft for Phase 2 review. Decisions D-01 to D-10 are approved; the document as
-a whole remains a design proposal and does not authorize implementation.
+**Status**: Draft for Phase 2 review. Decisions D-01 to D-10 and V-01 to V-09 are approved;
+the document does not by itself authorize implementation.
 
-**Version**: 0.1.1
+**Version**: 0.1.2
 **Created**: 2026-12-02
-**Last updated**: 2026-12-02
+**Last updated**: 2026-12-03
 **Owner**: MasterKey project owner
 **Author**: OpenCode
-**Review status**: Decisions D-01 to D-10 approved 2026-12-02; overall document pending
-independent cryptographic review
+**Review status**: Decisions D-01 to D-10 approved 2026-12-02; V-01 to V-09 approved
+2026-12-03; project-owner security review completed and approved 2026-12-03. External
+independent review is recommended before release and is not recorded here.
 
 ## 1. Purpose and Scope
 
@@ -375,6 +376,13 @@ Additional labels used inside the password stream:
 | `MasterKey/v1/keyfile-integrity-tag` | HMAC input prefix for the integrity tag |
 | `MasterKey/v1/keyfile-verification-tag` | HMAC input prefix for the verification tag |
 
+Associated-data labels (not HKDF inputs):
+
+| Label (ASCII) | Purpose |
+|---|---|
+| `MasterKey/v1/vault-aad` | Prefix of the vault AEAD associated data (V-01) |
+| `MasterKey/v1/backup-aad` | Prefix of the backup AEAD associated data (V-02) |
+
 Rules:
 
 1. Labels are unique and MUST NOT be reused for a different purpose.
@@ -386,6 +394,8 @@ Rules:
    unique per context, so every context has both a unique salt and a distinct `info`
    input. This satisfies the constitution's unique-salt requirement without adding secret
    material. Decision D-02 records the exact construction for approval.
+6. Associated-data labels are domain-separation prefixes, not HKDF inputs. They MUST NOT be
+   passed to HKDF and MUST NOT be reused as an HKDF `info` or `salt_ctx` label.
 
 ## 10. Identifier Canonicalization (`idnorm-v1`)
 
@@ -580,9 +590,10 @@ vault design must follow.
   encryptions under one key to well below `2^32` and fails closed if the bound is reached.
 - Tag: 16 bytes, appended by the AEAD implementation. The tag MUST be verified before any
   plaintext is consumed or parsed.
-- Associated data: a canonical byte encoding that binds the vault format version, KDF
-  profile, and envelope metadata. The exact schema is defined in the vault feature plan;
-  it MUST be unambiguous and reproduction-tested.
+- Associated data: the 91-byte canonical encoding approved as V-01 and defined in
+  [vault-and-backup-spec.md](vault-and-backup-spec.md) Section 5.2. It binds the envelope
+  version, vault identity, generation, keyfile identity, and KDF profile. It MUST be
+  unambiguous and reproduction-tested.
 - Contents: profiles, account identifiers, policies, profile versions, algorithm versions,
   and preferences. The vault MUST NOT contain the master passphrase, raw keyfile bytes,
   derived keys, or generated passwords.
@@ -597,9 +608,11 @@ vault design must follow.
 ## 14. Backup Encryption (Provisional, `backup-format-v1`)
 
 Backups use `K_backup` and the same AEAD rules as the vault, with a distinct label and key.
-A backup MUST NOT contain key material or the passphrase. Restoring a backup requires the
-passphrase, the original keyfile, and a compatible algorithm version. Backup files use
-`0600` permissions. Backup theft is analyzed in the threat model.
+The associated data is the 116-byte canonical encoding approved as V-02 and defined in
+[vault-and-backup-spec.md](vault-and-backup-spec.md) Section 8.2. A backup MUST NOT contain
+key material or the passphrase. Restoring a backup requires the passphrase, the original
+keyfile, and a compatible algorithm version. Backup files use `0600` permissions. Backup
+theft is analyzed in the threat model.
 
 ## 15. Verification Flow and Error Behavior
 
@@ -805,7 +818,8 @@ records the decision as approved. The conflict is resolved.
 
 ### 19.2 Decision status
 
-All decisions below were approved by the project owner on 2026-12-02.
+All decisions below were approved by the project owner on 2026-12-02; D-07 was resolved on
+2026-12-03 by V-01.
 
 | ID | Decision | Approved answer | Status |
 |---|---|---|---|
@@ -815,10 +829,27 @@ All decisions below were approved by the project owner on 2026-12-02.
 | D-04 | Unicode version pinning for `idnorm-v1` | Pin supported Python versions and vector-test canonicalization | Approved 2026-12-02 |
 | D-05 | Generation distribution | Constructive minima plus shuffle, not uniform over all compliant strings | Approved 2026-12-02 |
 | D-06 | Default symbol set | 28-character set in Section 12.2 | Approved 2026-12-02 |
-| D-07 | Vault associated data schema | Deferred to vault feature plan | Approved 2026-12-02 |
+| D-07 | Vault associated data schema | Resolved by V-01 (vault specification Section 5.2) | Resolved 2026-12-03 |
 | D-08 | Keyfile layout offsets | 144-byte layout in Section 7.1 | Approved 2026-12-02 |
 | D-09 | Rollback detection | Best-effort local last-seen marker only | Approved 2026-12-02 |
 | D-10 | Test-vector review process | Independent generation and second-person review | Approved 2026-12-02 |
+
+### 19.3 Vault and Backup Format Decisions
+
+The following were approved by the project owner on 2026-12-03. They are specified in
+[vault-and-backup-spec.md](vault-and-backup-spec.md) and do not authorize implementation.
+
+| ID | Decision | Status |
+|---|---|---|
+| V-01 | 91-byte vault AAD layout; resolves D-07 | Approved 2026-12-03 |
+| V-02 | 116-byte backup AAD layout | Approved 2026-12-03 |
+| V-03 | Strict JSON vault and backup envelope encodings | Approved 2026-12-03 |
+| V-04 | Vault content schema with bounded in-vault profile history | Approved 2026-12-03 |
+| V-05 | Atomic write sequence and `.bak` retention | Approved 2026-12-03 |
+| V-06 | Best-effort rollback marker behavior | Approved 2026-12-03 |
+| V-07 | XDG default storage locations | Approved 2026-12-03 |
+| V-08 | Restore semantics with generation bump and full replacement | Approved 2026-12-03 |
+| V-09 | `keyfile_id = SHA-256(exact 144 keyfile bytes)` | Approved 2026-12-03 |
 
 ## 20. Constitution Compliance Check
 
