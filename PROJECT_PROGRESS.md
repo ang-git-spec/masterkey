@@ -1,15 +1,15 @@
 # PROJECT_PROGRESS.md — MasterKey Development Progress
 
-**Last updated**: 2026-12-02
+**Last updated**: 2026-12-03
 **Current phase**: Phase 1 — Project Foundation
 **Current step**: Step 4 — Project constitution and persistent documentation (in progress)
 **Current branch**: `main`
 **Last successful validation**: 2026-12-02 — PROJECT_SPEC verification conflict resolved;
 architecture decisions D-01 to D-10 approved; documentation consistency checks passed
-**Last confirmed commit**: `107bbe4` — `docs: add threat model and cryptographic architecture`
-**Repository state**: Commit `107bbe4` records the threat model and cryptographic
-architecture. `PROJECT_SPEC.md` now defines embedded keyfile verification and records the
-approved decisions D-01 to D-10.
+**Last confirmed commit**: `0dc5995` — `docs: approve architecture decisions and resolve verification model`
+**Repository state**: Commit `0dc5995` records the D-01 to D-10 approvals and the resolved
+verification model. A progress update recording this hash is uncommitted; see the
+Repository Note below.
 
 ## Phase 1 — Project Foundation
 
@@ -181,10 +181,11 @@ Planned objectives:
 | 2026-12-02 | `ebc8ab7` | Feature 001 two-secret password generation specification | `main` | Committed; specification and quality checklist |
 | 2026-12-02 | `e538684` | Record Feature 001 specification commit in project progress | `main` | Committed |
 | 2026-12-02 | `107bbe4` | Threat model and cryptographic architecture | `main` | Committed; `docs/` artifacts |
+| 2026-12-03 | `0dc5995` | Approve D-01 to D-10 and resolve verification model | `main` | Committed; `PROJECT_SPEC.md`, architecture, progress |
 
 ## Repository Note
 
-`git log` shows seven relevant commits:
+`git log` shows eight relevant commits:
 
 - `8fa75cc` — MasterKey constitution and Spec Kit foundation (2026-12-01).
 - `a6937bc` — Context7 MCP configuration and initial agent instructions (2026-12-02).
@@ -194,6 +195,7 @@ Planned objectives:
 - `ebc8ab7` — Feature 001 two-secret password generation specification (2026-12-02).
 - `e538684` — Progress record for Feature 001 (2026-12-02).
 - `107bbe4` — Threat model and cryptographic architecture (2026-12-02).
+- `0dc5995` — Approve D-01 to D-10 and resolve verification model (2026-12-03).
 
 Commit `5adc730` includes all four persistent documentation files and removes the
 malformed `AGENTS.md ` path. Git tracks exactly one file named `AGENTS.md`, and all 11
@@ -213,7 +215,10 @@ On 2026-12-02 the project owner approved architecture decisions D-01 to D-10 and
 resolution of the `PROJECT_SPEC.md` verification-model conflict. `PROJECT_SPEC.md` now
 defines embedded keyfile verification in Section 5.4 and records the approved decisions in
 Section 10. The cryptographic architecture records the approvals and the resolved conflict.
-Commit approval for these updates is separate.
+Commit `0dc5995` records these updates on 2026-12-03.
+
+This progress update records `0dc5995` but is not yet committed. A follow-up commit
+requires explicit project-owner approval.
 
 Progress updates are committed only after explicit project-owner approval, and commit
 hashes are recorded only after confirmation.
@@ -222,14 +227,13 @@ hashes are recorded only after confirmation.
 
 - Phase 1, Step 4 is in progress.
 - The constitution and four mandatory persistent documentation files exist.
-- Commit `107bbe4` has been created; no push has occurred.
+- Commit `0dc5995` has been created; no push has occurred.
 - Feature 001 specification and clarifications are complete; planning has not started.
 - The threat model and cryptographic architecture are committed drafts awaiting independent
   review.
 - Decisions D-01 to D-10 are approved; overall architecture approval remains pending.
-- The `PROJECT_SPEC.md` verification conflict is resolved; commit approval is separate.
-- The next action is project-owner review and commit approval for the documentation
-  updates, then `/speckit.plan`.
+- The `PROJECT_SPEC.md` verification conflict is resolved and committed.
+- The next action is commit approval for this progress update, then `/speckit.plan`.
 - Step 5 (Foundation validation) must not begin until Step 4 is approved.
 
 ## Rules for Updating This File
