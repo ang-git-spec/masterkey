@@ -80,3 +80,8 @@ tests/                   # existing Feature 001/002 tests/vectors
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
 | None | N/A | N/A |
+
+## Implementation Readiness Note (2026-12-04)
+
+- Step 3 code scaffolding for T001-T034 was created (no GUI runtime validation). This does not close validation gates.
+- Open blockers remain: PySide6 missing; T064 and Feature 001 T003/T043/T055/T056; CPython 3.14.4/Unicode 16.0.0 vs approved CPython 3.12.x/Unicode 15.0.0; missing argon2-cffi and dev tools; independent security review pending.

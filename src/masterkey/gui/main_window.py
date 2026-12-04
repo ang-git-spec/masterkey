@@ -1,0 +1,299 @@
+"""Main window shell for MasterKey desktop application."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+try:
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QLabel, QMainWindow, QTabWidget, QVBoxLayout, QWidget, QMessageBox
+except ModuleNotFoundError as exc:  # pragma: no cover - environment blocker
+    raise RuntimeError("PySide6 is required for the MasterKey desktop GUI.") from exc
+
+from masterkey.gui.controllers.auth_controller import AuthController
+from masterkey.gui.controllers.backup_controller import BackupController
+from masterkey.gui.controllers.generate_controller import GenerateController
+from masterkey.gui.controllers.keyfile_controller import KeyfileController
+from masterkey.gui.controllers.profile_controller import ProfileController
+from masterkey.gui.controllers.security_controller import SecurityController
+from masterkey.gui.services.settings_service import load_settings
+from masterkey.gui.views.auth_view import AuthView
+from masterkey.gui.views.backup_view import BackupView
+from masterkey.gui.views.generate_view import GenerateView
+from masterkey.gui.views.help_view import HelpView
+from masterkey.gui.views.history_view import HistoryView
+from masterkey.gui.views.keyfile_view import KeyfileView
+from masterkey.gui.views.profiles_view import ProfilesView
+from masterkey.gui.views.security_view import SecurityView
+
+if TYPE_CHECKING:
+    from masterkey.gui.state import AppState
+
+SECTIONS = ["vault", "backup", "profiles", "security", "help"]
+
+
+class MainWindow(QMainWindow):
+    """Main navigation shell (vault, backup, profiles, security, help)."""
+
+    def __init__(self, state: "AppState") -> None:
+        super().__init__()
+        self._state = state
+        self._auth = AuthController(state)
+        self._profiles = ProfileController(state)
+        self._generate = GenerateController(state)
+        self._backup = BackupController(state)
+        self._keyfiles = KeyfileController()
+        self._security = SecurityController()
+        self.setWindowTitle("MasterKey")
+        self.resize(1000, 700)
+
+        root = QWidget(self)
+        layout = QVBoxLayout(root)
+        self._status = QLabel("Locked. Authenticate with passphrase and keyfile.")
+        self._status.setAlignment(Qt.AlignmentFlag.AlignLeft)
+        layout.addWidget(self._status)
+
+        self._tabs = QTabWidget(root)
+        self._views: dict[str, QWidget] = {}
+
+        self._auth_view = AuthView()
+        self._auth_view.unlock_button.clicked.connect(self._handle_unlock)
+        self._auth_view.create_button.clicked.connect(self._handle_create)
+
+        self._profiles_view = ProfilesView()
+        self._generate_view = GenerateView()
+        self._history_view = HistoryView()
+        self._backup_view = BackupView()
+        self._keyfile_view = KeyfileView()
+        self._security_view = SecurityView()
+        self._help_view = HelpView()
+
+        # Vault tab contains auth + generate (transient) for minimal flow.
+        vault_page = QWidget()
+        vault_layout = QVBoxLayout(vault_page)
+        vault_layout.addWidget(self._auth_view)
+        vault_layout.addWidget(self._generate_view)
+        self._tabs.addTab(vault_page, "Vault")
+        self._views["vault"] = vault_page
+
+        profiles_page = QWidget()
+        profiles_layout = QVBoxLayout(profiles_page)
+        profiles_layout.addWidget(self._profiles_view)
+        profiles_layout.addWidget(self._history_view)
+        self._tabs.addTab(profiles_page, "Profiles")
+        self._views["profiles"] = profiles_page
+
+        backup_page = QWidget()
+        backup_layout = QVBoxLayout(backup_page)
+        backup_layout.addWidget(self._backup_view)
+        backup_layout.addWidget(self._keyfile_view)
+        self._tabs.addTab(backup_page, "Backup")
+        self._views["backup"] = backup_page
+
+        self._tabs.addTab(self._security_view, "Security")
+        self._views["security"] = self._security_view
+        self._tabs.addTab(self._help_view, "Help")
+        self._views["help"] = self._help_view
+
+        layout.addWidget(self._tabs)
+        self.setCentralWidget(root)
+
+        self._wire_actions()
+        self._load_settings()
+        self._apply_lock_state()
+        self.navigate("vault")
+
+    @property
+    def state(self) -> "AppState":
+        return self._state
+
+    def navigate(self, section: str) -> None:
+        key = section.lower()
+        if key not in self._views:
+            return
+        self._tabs.setCurrentWidget(self._views[key])
+
+    def _wire_actions(self) -> None:
+        self._profiles_view.add_button.clicked.connect(self._handle_add_profile)
+        self._profiles_view.remove_button.clicked.connect(self._handle_remove_profile)
+        self._generate_view.generate_button.clicked.connect(self._handle_generate)
+        self._generate_view.copy_button.clicked.connect(self._handle_copy)
+        self._generate_view.clear_button.clicked.connect(self._handle_clear_generated)
+        self._backup_view.create_button.clicked.connect(self._handle_backup_create)
+        self._backup_view.verify_button.clicked.connect(self._handle_backup_verify)
+        self._backup_view.restore_button.clicked.connect(self._handle_backup_restore)
+        self._keyfile_view.import_button.clicked.connect(self._handle_keyfile_import)
+        self._security_view.save_button.clicked.connect(self._handle_save_settings)
+
+    def _load_settings(self) -> None:
+        s = load_settings()
+        self._security_view.clipboard_clear_seconds.setValue(s.clipboard_clear_seconds)
+        self._security_view.lock_timeout_seconds.setValue(s.lock_timeout_seconds)
+        self._security_view.reveal_timeout_seconds.setValue(s.reveal_timeout_seconds)
+
+    def _apply_lock_state(self) -> None:
+        locked = not self._state.is_unlocked
+        self._status.setText(self._state.status_message or (
+            "Locked. Authenticate with passphrase and keyfile." if locked else "Unlocked."
+        ))
+
+    def show_status(self, message: str) -> None:
+        self._state.status_message = str(message)
+        self._status.setText(str(message))
+
+    def lock_ui(self) -> None:
+        self._auth.lock()
+        self._auth_view.clear_sensitive()
+        self._generate_view.output.clear()
+        self._profiles_view.message.clear()
+        self._backup_view.message.clear()
+        self._keyfile_view.message.clear()
+        self._apply_lock_state()
+        self.navigate("vault")
+
+    def _require_unlocked(self) -> bool:
+        if self._state.is_unlocked:
+            return True
+        self.show_status("Vault is locked. Authenticate first.")
+        return False
+
+    def _handle_unlock(self) -> None:
+        ok, msg = self._auth.unlock(self._auth_view.passphrase_input.text(), self._auth_view.keyfile_input.text())
+        self._auth_view.clear_sensitive()
+        self._auth_view.set_message(msg)
+        if ok:
+            self._state.status_message = msg
+            self._refresh_profiles()
+        self._apply_lock_state()
+
+    def _handle_create(self) -> None:
+        ok, msg = self._auth.create_vault(self._auth_view.passphrase_input.text(), self._auth_view.keyfile_input.text())
+        self._auth_view.clear_sensitive()
+        self._auth_view.set_message(msg)
+        if ok:
+            self._state.status_message = msg
+            self._refresh_profiles()
+        self._apply_lock_state()
+
+    def _refresh_profiles(self) -> None:
+        self._profiles_view.list.clear()
+        self._history_view.list.clear()
+        if not self._state.is_unlocked:
+            return
+        for p in self._profiles.list_profiles():
+            pid = getattr(p, "profile_id", "")
+            service = getattr(p, "service", "")
+            account = getattr(p, "account", "")
+            self._profiles_view.list.addItem(f"{pid} | {service} | {account}")
+            for h in getattr(p, "history", []) or []:
+                self._history_view.list.addItem(f"{pid} v{getattr(h,'profile_version','?')} {getattr(h,'updated_at','')}" )
+
+    def _handle_add_profile(self) -> None:
+        if not self._require_unlocked():
+            return
+        try:
+            policy = self._profiles_view.policy_form.to_policy()
+            profile = self._profiles.add_profile(
+                self._profiles_view.service.text(),
+                self._profiles_view.account.text(),
+                policy,
+            )
+            self._profiles_view.message.setText(f"Added profile {getattr(profile, 'profile_id', '')}")
+            self._refresh_profiles()
+        except Exception as exc:
+            from masterkey.gui.formatting import safe_error_message
+            self._profiles_view.message.setText(safe_error_message(exc))
+
+    def _handle_remove_profile(self) -> None:
+        if not self._require_unlocked():
+            return
+        item = self._profiles_view.list.currentItem()
+        if not item:
+            self._profiles_view.message.setText("Select a profile to remove.")
+            return
+        profile_id = item.text().split("|", 1)[0].strip()
+        confirm = QMessageBox.question(self, "Confirm removal", "Remove selected profile and its history from active vault content?")
+        if confirm != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            self._profiles.remove_profile(profile_id)
+            self._profiles_view.message.setText("Profile removed.")
+            self._refresh_profiles()
+        except Exception as exc:
+            from masterkey.gui.formatting import safe_error_message
+            self._profiles_view.message.setText(safe_error_message(exc))
+
+    def _handle_generate(self) -> None:
+        if not self._require_unlocked():
+            return
+        ok, value = self._profiles.generate(self._generate_view.profile_id.text().strip())
+        if ok:
+            self._generate_view.output.setText(value)
+            self._generate_view.message.setText("Password generated (transient).")
+        else:
+            self._generate_view.output.clear()
+            self._generate_view.message.setText(value)
+
+    def _handle_copy(self) -> None:
+        ok, msg = self._generate.copy_generated(self.window().windowHandle().screen().virtualSiblings()[0] if False else None)
+        # Fallback to QApplication clipboard via service expecting app-like object is awkward; use Qt directly.
+        try:
+            from PySide6.QtWidgets import QApplication
+            app = QApplication.instance()
+            ok, msg = self._generate.copy_generated(app)
+        except Exception:
+            pass
+        self._generate_view.message.setText(msg)
+
+    def _handle_clear_generated(self) -> None:
+        try:
+            from PySide6.QtWidgets import QApplication
+            app = QApplication.instance()
+        except Exception:
+            app = None
+        self._generate.clear_generated(app)
+        self._generate_view.output.clear()
+        self._generate_view.message.setText("Cleared.")
+
+    def _handle_backup_create(self) -> None:
+        if not self._require_unlocked():
+            return
+        ok, msg = self._backup.create()
+        self._backup_view.message.setText(msg)
+
+    def _handle_backup_verify(self) -> None:
+        # Verify requires keyfile+passphrase; UI scaffold keeps this explicit/manual.
+        self._backup_view.message.setText("Verify requires unlocked keyfile+passphrase context; use core CLI/service flow in this scaffold.")
+
+    def _handle_backup_restore(self) -> None:
+        if not self._require_unlocked():
+            return
+        confirm = QMessageBox.question(self, "Confirm restore", "Restore backup? This replaces vault content after validation.")
+        if confirm != QMessageBox.StandardButton.Yes:
+            return
+        ok, msg = self._backup.restore(self._backup_view.path.text().strip(), confirmed=True)
+        self._backup_view.message.setText(msg)
+        if ok:
+            self._refresh_profiles()
+
+    def _handle_keyfile_import(self) -> None:
+        ok, _kf, msg = self._keyfiles.import_verify(self._keyfile_view.path.text().strip())
+        self._keyfile_view.message.setText(msg)
+
+    def _handle_save_settings(self) -> None:
+        try:
+            s = self._security.save(
+                self._security_view.clipboard_clear_seconds.value(),
+                self._security_view.lock_timeout_seconds.value(),
+                self._security_view.reveal_timeout_seconds.value(),
+            )
+            self._security_view.message.setText(
+                f"Saved (clipboard={s.clipboard_clear_seconds}, lock={s.lock_timeout_seconds}, reveal={s.reveal_timeout_seconds})."
+            )
+        except Exception as exc:
+            from masterkey.gui.formatting import safe_error_message
+            self._security_view.message.setText(safe_error_message(exc))
+
+    def closeEvent(self, event):  # type: ignore[override]
+        self.lock_ui()
+        super().closeEvent(event)

@@ -17,9 +17,9 @@
 
 **Purpose**: Create GUI package skeleton and wiring points (no cryptography reimplementation).
 
-- [ ] T001 Create desktop GUI package skeleton `src/masterkey/gui/__init__.py`, `src/masterkey/gui/app.py`, `src/masterkey/gui/main_window.py` with local-only entry wiring. [FR-002, FR-009] [SC-001, SC-009] [Entity: Vault.vault_id, Vault.content_version]
-- [ ] T002 [P] Add GUI state/controller module `src/masterkey/gui/state.py` for session/vault view state (no persistence of secrets). [FR-001, FR-010] [SC-002, SC-010] [Entity: Vault.generation, Vault.backup_counter, GeneratedPassword.value]
-- [ ] T003 [P] Add GUI presentation helpers module `src/masterkey/gui/formatting.py` for non-secret error/status mapping and timestamp/display formatting. [FR-011, FR-010] [SC-002, SC-010] [Entity: Vault.created_at, Vault.updated_at, StoredProfile.created_at, StoredProfile.updated_at]
+- [x] T001 Create desktop GUI package skeleton `src/masterkey/gui/__init__.py`, `src/masterkey/gui/app.py`, `src/masterkey/gui/main_window.py` with local-only entry wiring. [FR-002, FR-009] [SC-001, SC-009] [Entity: Vault.vault_id, Vault.content_version]
+- [x] T002 [P] Add GUI state/controller module `src/masterkey/gui/state.py` for session/vault view state (no persistence of secrets). [FR-001, FR-010] [SC-002, SC-010] [Entity: Vault.generation, Vault.backup_counter, GeneratedPassword.value]
+- [x] T003 [P] Add GUI presentation helpers module `src/masterkey/gui/formatting.py` for non-secret error/status mapping and timestamp/display formatting. [FR-011, FR-010] [SC-002, SC-010] [Entity: Vault.created_at, Vault.updated_at, StoredProfile.created_at, StoredProfile.updated_at]
 
 ---
 
@@ -29,12 +29,12 @@
 
 **⚠️ CRITICAL**: Complete before user-story phases.
 
-- [ ] T004 Implement authentication/session service adapter in `src/masterkey/gui/services/auth_service.py` using existing core keyfile/vault APIs (two-secret gate, no secret logging). [FR-001, FR-011] [SC-002, SC-008] [Entity: Keyfile.magic, Keyfile.format_version, Keyfile.kdf_id, Keyfile.kdf_version, Keyfile.file_size, Keyfile.salt, Keyfile.key_material, Keyfile.integrity_tag]
-- [ ] T005 Implement vault/session adapter in `src/masterkey/gui/services/vault_service.py` for create/unlock/lock/mutate flows, preserving generation/backup-counter/profile/preference invariants. [FR-001, FR-008, FR-010, FR-011] [SC-002, SC-006b, SC-007, SC-010] [Entity: Vault.vault_id, Vault.content_version, Vault.generation, Vault.backup_counter, Vault.profiles, Vault.preferences]
-- [ ] T006 [P] Implement profile/policy adapter in `src/masterkey/gui/services/profile_service.py` for add/edit/remove, canonicalization-at-generation boundary, version/history rules. [FR-005, FR-006, FR-011] [SC-003, SC-004] [Entity: StoredProfile.profile_id, StoredProfile.service, StoredProfile.account, StoredProfile.policy, StoredProfile.algorithm_version, StoredProfile.profile_version, StoredProfile.history]
-- [ ] T007 [P] Implement backup/keyfile adapter in `src/masterkey/gui/services/backup_service.py` for create/verify/restore/export/import orchestration. [FR-008, FR-011] [SC-006b, SC-007, SC-008] [Entity: Backup.backup_id, Backup.created_unix, Backup.source_vault_id, Backup.source_generation, Backup.ciphertext, Keyfile.file_size, Keyfile.integrity_tag]
-- [ ] T008 Implement sensitive-state clearing utility in `src/masterkey/gui/security.py` (clear passphrase inputs, revealed secrets, generated password, decrypted profile details on lock/exit). [FR-010, FR-011] [SC-010, SC-002] [Entity: GeneratedPassword.value, Keyfile.key_material, StoredProfile.service, StoredProfile.account]
-- [ ] T009 Implement local settings persistence adapter in `src/masterkey/gui/services/settings_service.py` for non-secret UI preferences mirroring vault preference constraints (no cloud/network). [FR-004, FR-007, FR-009] [SC-005, SC-006, SC-009] [Entity: Preferences.clipboard_clear_seconds, Preferences.lock_timeout_seconds, Preferences.reveal_timeout_seconds]
+- [x] T004 Implement authentication/session service adapter in `src/masterkey/gui/services/auth_service.py` using existing core keyfile/vault APIs (two-secret gate, no secret logging). [FR-001, FR-011] [SC-002, SC-008] [Entity: Keyfile.magic, Keyfile.format_version, Keyfile.kdf_id, Keyfile.kdf_version, Keyfile.file_size, Keyfile.salt, Keyfile.key_material, Keyfile.integrity_tag]
+- [x] T005 Implement vault/session adapter in `src/masterkey/gui/services/vault_service.py` for create/unlock/lock/mutate flows, preserving generation/backup-counter/profile/preference invariants. [FR-001, FR-008, FR-010, FR-011] [SC-002, SC-006b, SC-007, SC-010] [Entity: Vault.vault_id, Vault.content_version, Vault.generation, Vault.backup_counter, Vault.profiles, Vault.preferences]
+- [x] T006 [P] Implement profile/policy adapter in `src/masterkey/gui/services/profile_service.py` for add/edit/remove, canonicalization-at-generation boundary, version/history rules. [FR-005, FR-006, FR-011] [SC-003, SC-004] [Entity: StoredProfile.profile_id, StoredProfile.service, StoredProfile.account, StoredProfile.policy, StoredProfile.algorithm_version, StoredProfile.profile_version, StoredProfile.history]
+- [x] T007 [P] Implement backup/keyfile adapter in `src/masterkey/gui/services/backup_service.py` for create/verify/restore/export/import orchestration. [FR-008, FR-011] [SC-006b, SC-007, SC-008] [Entity: Backup.backup_id, Backup.created_unix, Backup.source_vault_id, Backup.source_generation, Backup.ciphertext, Keyfile.file_size, Keyfile.integrity_tag]
+- [x] T008 Implement sensitive-state clearing utility in `src/masterkey/gui/security.py` (clear passphrase inputs, revealed secrets, generated password, decrypted profile details on lock/exit). [FR-010, FR-011] [SC-010, SC-002] [Entity: GeneratedPassword.value, Keyfile.key_material, StoredProfile.service, StoredProfile.account]
+- [x] T009 Implement local settings persistence adapter in `src/masterkey/gui/services/settings_service.py` for non-secret UI preferences mirroring vault preference constraints (no cloud/network). [FR-004, FR-007, FR-009] [SC-005, SC-006, SC-009] [Entity: Preferences.clipboard_clear_seconds, Preferences.lock_timeout_seconds, Preferences.reveal_timeout_seconds]
 
 **Checkpoint**: Foundation ready; user stories can proceed.
 
@@ -193,3 +193,12 @@
 - **T064 (Feature 002)**: open. FR-026 lock-scope code remediation complete (commit `3cd9605`); authoritative validation blocked by CPython 3.14.4 / Unicode 16.0.0 vs approved CPython 3.12.x / Unicode 15.0.0 and absent `argon2-cffi`, `pytest`, `coverage`, `ruff`, `mypy`, `pip-audit`, `detect-secrets`.
 - **Feature 001 T003/T043/T055/T056**: open/partial for same environment mismatch and missing dev tools/argon2-cffi.
 - **Independent cryptographic and source-code security review**: pending before real-world credential use.
+
+## Execution Progress (2026-12-04)
+
+- [x] T001-T034 scaffolding artifacts created in dependency order (Phase 1-10). Checkboxes marked for scaffold implementation; **runtime validation remains unverified**.
+- Wiring remediation: main window now wires profiles/history/generate/backup/security/keyfile views and controllers (scaffold-level). Keyfile export path hardened (atomic temp+fsync+replace, 0600 best-effort, integrity verification before success).
+- Validation: `python3 -m compileall -q src tests` passed (syntax compile only). No GUI runtime tests executed.
+- Blocked/not runnable: PySide6 missing (cannot launch GUI, exercise widgets, clipboard/idle timers); argon2-cffi/pytest/coverage/ruff/mypy/pip-audit/detect-secrets missing; CPython 3.14.4/Unicode 16.0.0 vs approved CPython 3.12.x/Unicode 15.0.0.
+- Open blockers unchanged: T064 and Feature 001 T003/T043/T055/T056; independent cryptographic/source-code security review pending.
+- No secrets/keyfiles/vaults/backups/locks/markers/.env files created. No packages installed. No commits/pushes.
