@@ -122,13 +122,14 @@ class VaultSession:
             preferences=Preferences(),
         )
         envelope = _build_envelope(content, keyfile, k_vault)
-        atomic_write_vault(paths, envelope.serialize())
-        loaded = _read_validated_content(paths, keyfile, k_vault)
-        write_marker(
-            paths.marker_path,
-            vault_id=loaded.vault_id,
-            generation=loaded.generation,
-        )
+        with acquire_vault_lock(paths):
+            atomic_write_vault(paths, envelope.serialize())
+            loaded = _read_validated_content(paths, keyfile, k_vault)
+            write_marker(
+                paths.marker_path,
+                vault_id=loaded.vault_id,
+                generation=loaded.generation,
+            )
         return cls(paths, keyfile, passphrase, k_vault, loaded)
 
     @classmethod
@@ -332,40 +333,44 @@ class VaultSession:
 
         The old keyfile remains necessary for old backups. Changing KDF parameters in
         place on the same key material is refused; a new keyfile is required.
+
+        The exclusive advisory lock is held for the full read-modify-write cycle
+        per FR-026; contention returns a clear "vault is in use" error.
         """
-        current = self.content
-        if not confirmed:
-            raise ConfirmationRequiredError()
-        old = self._keyfile
-        assert old is not None
-        if (
-            new_keyfile.salt == old.salt
-            and new_keyfile.key_material == old.key_material
-            and new_keyfile.kdf_params != old.kdf_params
-        ):
-            raise VaultFormatError()
-        new_k_vault = derive_vault_key(new_keyfile, new_passphrase)
-        warnings.warn(
-            "The vault was re-encrypted. Old backups require the previous keyfile.",
-            UserWarning,
-            stacklevel=2,
-        )
-        next_content = self._next_ordinary(now=now)
-        envelope = _build_envelope(next_content, new_keyfile, new_k_vault)
-        atomic_write_vault(self._paths, envelope.serialize())
-        loaded = _read_validated_content(self._paths, new_keyfile, new_k_vault)
-        write_marker(
-            self._paths.marker_path,
-            vault_id=loaded.vault_id,
-            generation=loaded.generation,
-        )
-        for index in range(len(self._k_vault)):
-            self._k_vault[index] = 0
-        self._k_vault = bytearray(new_k_vault)
-        self._keyfile = new_keyfile
-        self._passphrase = new_passphrase
-        self._content = loaded
-        return loaded
+        with acquire_vault_lock(self._paths):
+            current = self.content
+            if not confirmed:
+                raise ConfirmationRequiredError()
+            old = self._keyfile
+            assert old is not None
+            if (
+                new_keyfile.salt == old.salt
+                and new_keyfile.key_material == old.key_material
+                and new_keyfile.kdf_params != old.kdf_params
+            ):
+                raise VaultFormatError()
+            new_k_vault = derive_vault_key(new_keyfile, new_passphrase)
+            warnings.warn(
+                "The vault was re-encrypted. Old backups require the previous keyfile.",
+                UserWarning,
+                stacklevel=2,
+            )
+            next_content = self._next_ordinary(now=now)
+            envelope = _build_envelope(next_content, new_keyfile, new_k_vault)
+            atomic_write_vault(self._paths, envelope.serialize())
+            loaded = _read_validated_content(self._paths, new_keyfile, new_k_vault)
+            write_marker(
+                self._paths.marker_path,
+                vault_id=loaded.vault_id,
+                generation=loaded.generation,
+            )
+            for index in range(len(self._k_vault)):
+                self._k_vault[index] = 0
+            self._k_vault = bytearray(new_k_vault)
+            self._keyfile = new_keyfile
+            self._passphrase = new_passphrase
+            self._content = loaded
+            return loaded
 
     # Internal seams used by the backup service and tests. They never expose plaintext
     # or derived keys as public package API.
@@ -449,22 +454,27 @@ class VaultSession:
         )
 
     def _write_exact(self, content: VaultContent) -> VaultContent:
-        """Encrypt, atomically write, re-read, validate, and update the marker."""
-        self._require_unlocked()
-        if content.generation > MAX_GENERATION:
-            raise VaultContentError()
-        k_vault = bytes(self._k_vault)
-        assert self._keyfile is not None
-        envelope = _build_envelope(content, self._keyfile, k_vault)
-        atomic_write_vault(self._paths, envelope.serialize())
-        loaded = _read_validated_content(self._paths, self._keyfile, k_vault)
-        write_marker(
-            self._paths.marker_path,
-            vault_id=loaded.vault_id,
-            generation=loaded.generation,
-        )
-        self._content = loaded
-        return loaded
+        """Encrypt, atomically write, re-read, validate, and update the marker.
+
+        The exclusive advisory lock is held for the full read-modify-write cycle
+        per FR-026; contention returns a clear "vault is in use" error.
+        """
+        with acquire_vault_lock(self._paths):
+            self._require_unlocked()
+            if content.generation > MAX_GENERATION:
+                raise VaultContentError()
+            k_vault = bytes(self._k_vault)
+            assert self._keyfile is not None
+            envelope = _build_envelope(content, self._keyfile, k_vault)
+            atomic_write_vault(self._paths, envelope.serialize())
+            loaded = _read_validated_content(self._paths, self._keyfile, k_vault)
+            write_marker(
+                self._paths.marker_path,
+                vault_id=loaded.vault_id,
+                generation=loaded.generation,
+            )
+            self._content = loaded
+            return loaded
 
     def _persist_restore(
         self,

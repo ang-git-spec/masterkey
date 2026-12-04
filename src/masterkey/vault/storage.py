@@ -218,13 +218,17 @@ def _write_vault_locked(paths: VaultPaths, data: bytes) -> None:
 
 
 def atomic_write_vault(paths: VaultPaths, data: bytes) -> None:
-    """Atomically replace the vault under the exclusive advisory lock."""
+    """Atomically replace the vault. Caller must hold the exclusive advisory lock.
+
+    This function performs the low-level vault write (temp file + rename sequence)
+    but does NOT acquire or release the advisory lock. The caller is responsible for
+    holding the exclusive lock for the full read-modify-write cycle per FR-026.
+    """
     if not isinstance(paths, VaultPaths):
         raise TypeError("paths must be VaultPaths")
     if not isinstance(data, bytes):
         raise TypeError("data must be bytes")
-    with acquire_vault_lock(paths):
-        _write_vault_locked(paths, data)
+    _write_vault_locked(paths, data)
 
 
 def atomic_write_file(path: Path, data: bytes) -> None:

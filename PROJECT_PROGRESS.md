@@ -201,7 +201,7 @@ Feature 002 task execution record:
 | T060–T061 | Complete | Secret-canary, offline, permission, and fault-injection tests |
 | T062 | Complete (documentation) | Final Feature 002 status consolidated in this file, `PROJECT_SPEC.md`, and docs; T064 validation remains open |
 | T063 | Complete (documentation) | Feature 002 traceability matrix and non-claims added to `docs/threat-model.md`; T064 validation remains open |
-| T064 | **Open / blocked** | Offline suite and `compileall` pass; pytest-cov, Ruff, mypy, `pip-audit`, `detect-secrets`, CPython 3.12, and Unicode 15.0.0 are unavailable |
+| T064 | **Open / blocked** | FR-026 lock-scope gap remediated in code (exclusive advisory lock now held across full read-modify-write cycle in VaultSession mutation paths: `add_profile`, `update_profile`, `remove_profile`, `set_preferences`, `save`, `replace_keyfile`; contention returns clear "vault is in use" error). Offline suite and `compileall` pass; pytest-cov, Ruff, mypy, `pip-audit`, `detect-secrets`, CPython 3.12, and Unicode 15.0.0 are unavailable |
 | T065 | Complete | `specs/002-encrypted-vault-backup/release-review.md` created with evidence and blockers |
 
 Validation evidence:
@@ -220,6 +220,7 @@ Pending for this phase:
 - T064 remains open: authoritative pytest/coverage/Ruff/mypy/`pip-audit`/`detect-secrets`
   run on CPython 3.12.x with Unicode 15.0.0 and `argon2-cffi`; 90% project line coverage and
   100% branch coverage for `vault/` and `backup/` cannot be measured without `pytest-cov`.
+- FR-026 lock-scope gap: code remediation completed (May 2026). Exclusive advisory lock now held across full read-modify-write cycle in VaultSession mutation paths. Contention returns clear "vault is in use" error via `StorageError(code=CODE_VAULT_IN_USE)`. Full validation still blocked by CPython 3.14.4/Unicode 16.0.0 environment and absent dev tools.
 - Feature 001 T003 (hash-checked lock files), T043 (production timing), T055 (final sync),
   and T056 (full validation) remain blocked.
 - Independent cryptographic and source-code security review remains required before

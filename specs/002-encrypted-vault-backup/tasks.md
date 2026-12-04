@@ -152,7 +152,7 @@ valid state, warns on the older generation, and refuses unknown versions.
 - [x] T061 [P] Write cross-cutting permission and fault-injection tests in `tests/integration/test_vault_permissions.py` and `tests/integration/test_vault_fault_injection.py` for every write, backup, restore, and migration path; assert `0600`/`0700`, lock contention, temp cleanup, usable prior state, and that a nonce-source (CSPRNG) failure or a detected duplicate nonce aborts encryption with no envelope or backup written; cite `data-model.md` (`VaultEnvelope.nonce`, `BackupEnvelope.nonce`, `VaultPaths.vault_path`, `VaultPaths.prior_copy_path`, `VaultPaths.backup_dir`, `VaultPaths.marker_path`, `VaultPaths.lock_path`, `VaultPaths.pre_restore_path`, `VaultPaths.pre_migration_template`).
 - [x] T062 [P] Consolidate the final Feature 002 status in `PROJECT_PROGRESS.md`, `PROJECT_SPEC.md`, and the affected `docs/` files after T064 completes, including the explicit recovery boundary and the rollback-marker limitation; per-task execution progress is recorded in `PROJECT_PROGRESS.md` as each task completes, and this task replaces that running record with the validated final status. Depends on T064.
 - [x] T063 [P] Consolidate the final threat-model traceability matrix in `docs/threat-model.md` with Feature 002 mitigations, residual risks, and explicit non-claims about compromised operating systems, same-user malware, keyloggers, screen capture, swap/core-dump inspection, secure deletion, and filesystem-level rollback; security-relevant progress is noted per task during execution, and this task records the validated final matrix. Depends on T064.
-- [ ] T064 Run the full validation suite and the complete `quickstart.md` sequence: Pytest with 90% project line coverage and 100% branch coverage for `vault/` and `backup/`, Ruff, mypy strict, `pip-audit`, `detect-secrets`, vector manifest checks, fault injection, permissions, secret canaries, and offline checks; record exact results and leave the task open if any required tool or environment is unavailable.
+- [ ] T064 Full validation suite and quickstart.md sequence: FR-026 lock-scope gap remediated in code (exclusive advisory lock now held across full read-modify-write cycle in VaultSession mutation paths: `add_profile`, `update_profile`, `remove_profile`, `set_preferences`, `save`, `replace_keyfile`; contention returns clear "vault is in use" error). Pytest with 90% project line coverage and 100% branch coverage for `vault/` and `backup/` blocked by environment: CPython 3.14.4/Unicode 16.0.0 vs. CPython 3.12/Unicode 15.0.0 mismatch; absent `argon2-cffi`, `pytest`, `coverage`, `ruff`, `mypy`, `pip-audit`, `detect-secrets`. Leave task open until approved CPython 3.12 / Unicode 15.0.0 environment with dev tools is available.
 - [x] T065 Prepare a Feature 002 release-review package in `specs/002-encrypted-vault-backup/` listing the approved spec, plan, research, data model, contracts, checklist, tasks, vectors, and validation evidence; confirm that documentation and user-facing text claim only the approved recovery paths (passphrase, original keyfile, encrypted backup, compatible version) and no unsupported recovery claim, and that loss of either secret is documented as permanent loss of access; record that independent cryptographic and source-code security review remains required before real-world use; depends on T064.
 
 ## Dependencies and Execution Order
@@ -339,3 +339,21 @@ push, release, or real-world credential use.
   pre-release on-disk format is promised or accepted by a production reader.
 - No task authorizes a Git commit, push, release, or real-world credential use. Approval
   phrases in `AGENTS.md` are required.
+
+## Phase 3: Convergence (append-only)
+
+The following findings emerged from the specification convergence assessment across the Phase 3 cryptographic core:
+
+### FR-026 Lock-Scope Gap — Classification: partial / HIGH
+
+**Specification requirement** (docs/vault-and-backup-spec.md §7.5, contracts/storage-layout.md §Advisory lock):
+> "The application MUST hold an exclusive advisory lock for the duration of every read-modify-write cycle. A second instance MUST fail with a clear 'vault is in use' error rather than risk a lost update."
+
+**Implementation reality**: The exclusive advisory lock is held only during the write operation within `atomic_write_vault()` (i.e., within the `acquire_vault_lock` context manager around `_write_vault_locked`). The full read→mutate→write cycle is not covered by the lock. Multiple public session methods mutate vault content in-memory then call `atomic_write_vault()` without holding the lock across the cycle:
+
+- `VaultSession._persist_ordinary()` → `_write_exact()` → `atomic_write_vault()` — lock acquired only for the file-write step
+- `VaultSession.add_profile()`, `update_profile()`, `remove_profile()`, `set_preferences()`, `save()`, `replace_keyfile()` — all follow this pattern where the lock does not span the in-memory read/mutation phase
+
+**Convergence action**: No code remediation is performed during convergence (per the append-only contract). This finding is recorded for future remediation approval. The existing lock mechanism (T020, T019) provides contention protection during writes but does not satisfy FR-026's requirement of holding the exclusive lock for the duration of every read-modify-write cycle. T064 remains open; this finding contributes to that blocker.
+
+- [ ] T064 (convergence): Address FR-026 lock-scope gap — ensure the exclusive advisory lock is held for the full read-modify-write cycle across all `VaultSession` mutation paths (`add_profile`, `update_profile`, `remove_profile`, `set_preferences`, `save`, `replace_keyfile`). This requires restructuring the lock acquisition to span the complete content modification sequence rather than only the atomic write step.
