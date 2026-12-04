@@ -1,17 +1,17 @@
 # PROJECT_PROGRESS.md — MasterKey Development Progress
 
 **Last updated**: 2026-12-04
-**Current phase**: Phase 4 — Desktop Application (Step 2 planning/analysis complete; Step 3
-implementation gate pending owner approval). Phase 3 validation remains blocked.
-**Current step**: Feature 003 spec/plan/research/data-model/tasks/checklist/contracts artifacts
-created, remediated (analyze A1-A13), and committed (`a11dc3a`). Feature 001/002 implementation
-and offline validation remain as previously recorded; authoritative validation blocked.
+**Current phase**: Phase 4 — Desktop Application (Step 3 GUI scaffolding committed; runtime
+validation pending). Phase 3 validation remains blocked.
+**Current step**: Feature 003 GUI scaffolding (T001-T034 scaffolds, runtime-unvalidated) committed
+as `bc3446a` with reconciled tasks/plan/quickstart notes. Feature 001/002 implementation and
+offline validation remain as previously recorded; authoritative validation blocked.
 **Current branch**: `main` (feature branches not yet created)
 **Last successful validation**: 2026-12-03 — Feature 002 offline suite 296 passed, 0 failed,
 88 environment-dependent skips; 13 vault/backup vectors plus manifests cross-validated;
 `compileall` clean; Feature 001 evidence unchanged
-**Last confirmed commit**: `a11dc3a` — `Add Feature 003 desktop application planning artifacts`
-**Repository state**: `HEAD` is `a11dc3a`. This progress update is uncommitted. No push has
+**Last confirmed commit**: `bc3446a` — `Add Phase 4 desktop GUI scaffolding`
+**Repository state**: `HEAD` is `bc3446a`. This progress update is uncommitted. No push has
 occurred.
 
 ## Phase 1 — Project Foundation
@@ -365,8 +365,8 @@ hashes are recorded only after confirmation.
 
 ## Current Position and Next Action
 
-- Phase 4 (Desktop Application) is in Step 2→Step 3 gate. Feature 003 specification/planning
-  artifacts were created, remediated (analyze A1-A13), and committed as `a11dc3a` on `main`.
+- Phase 4 (Desktop Application) Step 3 GUI scaffolding is committed as `bc3446a` (`main`).
+  T001-T034 scaffolding artifacts exist; GUI runtime validation is not complete.
 - Phase 3 remains blocked for authoritative validation: Feature 001 and Feature 002 are
   implemented and offline-validated, but environment/tooling blockers remain open.
 - Phase 1 Step 4 retains one open documentation item: removal of the temporary Sync Impact
@@ -374,19 +374,20 @@ hashes are recorded only after confirmation.
 - The constitution and all required repository documents exist: `README.md`, `LICENSE`,
   `SECURITY.md`, `CONTRIBUTING.md`, `AGENTS.md`, `PROJECT_SPEC.md`, `PROJECT_PROGRESS.md`,
   `AI_WORKFLOW.md`, and `CHANGELOG.md`.
-- `HEAD` is `a11dc3a` (local `main`); no push has occurred.
+- `HEAD` is `bc3446a` (local `main`); no push has occurred.
 - Feature 001: 58 of 62 tasks complete. T003 (lock files), T043 (production timing), T055
   (final sync), and T056 (full validation) remain blocked or partial.
 - Feature 002: T001–T063 and T065 complete; T064 remains open because pytest-cov, Ruff, mypy,
   `pip-audit`, `detect-secrets`, CPython 3.12.x, Unicode 15.0.0, and `argon2-cffi` are absent.
   FR-026 lock-scope remediation code is complete (commit `3cd9605`).
 - Feature 003: spec/plan/research/data-model/tasks/checklist/contracts artifacts exist under
-  `specs/003-desktop-application/`; no desktop application code is implemented; implementation
-  requires explicit owner approval.
-- Open environment blockers (unchanged): T064 and Feature 001 T003/T043/T055/T056 blocked by
-  CPython 3.14.4 / Unicode 16.0.0 vs approved CPython 3.12.x / Unicode 15.0.0 and absent
-  `argon2-cffi` / dev tools. Independent cryptographic and source-code security review remains
-  pending before real-world credential use.
+  `specs/003-desktop-application/`; GUI scaffolding code exists under `src/masterkey/gui/`
+  (runtime-unvalidated). Further implementation/validation requires explicit owner direction.
+- Open blockers (unchanged): T064 and Feature 001 T003/T043/T055/T056 blocked by CPython
+  3.14.4 / Unicode 16.0.0 vs approved CPython 3.12.x / Unicode 15.0.0 and absent
+  `argon2-cffi` / dev tools; PySide6 missing for GUI runtime validation. Independent
+  cryptographic and source-code security review remains pending before real-world credential
+  use.
 - Offline evidence: Feature 001 164 passed/0 failed/22 skipped; Feature 002 296
   passed/0 failed/88 skipped; 47 Feature 001 vectors and 13 Feature 002 vectors cross-validated;
   `compileall` clean.
