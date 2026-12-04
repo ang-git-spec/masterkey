@@ -159,3 +159,71 @@ STREAM_BLOCK_SIZE: Final[int] = 32
 STREAM_WORD_SIZE: Final[int] = 4
 STREAM_WORDS_PER_BLOCK: Final[int] = STREAM_BLOCK_SIZE // STREAM_WORD_SIZE
 UINT32_SPACE: Final[int] = 2**32
+
+# ---------------------------------------------------------------------------
+# Feature 002: encrypted vault, content, and backup formats
+# ---------------------------------------------------------------------------
+
+VAULT_FORMAT: Final[str] = "MKEYVAULT"
+VAULT_ENVELOPE_VERSION: Final[int] = 1
+VAULT_CONTENT_VERSION: Final[int] = 1
+VAULT_CIPHER: Final[str] = "AES-256-GCM"
+VAULT_FORMAT_ID: Final[str] = "vault-format-v1"
+VAULT_CONTENT_ID: Final[str] = "vault-content-v1"
+
+BACKUP_FORMAT: Final[str] = "MKEYBACKUP"
+BACKUP_ENVELOPE_VERSION: Final[int] = 1
+BACKUP_FORMAT_ID: Final[str] = "backup-format-v1"
+BACKUP_CIPHER: Final[str] = "AES-256-GCM"
+
+ROLLBACK_MARKER_VERSION: Final[int] = 1
+
+LABEL_VAULT_ENCRYPTION: Final[bytes] = b"MasterKey/v1/vault-encryption"
+LABEL_BACKUP_ENCRYPTION: Final[bytes] = b"MasterKey/v1/backup-encryption"
+LABEL_VAULT_AAD: Final[bytes] = b"MasterKey/v1/vault-aad"
+LABEL_BACKUP_AAD: Final[bytes] = b"MasterKey/v1/backup-aad"
+
+VAULT_AAD_SIZE: Final[int] = 91
+BACKUP_AAD_SIZE: Final[int] = 116
+
+AEAD_KEY_SIZE: Final[int] = 32
+AEAD_NONCE_SIZE: Final[int] = 12
+AEAD_TAG_SIZE: Final[int] = 16
+
+VAULT_MAX_FILE_BYTES: Final[int] = 24 * 1024 * 1024
+BACKUP_MAX_FILE_BYTES: Final[int] = 24 * 1024 * 1024
+VAULT_MAX_CONTENT_BYTES: Final[int] = 16 * 1024 * 1024
+
+MAX_PROFILES: Final[int] = 10_000
+MAX_PROFILE_HISTORY: Final[int] = 50
+MAX_GENERATION: Final[int] = UINT32_SPACE - 1
+MAX_BACKUP_COUNTER: Final[int] = UINT32_SPACE - 1
+GENERATION_MIN: Final[int] = 1
+BACKUP_COUNTER_MIN: Final[int] = 0
+
+TIMESTAMP_FORMAT: Final[str] = "%Y-%m-%dT%H:%M:%SZ"
+TIMESTAMP_PATTERN: Final[str] = r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$"
+
+DEFAULT_CLIPBOARD_CLEAR_SECONDS: Final[int] = 30
+DEFAULT_LOCK_TIMEOUT_SECONDS: Final[int] = 300
+DEFAULT_REVEAL_TIMEOUT_SECONDS: Final[int] = 15
+MAX_CLIPBOARD_CLEAR_SECONDS: Final[int] = 3600
+MAX_LOCK_TIMEOUT_SECONDS: Final[int] = 86400
+MAX_REVEAL_TIMEOUT_SECONDS: Final[int] = 3600
+
+# ---------------------------------------------------------------------------
+# Feature 002: on-disk storage names and recovery boundaries
+# ---------------------------------------------------------------------------
+
+MASTERKEY_DIRECTORY_NAME: Final[str] = "masterkey"
+VAULT_FILE_NAME: Final[str] = "vault.mkvault"
+VAULT_PRIOR_COPY_NAME: Final[str] = "vault.mkvault.bak"
+VAULT_PRE_RESTORE_NAME: Final[str] = "vault.mkvault.pre-restore"
+VAULT_PRE_MIGRATION_TEMPLATE: Final[str] = "vault.mkvault.pre-migration-v{N}"
+VAULT_LOCK_NAME: Final[str] = "vault.lock"
+VAULT_MARKER_NAME: Final[str] = "last-seen.json"
+BACKUP_DIRECTORY_NAME: Final[str] = "backups"
+BACKUP_FILE_SUFFIX: Final[str] = ".mkbackup"
+VAULT_TEMP_PREFIX: Final[str] = ".vault.tmp."
+BACKUP_TEMP_PREFIX: Final[str] = ".mkbackup.tmp."
+TEMP_SUFFIX_HEX_DIGITS: Final[int] = 16

@@ -284,5 +284,15 @@
       "vector_id": "verification-003",
       "status": "approved"
     }
+  ],
+  "feature_manifests": [
+    {
+      "file": "vault/manifest.json",
+      "sha256": "1f1e0ab83ae586205ced1890fa366fd7b24cbfcb295f263b4b008ec6c185c062"
+    },
+    {
+      "file": "backup/manifest.json",
+      "sha256": "0581b0cae97c0d89e41762cf01fc85afe0dfc1ebe9d16a83e111d22096b8b0e6"
+    }
   ]
 }

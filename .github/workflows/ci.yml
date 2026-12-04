@@ -99,8 +99,13 @@ jobs:
           coverage report --fail-under=100 \
             --include="src/masterkey/crypto/*,src/masterkey/policy/*,src/masterkey/keyfile/*,src/masterkey/generation/*"
 
-      - name: Committed vector gate
-        run: pytest tests/vectors --no-cov
+      - name: Vault and backup branch coverage gate (100%)
+        run: |
+          coverage report --fail-under=100 --fail-under-branch=100 \
+            --include="src/masterkey/vault/*,src/masterkey/backup/*"
+
+      - name: Vault and backup vector gate
+        run: pytest tests/unit/test_vault_vectors.py tests/vectors --no-cov
 
       - name: Upload coverage artifact
         if: always()

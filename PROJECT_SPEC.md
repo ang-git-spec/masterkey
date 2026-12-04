@@ -1,12 +1,14 @@
 # PROJECT_SPEC.md — MasterKey Project Specification
 
-**Status**: Phase 3 — Cryptographic Core. The Feature 001 two-secret password-generation core
-is implemented under `src/masterkey/` and is offline-validated (164 passed, 0 failed, 22
-environment-dependent skips; 47 committed vectors; 15/15 proxy checks). The authoritative
-validation suite, hash-checked lock files, and independent security review remain pending in
-the approved CPython 3.12 / Unicode 15.0.0 environment. No desktop interface, vault, backup,
-or profile-persistence code exists yet.
-**Version**: 0.1.5
+**Status**: Phase 3 — Cryptographic Core. Feature 001 (two-secret password generation) and
+Feature 002 (encrypted vault, persistent profiles, encrypted backup, restore, recovery, and
+migration boundaries) are implemented under `src/masterkey/` and offline-validated (296
+passed, 0 failed, 88 environment-dependent skips; 13 generated vault/backup vectors plus
+per-directory manifests; `compileall` clean). The authoritative pytest/coverage/Ruff/mypy/`pip-audit`/`detect-secrets`
+run, hash-checked lock files, and independent cryptographic and source-code review remain
+pending in the approved CPython 3.12 / Unicode 15.0.0 environment. No desktop interface
+exists yet.
+**Version**: 0.2.0
 **Last updated**: 2026-12-03
 
 This document describes MasterKey's objectives, scope, architecture, and preliminary
@@ -206,6 +208,13 @@ The vault must:
 SQLite is not part of version 1.0 unless future requirements justify it through an approved
 architecture decision.
 
+Implementation status (2026-12-03): Feature 002 implements this vault as
+`vault-format-v1` / `vault-content-v1` under `src/masterkey/vault/`. Vault writes atomically
+replace the prior artifact, retain `vault.mkvault.bak`, use a best-effort rollback marker,
+and fail closed on wrong secrets, tampering, unsupported versions, and oversized input. The
+rollback marker is unauthenticated and is not rollback protection; see
+`docs/threat-model.md` Section 13.2 and `specs/002-encrypted-vault-backup/release-review.md`.
+
 ### 6.6 Backup and Recovery
 
 Implement:
@@ -220,6 +229,15 @@ Recovery requires the master passphrase, the original keyfile, an encrypted vaul
 and a compatible algorithm version. Losing either secret is treated as permanent loss of
 access unless a valid, approved recovery mechanism exists. MasterKey must never claim that
 recovery is possible without the required cryptographic material.
+
+Implementation status (2026-12-03): Feature 002 implements encrypted backup creation,
+verification, restore, recovery from an interrupted write, version refusal, and a v1
+migration boundary under `src/masterkey/backup/` and `src/masterkey/vault/`. Restore replaces
+content and never merges; it preserves `vault.mkvault.pre-restore`, keeps the live `vault_id`,
+and sets `generation = max(current, source) + 1`. Recovery is limited to the passphrase, the
+original keyfile, an encrypted backup, and a compatible version. Loss of either secret is
+permanent loss of access. These are the only approved recovery paths; no other recovery claim
+is supported.
 
 ### 6.7 Desktop Interface
 
@@ -395,12 +413,13 @@ Excluded from version 1.0:
 
 Status reflects project-owner approvals recorded on 2026-12-02 and 2026-12-03. The Feature
 001 specification is approved; its plan, research, data model, contracts, checklist, and
-tasks were approved on 2026-12-03. The Feature 001 core is implemented and offline-validated;
-the full validation suite and independent security review are pending. `README.md`,
-`LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, and `CHANGELOG.md` exist; `SECURITY.md` records
-that independent security review is pending. Approved decisions still require the reviewed
-technical plan and do not by themselves authorize a commit, release, or real-world credential
-use.
+tasks were approved on 2026-12-03. The Feature 001 core is implemented and offline-validated.
+The Feature 002 encrypted vault, persistent profiles, encrypted backup, restore, recovery,
+and migration boundaries are implemented and offline-validated; the authoritative validation
+suite and independent security review are pending. `README.md`, `LICENSE`, `SECURITY.md`,
+`CONTRIBUTING.md`, and `CHANGELOG.md` exist; `SECURITY.md` records that independent security
+review is pending. Approved decisions still require the reviewed technical plan and do not by
+themselves authorize a commit, release, or real-world credential use.
 
 | Decision | Preference | Status |
 |---|---|---|
@@ -410,13 +429,16 @@ use.
 | KDF | Argon2id (v19; 64 MiB, t=3, p=4 defaults) | Approved 2026-12-02 (D-01) |
 | Key separation | HKDF-SHA-256 with per-context salts and labels | Approved 2026-12-02 (D-02) |
 | Deterministic generation | HMAC-SHA-256 stream; constructive minima plus shuffle | Approved 2026-12-03 — D-05, D-06; algorithm in `docs/password-generation-spec.md` |
-| Vault encryption | AES-256-GCM | Approved 2026-12-03 (V-01, V-03) |
-| Random source | Python `secrets` | Implemented for Feature 001 keyfile generation |
+| Vault encryption | AES-256-GCM | Implemented for Feature 002 (V-01, V-03) |
+| Random source | Python `secrets` | Implemented for Features 001 and 002 |
 | Keyfile format | `MKEYFILE` v1, 144-byte layout | Approved 2026-12-02 (D-08) |
 | Keyfile randomness | At least 256 bits | Required |
 | Keyfile verification | Embedded verification record | Approved 2026-12-02 (Feature 001 FR-010) |
-| Vault format | Versioned encrypted JSON envelope | Approved 2026-12-03 (V-01, V-03, V-04) |
-| Profile history | Preserve bounded historical snapshots inside the vault | Approved 2026-12-03 (V-04) |
+| Vault format | Versioned encrypted JSON envelope | Implemented for Feature 002 (V-01, V-03, V-04) |
+| Profile history | Preserve bounded historical snapshots inside the vault | Implemented for Feature 002 (V-04) |
+| Backup format | `backup-format-v1` with independent `K_backup` | Implemented for Feature 002 (V-03) |
+| Restore semantics | Replace content; `generation = max(current, source) + 1` | Implemented for Feature 002 (V-06) |
+| Rollback marker | Best-effort, unauthenticated advisory marker | Implemented for Feature 002; not rollback protection |
 | Clipboard clearing | Clear only if contents still match | Proposed |
 | Session locking | Configurable idle timeout | Proposed |
 | Initial Ubuntu target | Ubuntu 24.04 LTS | Proposed |

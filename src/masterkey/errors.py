@@ -44,6 +44,24 @@ CODE_PROFILE_CONFIRMATION_REQUIRED: Final[str] = "PROFILE_CONFIRMATION_REQUIRED"
 CODE_INTERNAL_STREAM_ERROR: Final[str] = "INTERNAL_STREAM_ERROR"
 CODE_PASSPHRASE_INVALID: Final[str] = "PASSPHRASE_INVALID"
 
+# Feature 002 codes
+CODE_VAULT_FORMAT: Final[str] = "VAULT_FORMAT"
+CODE_VAULT_AUTHENTICATION: Final[str] = "VAULT_AUTHENTICATION"
+CODE_VAULT_CONTENT: Final[str] = "VAULT_CONTENT"
+CODE_ROLLBACK_WARNING: Final[str] = "ROLLBACK_WARNING"
+CODE_BACKUP_FORMAT: Final[str] = "BACKUP_FORMAT"
+CODE_BACKUP_AUTHENTICATION: Final[str] = "BACKUP_AUTHENTICATION"
+CODE_BACKUP_CONTENT: Final[str] = "BACKUP_CONTENT"
+CODE_VAULT_IN_USE: Final[str] = "VAULT_IN_USE"
+CODE_VAULT_UNAVAILABLE: Final[str] = "VAULT_UNAVAILABLE"
+CODE_VAULT_ALREADY_EXISTS: Final[str] = "VAULT_ALREADY_EXISTS"
+CODE_NONCE_FAILURE: Final[str] = "NONCE_FAILURE"
+CODE_MIGRATION_DOWNGRADE: Final[str] = "MIGRATION_DOWNGRADE"
+CODE_UNSUPPORTED_VAULT_VERSION: Final[str] = "UNSUPPORTED_VAULT_VERSION"
+CODE_UNSUPPORTED_CONTENT_VERSION: Final[str] = "UNSUPPORTED_CONTENT_VERSION"
+CODE_UNSUPPORTED_BACKUP_VERSION: Final[str] = "UNSUPPORTED_BACKUP_VERSION"
+CODE_BACKUP_LIMIT: Final[str] = "BACKUP_LIMIT"
+
 POLICY_MESSAGES: Final[dict[str, str]] = {
     CODE_POLICY_TYPE: "The password policy is not valid.",
     CODE_POLICY_LENGTH: "Choose a length between 8 and 128.",
@@ -166,10 +184,82 @@ class UnsupportedVersionError(MasterKeyError):
 
 
 class StorageError(MasterKeyError):
-    """Raised when a keyfile cannot be read or written safely."""
+    """Raised when a local artifact cannot be read or written safely."""
 
     default_code = CODE_STORAGE_ERROR
     default_message = "The keyfile could not be saved."
+
+
+class VaultFormatError(MasterKeyError):
+    """Raised when a vault envelope is malformed or bound to another keyfile."""
+
+    default_code = CODE_VAULT_FORMAT
+    default_message = "This vault file is not valid or is not supported."
+
+
+class VaultAuthenticationError(MasterKeyError):
+    """Raised when vault AEAD verification fails.
+
+    The fixed message never distinguishes a wrong passphrase, a wrong keyfile,
+    tampering, or corruption.
+    """
+
+    default_code = CODE_VAULT_AUTHENTICATION
+    default_message = (
+        "The vault could not be opened. The passphrase, keyfile, or vault is incorrect."
+    )
+
+
+class VaultContentError(MasterKeyError):
+    """Raised when decrypted vault content violates its schema or consistency rules."""
+
+    default_code = CODE_VAULT_CONTENT
+    default_message = "The vault contents are damaged."
+
+
+class RollbackWarning(MasterKeyError):
+    """Raised when a vault is older than the last generation recorded locally.
+
+    This is a best-effort warning only. The unauthenticated marker does not provide
+    rollback protection.
+    """
+
+    default_code = CODE_ROLLBACK_WARNING
+    default_message = "This vault appears older than the last version used. Continue?"
+
+
+class BackupFormatError(MasterKeyError):
+    """Raised when a backup envelope is malformed or bound to another keyfile."""
+
+    default_code = CODE_BACKUP_FORMAT
+    default_message = "This backup file is not valid or is not supported."
+
+
+class BackupAuthenticationError(MasterKeyError):
+    """Raised when backup AEAD verification fails.
+
+    The fixed message never distinguishes a wrong passphrase, a wrong keyfile,
+    tampering, or corruption.
+    """
+
+    default_code = CODE_BACKUP_AUTHENTICATION
+    default_message = (
+        "The backup could not be opened. The passphrase, keyfile, or backup is incorrect."
+    )
+
+
+class BackupContentError(MasterKeyError):
+    """Raised when decrypted backup content violates its schema or source metadata."""
+
+    default_code = CODE_BACKUP_CONTENT
+    default_message = "The backup contents are damaged."
+
+
+class NonceError(MasterKeyError):
+    """Raised when a safe fresh nonce cannot be produced or would be reused."""
+
+    default_code = CODE_NONCE_FAILURE
+    default_message = "Encryption could not be completed safely."
 
 
 class ConfirmationRequiredError(MasterKeyError):

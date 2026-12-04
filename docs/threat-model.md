@@ -990,6 +990,56 @@ Residual risks R-01 through R-14 remain open. Feature 001 implementation does no
 residual risk on the project owner's behalf, and it does not replace independent
 cryptographic and source-code review.
 
+## 13.2 Feature 002 Implementation Traceability
+
+This subsection records where Feature 002 implements, tests, or explicitly leaves open each
+vault, profile, backup, restore, recovery, and migration control. It is a traceability record,
+not a security approval. File paths are relative to the repository root. The per-task history
+is in `PROJECT_PROGRESS.md`; this matrix is the validated summary.
+
+| Threat / control | Implementation | Evidence | Residual status |
+|---|---|---|---|
+| T-01 theft of the encrypted vault | `src/masterkey/vault/crypto.py`, `service.py`, `envelope.py` | `tests/unit/test_vault_crypto.py`, `test_vault_envelope.py`; `tests/integration/test_vault_lifecycle.py`; `vault/v1/aead-001`, `envelope-001`, `tamper-001`, `swap-001` | Mitigated under the two-secret model; host compromise out of scope |
+| T-10 theft of an encrypted backup | `src/masterkey/backup/service.py`, `envelope.py` | `tests/unit/test_backup_service.py`; `tests/integration/test_backup_create_verify.py`; `backup/v1/aead-001`, `envelope-001`, `tamper-001`, `swap-001` | Mitigated under the two-secret model; backup copies are not deletion-protected |
+| T-15 rollback, replacement, or deletion | `src/masterkey/vault/marker.py`, `storage.py`, `service.py` | `tests/unit/test_vault_marker.py`; `tests/integration/test_vault_recovery.py`; `vault/v1/marker-001` | **Not** rollback protection; best-effort warning only |
+| T-16 keyfile tampering or substitution | `src/masterkey/vault/envelope.py`, `service.py`; keyfile identity and KDF binding in the vault AAD | `tests/integration/test_vault_lifecycle.py`; `tests/unit/test_vault_envelope.py` | Different keyfile fails closed; forged keyfile with valid two secrets remains possible |
+| T-18 randomness source failure | `src/masterkey/vault/crypto.py` raises `NonceError`; callers abort before writing | `tests/integration/test_vault_fault_injection.py` | Mitigated for the tested failure path; OS CSPRNG trust remains an assumption |
+| T-19 AES-GCM nonce reuse | Fresh random 12-byte nonce per encryption; in-process ledger refuses a detected repeat | `tests/unit/test_vault_crypto.py`; `tests/integration/test_vault_fault_injection.py` | Mitigated in-process; not a global guarantee across processes or hosts |
+| T-21 secret leakage through logs and diagnostics | Redacted representations; generic authentication errors; no secret persistence | `tests/integration/test_vault_secret_canaries.py`; `tests/integration/test_vault_offline.py` | Partially mitigated; Python runtime copies and crash reporters remain |
+| T-25 malformed profile or content input | Strict JSON, bounded lengths, schema validation in `vault/json_strict.py`, `content.py`, `profile_store.py` | `tests/unit/test_vault_json_strict.py`, `test_vault_content.py`, `test_vault_profile_store.py`; `vault/v1/content-001` | Malformed input rejected; parser defects remain possible |
+| T-27 KDF parameter abuse | KDF parameters bound into the vault AAD and checked against the keyfile | `tests/unit/test_vault_envelope.py`; `tests/integration/test_vault_lifecycle.py`, `test_vault_recovery.py` | In-place KDF changes are refused; maximum in-range cost can still stall |
+| T-28 data remanence after deletion | Atomic replacement retains `vault.mkvault.bak`; restore retains `vault.mkvault.pre-restore` | `tests/unit/test_vault_storage.py`; `tests/integration/test_vault_fault_injection.py`, `test_backup_restore.py` | No secure deletion; prior copies intentionally remain |
+| FR-024/FR-025 restrictive permissions and locking | `src/masterkey/vault/storage.py` creates `0600` files, `0700` directories, exclusive advisory lock | `tests/unit/test_vault_storage.py`; `tests/integration/test_vault_permissions.py` | Mitigated for files this feature creates; pre-existing broader modes are reported, not silently changed |
+| FR-026 atomic writes and recovery | Same-directory temp file, `fsync`, atomic rename, directory `fsync`, prior copy, recovery candidates | `tests/unit/test_vault_storage.py`; `tests/integration/test_vault_recovery.py`, `test_vault_fault_injection.py` | Mitigated for tested crash points; untested storage failure modes remain |
+| FR-027/FR-028 rollback marker | `src/masterkey/vault/marker.py`, `service.py` | `tests/unit/test_vault_marker.py`; `vault/v1/marker-001` | Best-effort, unauthenticated; missing or foreign markers make no claim |
+| FR-038/FR-039 restore | `src/masterkey/backup/service.py`, `vault/service.py` | `tests/integration/test_backup_restore.py` | Replaces content, never merges; pre-restore copy retained; generation bounded |
+| FR-040 keyfile export and backup verification | `src/masterkey/backup/keyfile_export.py` | `tests/unit/test_keyfile_export.py` | Exact-byte copy with integrity verification; the keyfile remains a secret |
+| FR-041–FR-043 version refusal and migration | `src/masterkey/vault/migration.py`, `envelope.py`, `backup/envelope.py` | `tests/unit/test_vault_migration.py`; `vault/v1/migration-001`; `tests/integration/test_vault_recovery.py` | v1 is a validated no-op; unknown versions and downgrades are refused; no pre-release format accepted |
+| FR-045 documentation claims | `specs/002-encrypted-vault-backup/`, `docs/vault-and-backup-spec.md`, this section | Release-review package; quickstart | States only passphrase + original keyfile + encrypted backup + compatible version; loss of either secret is permanent |
+| FR-047–FR-049 secret containment and offline operation | No network imports; canary and offline tests | `tests/integration/test_vault_secret_canaries.py`, `test_vault_offline.py` | Mitigated by design and test; host-level capture out of scope |
+
+Feature 002 explicit non-claims:
+
+- MasterKey does **not** protect against a compromised operating system, kernel, hypervisor,
+  firmware, or hardware.
+- MasterKey does **not** protect against same-user malware, spyware, keyloggers, input-method
+  or accessibility capture, screen capture, or shoulder surfing.
+- MasterKey does **not** protect against memory scraping, swap, hibernation images, core dumps,
+  crash reports, debuggers, or same-user process inspection.
+- MasterKey does **not** claim secure deletion; vault prior copies, pre-restore copies, and
+  filesystem snapshots can retain old ciphertext.
+- MasterKey does **not** prevent filesystem-level rollback, replacement, or deletion. The
+  rollback marker is unauthenticated and advisory only.
+- MasterKey does **not** provide recovery without the master passphrase, the original keyfile,
+  an encrypted backup, and a compatible version. Loss of either secret is permanent loss of
+  access.
+- MasterKey does **not** protect backups at rest beyond their own two-secret encryption; an
+  attacker who obtains both secrets and a backup can decrypt it.
+
+Residual risks R-01 through R-14 remain open for Feature 002 as well. Feature 002 does not
+accept any residual risk on the project owner's behalf, and it does not replace independent
+cryptographic and source-code review.
+
 ## 14. Security Review and Acceptance
 
 Before cryptographic implementation begins, this threat model MUST be reviewed and approved

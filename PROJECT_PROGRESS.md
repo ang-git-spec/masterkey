@@ -2,18 +2,18 @@
 
 **Last updated**: 2026-12-03
 **Current phase**: Phase 3 — Cryptographic Core (Feature 001 implementation complete;
-authoritative validation pending)
-**Current step**: Feature 001 tasks T001–T062 executed. 58 tasks complete; T003, T043, T055,
-and T056 remain blocked or partial because the approved CPython 3.12 / Unicode 15.0.0
-environment and its tools are unavailable.
-**Current branch**: `main` (Feature 001 branch not yet created)
-**Last successful validation**: 2026-12-03 — offline suite 164 passed, 0 failed, 22
-environment-dependent skips; 47 committed vectors cross-validated; 15/15 proxy end-to-end
-checks passed; `compileall` and style checks pass
-**Last confirmed commit**: `ccf2146` — `Add Feature 001 two-secret password generation core`
-**Repository state**: `HEAD` is `ccf2146`. The Feature 001 implementation, tests, vectors,
-packaging, CI, and documentation synchronization are committed. This progress-hash update is
-the only uncommitted change. No push has occurred.
+Feature 002 implementation and offline validation complete; authoritative validation and
+independent review pending)
+**Current step**: Feature 001 tasks T001–T062 executed (58 complete; T003, T043, T055, T056
+blocked or partial). Feature 002 tasks T001–T063 and T065 executed; T064 remains open because
+the approved CPython 3.12 / Unicode 15.0.0 environment and its tools are unavailable.
+**Current branch**: `main` (feature branches not yet created)
+**Last successful validation**: 2026-12-03 — Feature 002 offline suite 296 passed, 0 failed,
+88 environment-dependent skips; 13 vault/backup vectors plus manifests cross-validated;
+`compileall` clean; Feature 001 evidence unchanged
+**Last confirmed commit**: `28bae46` — `approved project progress`
+**Repository state**: `HEAD` is `28bae46`. All Feature 002 work is uncommitted on `main`. No
+push has occurred.
 
 ## Phase 1 — Project Foundation
 
@@ -147,9 +147,10 @@ tasks are reviewed and approved.
 
 ## Phase 3 — Cryptographic Core
 
-Status: In progress. The Feature 001 two-secret password-generation core is implemented and
-offline-validated. The encrypted vault, profile persistence, backup, and recovery remain
-future work.
+Status: In progress. The Feature 001 two-secret password-generation core and the Feature 002
+encrypted vault, persistent profiles, encrypted backup, restore, recovery, and migration
+boundaries are implemented and offline-validated. Authoritative tool validation and
+independent security review remain pending.
 
 Completed for Feature 001:
 
@@ -169,27 +170,60 @@ Completed for Feature 001:
   portability tests.
 - Threat-model traceability update and the Feature 001 release-review package.
 
+Completed for Feature 002:
+
+- Vault and backup package trees, constants, typed errors, CI gates, `.gitignore` coverage,
+  and the standalone reference vector generator.
+- Strict JSON, vault/backup AAD, AEAD crypto, content schema, vault and backup envelopes, XDG
+  storage, permissions, locking, atomic writes, prior-copy retention, temporary cleanup,
+  best-effort rollback marker, and migration boundaries.
+- Profile CRUD with canonical duplicate warnings, derivation-relevant history, bounded
+  history, and preference handling.
+- `VaultSession` create, unlock, save, lock, recovery, profile/preferences/generate, and
+  keyfile replacement; backup create, verify, restore; exact-byte keyfile export.
+- Unit, integration, vector, permission, fault-injection, secret-canary, and offline tests.
+- 13 vault/backup vectors plus per-directory manifests and top-level `feature_manifests`
+  digest references.
+- Feature 002 threat-model traceability and the release-review package.
+
+Feature 002 task execution record:
+
+| Task | Status | Evidence / note |
+|---|---|---|
+| T001–T006 | Complete | Package/test tree, constants, errors, CI gates, `.gitignore`, reference generator |
+| T007–T014 | Complete | Strict JSON, AAD, crypto, content, and vault envelope |
+| T015–T022 | Complete | Storage, permissions, locking, marker, migration, profile store |
+| T023–T028 | Complete | Backup envelope, service, restore, keyfile export, session orchestration |
+| T029–T038 | Complete | Vault lifecycle, persistence, preferences, generation, failure-path tests |
+| T039–T049 | Complete | Backup create/verify/restore, counter/generation rules, recovery |
+| T050–T056 | Complete | Recovery, rollback warning, migration refusal, keyfile replacement, re-encryption |
+| T057–T059 | Complete | 8 vault + 5 backup vectors, manifests, and cross-validation tests |
+| T060–T061 | Complete | Secret-canary, offline, permission, and fault-injection tests |
+| T062 | Complete (documentation) | Final Feature 002 status consolidated in this file, `PROJECT_SPEC.md`, and docs; T064 validation remains open |
+| T063 | Complete (documentation) | Feature 002 traceability matrix and non-claims added to `docs/threat-model.md`; T064 validation remains open |
+| T064 | **Open / blocked** | Offline suite and `compileall` pass; pytest-cov, Ruff, mypy, `pip-audit`, `detect-secrets`, CPython 3.12, and Unicode 15.0.0 are unavailable |
+| T065 | Complete | `specs/002-encrypted-vault-backup/release-review.md` created with evidence and blockers |
+
 Validation evidence:
 
-- Offline suite: 164 passed, 0 failed, 22 skipped. Skips are all `argon2-cffi` or
-  Unicode-15-dependent.
-- Vector cross-validation: the independent reference generator and the implementation match
-  every committed generation, stream, policy, keyfile, canonicalization, verification, and
-  negative vector.
-- Proxy end-to-end: 15/15 checks passed, including create→verify→generate in 0.279 s, 144-byte
-  keyfile, mode `0600`, deterministic regeneration, wrong-secret refusal, tamper detection,
-  weak warning, independent `K_pw` match, and no temporary files.
-- `python3 -m compileall -q src tests` passes; line length, trailing whitespace, tab, and
-  unused-import checks pass.
+- Feature 002 offline suite (ad-hoc pytest shim): 296 passed, 0 failed, 88 skipped. Unit
+  subset 266 passed/17 skipped; integration subset 22 passed/69 skipped; vector subset
+  8 passed/2 skipped. All skips are `argon2-cffi` or Unicode-15 dependent.
+- Vector cross-validation: 8 vault vectors and 5 backup vectors reproduce every expected
+  AAD, ciphertext, tag, envelope, tamper, swap, marker, migration, and content result.
+- `python3 -m compileall -q src tests` passes.
+- Feature 001 evidence remains 164 passed, 0 failed, 22 skipped on its last run; its
+  authoritative validation is still pending.
 
 Pending for this phase:
 
-- Authoritative pytest/coverage/Ruff/mypy/`pip-audit`/`detect-secrets` run on CPython 3.12.x
-  with Unicode 15.0.0 and `argon2-cffi` (T056).
-- Hash-checked lock files (T003).
-- Production setup-and-generate timing (T043).
-- Final documentation synchronization after T056 (T055).
-- Encrypted vault, profile persistence, backup, and recovery (future features).
+- T064 remains open: authoritative pytest/coverage/Ruff/mypy/`pip-audit`/`detect-secrets`
+  run on CPython 3.12.x with Unicode 15.0.0 and `argon2-cffi`; 90% project line coverage and
+  100% branch coverage for `vault/` and `backup/` cannot be measured without `pytest-cov`.
+- Feature 001 T003 (hash-checked lock files), T043 (production timing), T055 (final sync),
+  and T056 (full validation) remain blocked.
+- Independent cryptographic and source-code security review remains required before
+  real-world credential use.
 
 ## Phase 4 — Desktop Application
 
@@ -246,6 +280,13 @@ Planned objectives:
 | 2026-12-03 | Feature 001 static checks | Passed — `compileall`; line length ≤ 100; no trailing whitespace or tabs; no unused imports |
 | 2026-12-03 | T057 threat-model traceability | Passed — Feature 001 implementation traceability, residual risks, and explicit non-claims recorded in `docs/threat-model.md` |
 | 2026-12-03 | T058 release-review package | Passed — `specs/001-two-secret-password-generation/release-review.md` created with artifacts, vectors, offline and proxy evidence, blockers, and independent-review requirement |
+| 2026-12-03 | Feature 002 unit suite | Passed — 266 passed, 0 failed, 17 skipped (argon2/Unicode); vault/backup AAD, crypto, JSON, content, envelopes, storage, marker, migration, profiles, preferences, keyfile export, backup service, vectors |
+| 2026-12-03 | Feature 002 integration suite | Passed import and skip checks — 22 passed, 0 failed, 67 skipped; argon2-dependent lifecycle, backup, restore, recovery, permission, fault-injection, canary, and offline tests cannot execute locally |
+| 2026-12-03 | Feature 002 vectors | Passed — 8 vault + 5 backup vectors and manifests reproduce every expected value; 8 passed, 2 skipped |
+| 2026-12-03 | Feature 002 offline suite | Passed — 296 passed, 0 failed, 88 skipped with the ad-hoc pytest shim; skips are `argon2-cffi` or Unicode-15 dependent |
+| 2026-12-03 | Feature 002 static checks | Passed — `python3 -m compileall -q src tests` clean; no application toolchain available for Ruff/mypy/pip-audit/detect-secrets |
+| 2026-12-03 | T062/T063 Feature 002 documentation | Passed — final status recorded in `PROJECT_PROGRESS.md` and `PROJECT_SPEC.md`; Feature 002 traceability and non-claims added to `docs/threat-model.md` |
+| 2026-12-03 | T065 Feature 002 release-review package | Passed — `specs/002-encrypted-vault-backup/release-review.md` created with artifacts, evidence, blockers, recovery boundary, and independent-review requirement |
 
 ## Commit Log
 
@@ -267,10 +308,11 @@ Planned objectives:
 | 2026-12-03 | `c71e127` | Add Phase 2 repository documentation and Feature 001 planning artifacts | `main` | Committed; root documents, docs, specification, plan, contracts, checklists, and tasks |
 | 2026-12-03 | `08ea0af` | Update project progress | `main` | Committed; progress record |
 | 2026-12-03 | `ccf2146` | Add Feature 001 two-secret password generation core | `main` | Committed; 120 files, 9,765 insertions, 167 deletions — core, tests, vectors, packaging, CI, and documentation |
+| 2026-12-03 | `28bae46` | Approved project progress | `main` | Committed; progress record |
 
 ## Repository Note
 
-`git log` shows sixteen relevant commits through `ccf2146`:
+`git log` shows seventeen relevant commits through `28bae46`:
 
 - `8fa75cc` — MasterKey constitution and Spec Kit foundation (2026-12-01).
 - `a6937bc` — Context7 MCP configuration and initial agent instructions (2026-12-02).
@@ -290,6 +332,7 @@ Planned objectives:
   (2026-12-03).
 - `08ea0af` — Update project progress (2026-12-03).
 - `ccf2146` — Add Feature 001 two-secret password generation core (2026-12-03).
+- `28bae46` — Approved project progress (2026-12-03).
 
 Commit `5adc730` includes all four persistent documentation files and removes the
 malformed `AGENTS.md ` path. Git tracks exactly one file named `AGENTS.md`, and all 11
@@ -322,26 +365,27 @@ hashes are recorded only after confirmation.
 
 ## Current Position and Next Action
 
-- Phase 3 is in progress. The Feature 001 core is implemented and offline-validated; the
+- Phase 3 is in progress. Features 001 and 002 are implemented and offline-validated; the
   authoritative validation suite is blocked by the missing approved environment.
 - Phase 1 Step 4 retains one open documentation item: removal of the temporary Sync Impact
   Report from the constitution before its eventual commit.
 - The constitution and all required repository documents exist: `README.md`, `LICENSE`,
   `SECURITY.md`, `CONTRIBUTING.md`, `AGENTS.md`, `PROJECT_SPEC.md`, `PROJECT_PROGRESS.md`,
   `AI_WORKFLOW.md`, and `CHANGELOG.md`.
-- `HEAD` is `ccf2146`; the Feature 001 work is committed and no push has occurred.
-- 58 of 62 Feature 001 tasks are complete. T003 (lock files), T043 (production timing), T055
+- `HEAD` is `28bae46`; the Feature 002 work is uncommitted and no push has occurred.
+- Feature 001: 58 of 62 tasks complete. T003 (lock files), T043 (production timing), T055
   (final sync), and T056 (full validation) remain blocked or partial.
-- T061 is complete: all 42 security-checklist items pass. T057 and T058 are complete:
-  `docs/threat-model.md` records Feature 001 traceability and
-  `specs/001-two-secret-password-generation/release-review.md` records the review package.
-- Offline evidence: 164 passed, 0 failed, 22 skipped; 47 vectors cross-validated; 15/15 proxy
-  checks passed.
-- The Feature 001 branch `001-two-secret-password-generation` has not been created; the
-  branching decision is pending.
-- The next action is to run T056 in an approved CPython 3.12.x / Unicode 15.0.0 environment
-  with `argon2-cffi`, `pytest`, `ruff`, `mypy`, `coverage`, `pip-audit`, `detect-secrets`, and
-  `pip-tools`, then complete T003, T043, and T055.
+- Feature 002: T001–T063 and T065 complete; T064 remains open because pytest-cov, Ruff, mypy,
+  `pip-audit`, `detect-secrets`, CPython 3.12.x, Unicode 15.0.0, and `argon2-cffi` are absent.
+- Offline evidence: Feature 001 164 passed/0 failed/22 skipped; Feature 002 296
+  passed/0 failed/88 skipped; 47 Feature 001 vectors and 13 Feature 002 vectors cross-validated;
+  `compileall` clean.
+- `docs/threat-model.md` records Feature 002 traceability and explicit non-claims;
+  `specs/002-encrypted-vault-backup/release-review.md` records the review package.
+- The feature branches have not been created; the branching decision is pending.
+- The next action is to run T064 in an approved CPython 3.12.x / Unicode 15.0.0 environment
+  with `argon2-cffi`, `pytest`, `pytest-cov`, `ruff`, `mypy`, `pip-audit`, `detect-secrets`,
+  and `pip-tools`, then complete Feature 001 T003, T043, and T055.
 - No commit or push may occur without the exact approval phrases in `AGENTS.md`.
 - Step 5 (Foundation validation) remains pending and must not begin until Step 4 is approved.
 
