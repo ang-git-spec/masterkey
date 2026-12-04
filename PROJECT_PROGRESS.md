@@ -1,19 +1,18 @@
 # PROJECT_PROGRESS.md — MasterKey Development Progress
 
-**Last updated**: 2026-12-03
-**Current phase**: Phase 3 — Cryptographic Core (Feature 001 implementation complete;
-Feature 002 implementation and offline validation complete; authoritative validation and
-independent review pending)
-**Current step**: Feature 001 tasks T001–T062 executed (58 complete; T003, T043, T055, T056
-blocked or partial). Feature 002 tasks T001–T063 and T065 executed; T064 remains open because
-the approved CPython 3.12 / Unicode 15.0.0 environment and its tools are unavailable.
+**Last updated**: 2026-12-04
+**Current phase**: Phase 4 — Desktop Application (Step 2 planning/analysis complete; Step 3
+implementation gate pending owner approval). Phase 3 validation remains blocked.
+**Current step**: Feature 003 spec/plan/research/data-model/tasks/checklist/contracts artifacts
+created, remediated (analyze A1-A13), and committed (`a11dc3a`). Feature 001/002 implementation
+and offline validation remain as previously recorded; authoritative validation blocked.
 **Current branch**: `main` (feature branches not yet created)
 **Last successful validation**: 2026-12-03 — Feature 002 offline suite 296 passed, 0 failed,
 88 environment-dependent skips; 13 vault/backup vectors plus manifests cross-validated;
 `compileall` clean; Feature 001 evidence unchanged
-**Last confirmed commit**: `28bae46` — `approved project progress`
-**Repository state**: `HEAD` is `28bae46`. All Feature 002 work is uncommitted on `main`. No
-push has occurred.
+**Last confirmed commit**: `a11dc3a` — `Add Feature 003 desktop application planning artifacts`
+**Repository state**: `HEAD` is `a11dc3a`. This progress update is uncommitted. No push has
+occurred.
 
 ## Phase 1 — Project Foundation
 
@@ -366,29 +365,35 @@ hashes are recorded only after confirmation.
 
 ## Current Position and Next Action
 
-- Phase 3 is in progress. Features 001 and 002 are implemented and offline-validated; the
-  authoritative validation suite is blocked by the missing approved environment.
+- Phase 4 (Desktop Application) is in Step 2→Step 3 gate. Feature 003 specification/planning
+  artifacts were created, remediated (analyze A1-A13), and committed as `a11dc3a` on `main`.
+- Phase 3 remains blocked for authoritative validation: Feature 001 and Feature 002 are
+  implemented and offline-validated, but environment/tooling blockers remain open.
 - Phase 1 Step 4 retains one open documentation item: removal of the temporary Sync Impact
   Report from the constitution before its eventual commit.
 - The constitution and all required repository documents exist: `README.md`, `LICENSE`,
   `SECURITY.md`, `CONTRIBUTING.md`, `AGENTS.md`, `PROJECT_SPEC.md`, `PROJECT_PROGRESS.md`,
   `AI_WORKFLOW.md`, and `CHANGELOG.md`.
-- `HEAD` is `28bae46`; the Feature 002 work is uncommitted and no push has occurred.
+- `HEAD` is `a11dc3a` (local `main`); no push has occurred.
 - Feature 001: 58 of 62 tasks complete. T003 (lock files), T043 (production timing), T055
   (final sync), and T056 (full validation) remain blocked or partial.
 - Feature 002: T001–T063 and T065 complete; T064 remains open because pytest-cov, Ruff, mypy,
   `pip-audit`, `detect-secrets`, CPython 3.12.x, Unicode 15.0.0, and `argon2-cffi` are absent.
+  FR-026 lock-scope remediation code is complete (commit `3cd9605`).
+- Feature 003: spec/plan/research/data-model/tasks/checklist/contracts artifacts exist under
+  `specs/003-desktop-application/`; no desktop application code is implemented; implementation
+  requires explicit owner approval.
+- Open environment blockers (unchanged): T064 and Feature 001 T003/T043/T055/T056 blocked by
+  CPython 3.14.4 / Unicode 16.0.0 vs approved CPython 3.12.x / Unicode 15.0.0 and absent
+  `argon2-cffi` / dev tools. Independent cryptographic and source-code security review remains
+  pending before real-world credential use.
 - Offline evidence: Feature 001 164 passed/0 failed/22 skipped; Feature 002 296
   passed/0 failed/88 skipped; 47 Feature 001 vectors and 13 Feature 002 vectors cross-validated;
   `compileall` clean.
-- `docs/threat-model.md` records Feature 002 traceability and explicit non-claims;
-  `specs/002-encrypted-vault-backup/release-review.md` records the review package.
 - The feature branches have not been created; the branching decision is pending.
-- The next action is to run T064 in an approved CPython 3.12.x / Unicode 15.0.0 environment
-  with `argon2-cffi`, `pytest`, `pytest-cov`, `ruff`, `mypy`, `pip-audit`, `detect-secrets`,
-  and `pip-tools`, then complete Feature 001 T003, T043, and T055.
+- Next action (pending owner approval): begin Phase 4 Step 3 implementation only for the
+  approved Feature 003 MVP slice, or run blocked validation in the approved environment first.
 - No commit or push may occur without the exact approval phrases in `AGENTS.md`.
-- Step 5 (Foundation validation) remains pending and must not begin until Step 4 is approved.
 
 ## Rules for Updating This File
 
