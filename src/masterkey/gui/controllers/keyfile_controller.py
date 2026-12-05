@@ -17,7 +17,7 @@ class KeyfileController:
         except Exception as exc:
             return False, safe_error_message(exc)
 
-    def import_verify(self, path: str):
+    def import_verify(self, path: str) -> tuple[bool, Keyfile | None, str]:
         try:
             return True, backup_service.import_keyfile(Path(path)), "Keyfile loaded and integrity-checked."
         except Exception as exc:

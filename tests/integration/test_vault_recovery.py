@@ -280,7 +280,8 @@ def test_keyfile_replacement_re_encrypts_and_requires_confirmation() -> None:
         with pytest.raises(ConfirmationRequiredError):
             session.replace_keyfile(new_keyfile, new_passphrase, confirmed=False)
 
-        replaced = session.replace_keyfile(new_keyfile, new_passphrase, confirmed=True)
+        with pytest.warns(UserWarning, match="Old backups require the previous keyfile"):
+            replaced = session.replace_keyfile(new_keyfile, new_passphrase, confirmed=True)
         assert replaced.generation == generation + 1
         session.lock()
 

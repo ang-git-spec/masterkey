@@ -6,7 +6,8 @@ from typing import TYPE_CHECKING
 
 try:
     from PySide6.QtCore import Qt
-    from PySide6.QtWidgets import QLabel, QMainWindow, QTabWidget, QVBoxLayout, QWidget, QMessageBox
+    from PySide6.QtGui import QCloseEvent
+    from PySide6.QtWidgets import QLabel, QMainWindow, QMessageBox, QTabWidget, QVBoxLayout, QWidget
 except ModuleNotFoundError as exc:  # pragma: no cover - environment blocker
     raise RuntimeError("PySide6 is required for the MasterKey desktop GUI.") from exc
 
@@ -35,7 +36,7 @@ SECTIONS = ["vault", "backup", "profiles", "security", "help"]
 class MainWindow(QMainWindow):
     """Main navigation shell (vault, backup, profiles, security, help)."""
 
-    def __init__(self, state: "AppState") -> None:
+    def __init__(self, state: AppState) -> None:
         super().__init__()
         self._state = state
         self._auth = AuthController(state)
@@ -104,7 +105,7 @@ class MainWindow(QMainWindow):
         self.navigate("vault")
 
     @property
-    def state(self) -> "AppState":
+    def state(self) -> AppState:
         return self._state
 
     def navigate(self, section: str) -> None:
@@ -294,6 +295,6 @@ class MainWindow(QMainWindow):
             from masterkey.gui.formatting import safe_error_message
             self._security_view.message.setText(safe_error_message(exc))
 
-    def closeEvent(self, event):  # type: ignore[override]
+    def closeEvent(self, event: QCloseEvent) -> None:
         self.lock_ui()
         super().closeEvent(event)

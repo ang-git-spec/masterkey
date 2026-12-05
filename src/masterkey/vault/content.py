@@ -38,6 +38,7 @@ from masterkey.constants import (
     VAULT_MAX_CONTENT_BYTES,
 )
 from masterkey.errors import (
+    CODE_UNSUPPORTED_CONTENT_VERSION,
     IdentifierError,
     PolicyError,
     UnsupportedVersionError,
@@ -329,7 +330,7 @@ class VaultContent:
             not _is_int(self.content_version)
             or self.content_version != VAULT_CONTENT_VERSION
         ):
-            raise UnsupportedVersionError()
+            raise UnsupportedVersionError(code=CODE_UNSUPPORTED_CONTENT_VERSION)
         if (
             not isinstance(self.vault_id, str)
             or len(self.vault_id) != 32
@@ -571,7 +572,7 @@ def parse_content(
         )
         version = json_strict.require_int(obj["content_version"], where="content_version")
         if version != VAULT_CONTENT_VERSION:
-            raise UnsupportedVersionError()
+            raise UnsupportedVersionError(code=CODE_UNSUPPORTED_CONTENT_VERSION)
         vault_id = json_strict.require_str(obj["vault_id"], where="vault_id")
         generation = json_strict.require_int(obj["generation"], where="generation")
         backup_counter = json_strict.require_int(

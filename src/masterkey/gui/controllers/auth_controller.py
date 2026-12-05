@@ -16,7 +16,7 @@ class AuthController:
 
     def unlock(self, passphrase_text: str, keyfile_path: str) -> tuple[bool, str]:
         try:
-            passphrase = Passphrase(passphrase_text)
+            passphrase = Passphrase.from_text(passphrase_text)
             keyfile = auth_service.load_verified_keyfile(Path(keyfile_path))
             result = auth_service.verify(keyfile, passphrase)
             if not result.ok:
@@ -36,7 +36,7 @@ class AuthController:
 
     def create_vault(self, passphrase_text: str, keyfile_path: str) -> tuple[bool, str]:
         try:
-            passphrase = Passphrase(passphrase_text)
+            passphrase = Passphrase.from_text(passphrase_text)
             keyfile = auth_service.load_verified_keyfile(Path(keyfile_path))
             result = auth_service.verify(keyfile, passphrase)
             if not result.ok:

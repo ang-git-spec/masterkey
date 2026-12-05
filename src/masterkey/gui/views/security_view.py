@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 try:
-    from PySide6.QtWidgets import QLabel, QPushButton, QSpinBox, QVBoxLayout, QWidget, QFormLayout
+    from PySide6.QtWidgets import QFormLayout, QLabel, QPushButton, QSpinBox, QVBoxLayout, QWidget
 except ModuleNotFoundError as exc:  # pragma: no cover
     raise RuntimeError("PySide6 is required for the MasterKey desktop GUI.") from exc
 

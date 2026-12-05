@@ -71,8 +71,11 @@ def test_public_callables_document_parameters_and_returns() -> None:
 
 
 def test_package_has_no_gui_or_network_imports() -> None:
-    forbidden = ("PySide6", "import requests", "import urllib", "import socket", "http.client")
+    gui_root = SOURCE_ROOT / "gui"
+    network_tokens = ("import requests", "import urllib", "import socket", "http.client")
     for path in SOURCE_ROOT.rglob("*.py"):
         text = path.read_text(encoding="utf-8")
-        for token in forbidden:
+        for token in network_tokens:
             assert token not in text, f"{token} found in {path}"
+        if gui_root not in path.parents and path != gui_root:
+            assert "PySide6" not in text, f"PySide6 found outside gui package: {path}"

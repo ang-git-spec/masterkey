@@ -77,10 +77,12 @@ def test_idnorm_order_nfkc_then_casefold_then_nfc() -> None:
     require_unicode_15()
     assert canonicalize_service("Stra\u00dfe") == b"strasse"
     assert canonicalize_service("\uff21\uff22\uff23") == b"abc"
-    assert canonicalize_service("Cafe\u0301") == unicodedata.normalize("NFC", "Cafe\u0301").encode()
+    assert canonicalize_service("Cafe\u0301") == unicodedata.normalize(
+        "NFC", "Cafe\u0301"
+    ).casefold().encode("utf-8")
     assert canonicalize_account("\u0130stanbul") == unicodedata.normalize(
-        "NFC", "i\u0307stanbul"
-    ).encode()
+        "NFC", "\u0130stanbul"
+    ).casefold().encode("utf-8")
 
 
 def test_identifier_limits_and_controls() -> None:

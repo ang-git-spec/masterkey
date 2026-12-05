@@ -119,6 +119,7 @@ def test_exclusive_advisory_lock_rejects_contention() -> None:
 def test_atomic_vault_write_retains_prior_copy_and_temp_cleanup() -> None:
     with tempfile.TemporaryDirectory() as directory:
         paths = _paths(Path(directory))
+        ensure_vault_directories(paths)
         atomic_write_vault(paths, b"first")
         assert paths.vault_path.read_bytes() == b"first"
         assert not paths.prior_copy_path.exists()
@@ -148,6 +149,7 @@ def test_temp_name_uses_sixteen_hex_characters() -> None:
 def test_failed_atomic_write_leaves_previous_vault_intact_and_no_temp() -> None:
     with tempfile.TemporaryDirectory() as directory:
         paths = _paths(Path(directory))
+        ensure_vault_directories(paths)
         atomic_write_vault(paths, b"first")
         with patch("masterkey.vault.storage.os.replace", side_effect=OSError("boom")):
             with pytest.raises(StorageError):
@@ -221,6 +223,7 @@ def test_temporary_cleanup_removes_only_documented_names() -> None:
 def test_preserve_and_pre_migration_copies_are_exact() -> None:
     with tempfile.TemporaryDirectory() as directory:
         paths = _paths(Path(directory))
+        ensure_vault_directories(paths)
         atomic_write_vault(paths, b"current")
         preserve_pre_restore(paths)
         assert paths.pre_restore_path.read_bytes() == b"current"
@@ -254,6 +257,7 @@ def test_recovery_candidates_order_and_missing_copies() -> None:
 def test_permission_warnings_and_explicit_fix() -> None:
     with tempfile.TemporaryDirectory() as directory:
         paths = _paths(Path(directory))
+        ensure_vault_directories(paths)
         atomic_write_vault(paths, b"vault")
         assert permission_warnings(paths) == ()
         os.chmod(paths.vault_path, 0o644)

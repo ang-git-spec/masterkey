@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from masterkey.keyfile.format import Keyfile
 from masterkey.secrets import Passphrase
 from masterkey.vault.service import VaultSession

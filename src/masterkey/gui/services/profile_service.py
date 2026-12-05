@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from masterkey.policy.model import PasswordPolicy
 from masterkey.policy.validation import validate_policy
+from masterkey.vault.content import StoredProfile
 from masterkey.vault.service import VaultSession
 
 
-def list_profiles(session: VaultSession) -> tuple[Any, ...]:
+def list_profiles(session: VaultSession) -> tuple[StoredProfile, ...]:
     return session.content.profiles
 
 
@@ -19,7 +18,7 @@ def add_profile(
     service: str,
     account: str,
     policy: PasswordPolicy,
-) -> Any:
+) -> StoredProfile:
     validate_policy(policy)
     return session.add_profile(service=service, account=account, policy=policy)
 
@@ -33,7 +32,7 @@ def update_profile(
     policy: PasswordPolicy | None = None,
     algorithm_version: int | None = None,
     confirmed: bool = False,
-) -> Any:
+) -> StoredProfile:
     if policy is not None:
         validate_policy(policy)
     return session.update_profile(
