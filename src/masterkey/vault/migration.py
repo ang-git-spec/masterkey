@@ -67,7 +67,7 @@ def _read_version(path: Path, artifact_kind: ArtifactKind) -> int:
         raise UnsupportedVersionError() from exc
 
 
-def plan_migration(artifact_path: Path, *, artifact_kind: ArtifactKind) -> MigrationPlan:
+def plan_migration(artifact_path: Path | str, *, artifact_kind: ArtifactKind) -> MigrationPlan:
     """Plan an explicit migration using only the approved version registry."""
     if artifact_kind not in ("vault", "backup"):
         raise ValueError("artifact_kind must be 'vault' or 'backup'")

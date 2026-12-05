@@ -75,7 +75,7 @@ class VerificationResult:
             raise ValueError("failed result must name an error")
 
 
-def _coerce_path(path: Path) -> Path:
+def _coerce_path(path: Path | str) -> Path:
     """Return ``path`` as a :class:`Path`, rejecting empty values."""
     if isinstance(path, Path):
         return path

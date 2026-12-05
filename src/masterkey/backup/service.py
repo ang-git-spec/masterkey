@@ -10,9 +10,10 @@ from __future__ import annotations
 
 import secrets
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
+from masterkey.backup.envelope import BackupEnvelope, BackupSource, parse_backup_envelope
 from masterkey.constants import (
     AEAD_NONCE_SIZE,
     AEAD_TAG_SIZE,
@@ -47,13 +48,12 @@ from masterkey.vault.crypto import (
     encrypt_backup_content,
 )
 from masterkey.vault.envelope import KdfProfile
+from masterkey.vault.service import VaultSession
 from masterkey.vault.storage import (
     atomic_write_backup,
     ensure_private_directory,
     read_bounded,
 )
-from masterkey.backup.envelope import BackupEnvelope, BackupSource, parse_backup_envelope
-from masterkey.vault.service import VaultSession
 
 
 @dataclass(frozen=True)
@@ -98,9 +98,9 @@ class BackupInfo:
 
 def _unix_seconds(now: datetime | None) -> int:
     """Return a non-negative Unix timestamp for backup metadata."""
-    moment = now if now is not None else datetime.now(timezone.utc)
+    moment = now if now is not None else datetime.now(UTC)
     if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=timezone.utc)
+        moment = moment.replace(tzinfo=UTC)
     value = int(moment.timestamp())
     if value < 0 or value >= 2**64:
         raise BackupFormatError()
@@ -239,7 +239,7 @@ def create_backup(
 
 
 def verify_backup(
-    backup_path: Path,
+    backup_path: Path | str,
     keyfile: Keyfile,
     passphrase: Passphrase,
 ) -> BackupInfo:
@@ -263,7 +263,7 @@ def verify_backup(
 
 def restore_backup(
     session: VaultSession,
-    backup_path: Path,
+    backup_path: Path | str,
     *,
     confirmed: bool = False,
     now: datetime | None = None,

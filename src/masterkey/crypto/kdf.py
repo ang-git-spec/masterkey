@@ -106,8 +106,7 @@ def derive_k_pw(
     validate_kdf_parameters(time_cost, memory_cost, parallelism)
 
     hash_secret_raw, argon2_type = _load_argon2()
-    raw = cast("object", hash_secret_raw)
-    derived = raw(  # type: ignore[operator]
+    derived = hash_secret_raw(  # type: ignore[operator]
         secret=secret,
         salt=salt,
         time_cost=time_cost,

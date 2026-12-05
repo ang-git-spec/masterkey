@@ -10,8 +10,6 @@ from __future__ import annotations
 import secrets
 import warnings
 from datetime import datetime
-from pathlib import Path
-from typing import Any
 
 from masterkey.constants import (
     AEAD_NONCE_SIZE,
@@ -31,7 +29,6 @@ from masterkey.errors import (
     CODE_VAULT_UNAVAILABLE,
     ConfirmationRequiredError,
     MasterKeyError,
-    RollbackWarning,
     StorageError,
     VaultContentError,
     VaultFormatError,
@@ -57,6 +54,7 @@ from masterkey.vault.crypto import (
 )
 from masterkey.vault.envelope import VaultEnvelope, parse_vault_envelope
 from masterkey.vault.marker import (
+    RollbackMarker,
     read_marker,
     require_marker_confirmation,
     write_marker,
@@ -71,6 +69,7 @@ from masterkey.vault.storage import (
     read_bounded,
     recovery_candidates,
 )
+
 
 class VaultSession:
     """An unlocked vault session with in-memory content and a best-effort locked state."""
@@ -99,7 +98,7 @@ class VaultSession:
         passphrase: Passphrase,
         *,
         now: datetime | None = None,
-    ) -> "VaultSession":
+    ) -> VaultSession:
         """Create, persist, re-read, and validate a new vault."""
         if not isinstance(paths, VaultPaths):
             raise TypeError("paths must be VaultPaths")
@@ -141,7 +140,7 @@ class VaultSession:
         *,
         rollback_confirmed: bool = False,
         now: datetime | None = None,
-    ) -> "VaultSession":
+    ) -> VaultSession:
         """Unlock a vault after keyfile, passphrase, AEAD, content, and marker checks."""
         del now  # accepted for API symmetry; unlock does not mutate content timestamps
         if not isinstance(paths, VaultPaths):
@@ -181,7 +180,7 @@ class VaultSession:
         confirmed: bool = False,
         rollback_confirmed: bool = False,
         now: datetime | None = None,
-    ) -> "VaultSession":
+    ) -> VaultSession:
         """Offer and, after confirmation, restore a prior or pre-restore copy.
 
         The recovery copy is never deleted automatically. If no current vault exists,
@@ -583,7 +582,7 @@ def _read_validated_content(
     return content
 
 
-def _read_marker_best_effort(paths: VaultPaths):
+def _read_marker_best_effort(paths: VaultPaths) -> RollbackMarker | None:
     """Return a marker, treating an unauthenticated malformed marker as no claim."""
     try:
         return read_marker(paths.marker_path)

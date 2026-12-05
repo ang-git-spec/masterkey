@@ -10,12 +10,11 @@ import re
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
+from typing import Any, TypeGuard
 
 from masterkey.constants import (
     ACCOUNT_MAX_CODEPOINTS,
-    ALGORITHM_VERSION_V1,
     BACKUP_COUNTER_MIN,
     CATEGORY_ORDER,
     DEFAULT_CLIPBOARD_CLEAR_SECONDS,
@@ -47,8 +46,8 @@ from masterkey.errors import (
 from masterkey.identity.canonicalize import contains_control_character, trim_white_space
 from masterkey.policy.model import PasswordPolicy
 from masterkey.policy.validation import validate_policy
-from masterkey.versioning import ensure_algorithm_version
 from masterkey.vault import json_strict
+from masterkey.versioning import ensure_algorithm_version
 
 _TIMESTAMP_RE = re.compile(TIMESTAMP_PATTERN)
 _UUID_V4_RE = re.compile(
@@ -56,7 +55,7 @@ _UUID_V4_RE = re.compile(
 )
 
 
-def _is_int(value: object) -> bool:
+def _is_int(value: object) -> TypeGuard[int]:
     """Return ``True`` for real integers, excluding booleans."""
     return isinstance(value, int) and not isinstance(value, bool)
 
@@ -81,15 +80,15 @@ def _validate_timestamp(value: object, *, name: str) -> str:
 
 def _timestamp_value(value: str) -> datetime:
     """Return a parsed timestamp in UTC."""
-    return datetime.strptime(value, TIMESTAMP_FORMAT).replace(tzinfo=timezone.utc)
+    return datetime.strptime(value, TIMESTAMP_FORMAT).replace(tzinfo=UTC)
 
 
 def format_timestamp(now: datetime | None = None) -> str:
     """Return ``now`` as the canonical RFC 3339 UTC seconds timestamp."""
-    moment = now if now is not None else datetime.now(timezone.utc)
+    moment = now if now is not None else datetime.now(UTC)
     if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=timezone.utc)
-    return moment.astimezone(timezone.utc).strftime(TIMESTAMP_FORMAT)
+        moment = moment.replace(tzinfo=UTC)
+    return moment.astimezone(UTC).strftime(TIMESTAMP_FORMAT)
 
 
 def _validate_identifier(value: object, max_codepoints: int) -> str:
@@ -180,18 +179,18 @@ class PolicyRecord:
             raise PolicyError("POLICY_TYPE")
         flags: dict[str, bool] = {}
         for name in CATEGORY_ORDER:
-            value = self.categories[name]
-            if not isinstance(value, bool):
+            flag = self.categories[name]
+            if not isinstance(flag, bool):
                 raise PolicyError("POLICY_TYPE")
-            flags[name] = value
+            flags[name] = flag
         minimums: dict[str, int] = {}
         for name in CATEGORY_ORDER:
-            value = self.minimums[name]
-            if not _is_int(value) or value < 0:
+            minimum = self.minimums[name]
+            if not _is_int(minimum) or minimum < 0:
                 raise PolicyError("POLICY_MIN_NEGATIVE")
-            if value > 128:
+            if minimum > 128:
                 raise PolicyError("POLICY_MIN_RANGE")
-            minimums[name] = int(value)
+            minimums[name] = int(minimum)
         if not isinstance(self.excluded, (tuple, list)):
             raise PolicyError("POLICY_INVALID_CODEPOINT")
         excluded: list[str] = []
@@ -223,7 +222,7 @@ class PolicyRecord:
         )
 
     @classmethod
-    def from_policy(cls, policy: PasswordPolicy) -> "PolicyRecord":
+    def from_policy(cls, policy: PasswordPolicy) -> PolicyRecord:
         """Project a validated Feature 001 policy into a vault record."""
         validate_policy(policy)
         return cls(

@@ -21,7 +21,7 @@ from masterkey.vault.storage import atomic_write_file, ensure_private_directory
 
 def export_keyfile(
     keyfile: Keyfile,
-    destination: Path,
+    destination: Path | str,
     *,
     passphrase: Passphrase | None = None,
 ) -> None:
@@ -53,7 +53,7 @@ def export_keyfile(
 
 
 def verify_keyfile_backup(
-    path: Path,
+    path: Path | str,
     *,
     passphrase: Passphrase | None = None,
 ) -> VerificationResult:

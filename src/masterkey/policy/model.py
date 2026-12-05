@@ -10,9 +10,9 @@ the data-model shape; the scalar fields remain the canonical storage.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Mapping
 
 from masterkey.constants import (
     CATEGORY_DIGITS,
@@ -57,8 +57,9 @@ class PasswordPolicy:
 
     def __post_init__(self) -> None:
         """Normalize ``excluded`` to an immutable tuple without validating values."""
-        if isinstance(self.excluded, (list, set, frozenset)):
-            object.__setattr__(self, "excluded", tuple(self.excluded))
+        excluded: object = self.excluded
+        if isinstance(excluded, (list, set, frozenset)):
+            object.__setattr__(self, "excluded", tuple(excluded))
 
     @property
     def categories(self) -> Mapping[str, bool]:
@@ -105,7 +106,7 @@ class PasswordPolicy:
         return bits
 
     @classmethod
-    def default(cls) -> "PasswordPolicy":
+    def default(cls) -> PasswordPolicy:
         """Return the documented default policy.
 
         Returns:

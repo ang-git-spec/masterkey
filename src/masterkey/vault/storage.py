@@ -64,7 +64,7 @@ class VaultPaths:
         *,
         data_home: Path | None = None,
         state_home: Path | None = None,
-    ) -> "VaultPaths":
+    ) -> VaultPaths:
         """Resolve paths from XDG roots or the documented home-directory fallbacks."""
         data_base = Path(data_home) if data_home is not None else _xdg_base(
             "XDG_DATA_HOME", (".local", "share")
@@ -130,7 +130,7 @@ def _lock_file_descriptor(paths: VaultPaths) -> int:
 
 
 @contextlib.contextmanager
-def acquire_vault_lock(paths: VaultPaths):
+def acquire_vault_lock(paths: VaultPaths) -> Iterator[None]:
     """Hold an exclusive non-blocking advisory lock for one write cycle."""
     if not isinstance(paths, VaultPaths):
         raise TypeError("paths must be VaultPaths")
@@ -231,7 +231,7 @@ def atomic_write_vault(paths: VaultPaths, data: bytes) -> None:
     _write_vault_locked(paths, data)
 
 
-def atomic_write_file(path: Path, data: bytes) -> None:
+def atomic_write_file(path: Path | str, data: bytes) -> None:
     """Atomically write a private file in an existing private directory."""
     if not isinstance(path, Path):
         path = Path(path)
@@ -257,7 +257,7 @@ def atomic_write_file(path: Path, data: bytes) -> None:
                 pass
 
 
-def atomic_write_backup(path: Path, data: bytes) -> None:
+def atomic_write_backup(path: Path | str, data: bytes) -> None:
     """Atomically write a backup file with mode ``0600``."""
     if not isinstance(path, Path):
         path = Path(path)
@@ -283,7 +283,7 @@ def atomic_write_backup(path: Path, data: bytes) -> None:
 
 
 def read_bounded(
-    path: Path,
+    path: Path | str,
     max_bytes: int,
     *,
     error_type: type[MasterKeyError] = StorageError,
@@ -370,16 +370,12 @@ def permission_warnings(paths: VaultPaths) -> tuple[Path, ...]:
         except OSError as exc:
             raise StorageError() from exc
         maximum = _DIRECTORY_MODE if candidate.is_dir() else _FILE_MODE
-        if mode & 0o077:
-            warnings.append(candidate)
-        elif candidate.is_file() and mode != _FILE_MODE:
-            warnings.append(candidate)
-        elif candidate.is_dir() and mode != maximum:
+        if mode & 0o077 or (candidate.is_file() and mode != _FILE_MODE) or (candidate.is_dir() and mode != maximum):
             warnings.append(candidate)
     return tuple(warnings)
 
 
-def fix_permissions(path: Path) -> None:
+def fix_permissions(path: Path | str) -> None:
     """Explicitly tighten a user-approved existing artifact."""
     if not isinstance(path, Path):
         path = Path(path)
