@@ -3,20 +3,20 @@
 **Last updated**: 2026-12-05
 **Current phase**: Phase 4 — Desktop Application (Step 4/5 remediation + offscreen GUI tests
 committed; isolated .venv validation green; mypy clean). Phase 3 validation remains blocked.
-**Current step**: Offscreen GUI tests committed as `7f124f8` (`tests/gui/__init__.py`,
-`tests/gui/test_gui_offscreen.py`; 7 tests, temp XDG/offscreen, no secrets/network/crypto
-reimplementation). Isolated `./.venv` (CPython 3.12.16, Unicode 15.0.0): `compileall` PASS;
-`mypy src` PASS (`0 issues in 72 source files`); `QT_QPA_PLATFORM=offscreen PYTHONPATH=src
-pytest -q` PASS (`391 passed, 0 failed, 0 skipped`); coverage `87.09%` (3739 stmts, 419 missed)
-vs `90%` fail-under (threshold unchanged). Authoritative closure still blocked.
+**Current step**: Minor cleanup + vault tests committed as `84261b0` (`src/masterkey/errors.py`,
+`src/masterkey/gui/main_window.py`, `tests/unit/test_vault_content_extra.py`,
+`tests/unit/test_vault_storage_extra.py`). Isolated `./.venv` (CPython 3.12.16, Unicode 15.0.0):
+`compileall` PASS; `mypy src` PASS (`0 issues in 72 source files`); `QT_QPA_PLATFORM=offscreen
+PYTHONPATH=src pytest -q` PASS (`398 passed, 0 failed, 0 skipped`); coverage `87.17%` vs `90%`
+fail-under (threshold unchanged). Authoritative closure still blocked.
 **Current branch**: `main` (feature branches not yet created)
 **Last successful validation**: 2026-12-05 — isolated `./.venv` (CPython 3.12.16 / Unicode
 15.0.0): `python -m compileall -q src tests` PASS; `mypy src` PASS (`0 issues in 72 source
-files`); `QT_QPA_PLATFORM=offscreen PYTHONPATH=src pytest -q` PASS (`391 passed, 0 failed, 0
-skipped`); coverage `87.09%` vs `90%` fail-under (threshold unchanged). Prior 2026-12-03
+files`); `QT_QPA_PLATFORM=offscreen PYTHONPATH=src pytest -q` PASS (`398 passed, 0 failed, 0
+skipped`); coverage `87.17%` vs `90%` fail-under (threshold unchanged). Prior 2026-12-03
 offline Feature 002 evidence unchanged (296 passed, 0 failed, 88 env-dependent skips).
-**Last confirmed commit**: `7f124f8` — `Add offscreen GUI tests for Phase 4 scaffolding`
-**Repository state**: `HEAD` is `7f124f8`. This progress update is being committed. No push has
+**Last confirmed commit**: `84261b0` — `Tidy storage error message and add vault tests`
+**Repository state**: `HEAD` is `84261b0`. This progress update is being committed. No push has
 occurred.
 
 ## Phase 1 — Project Foundation
@@ -371,11 +371,13 @@ hashes are recorded only after confirmation.
 ## Current Position and Next Action
 
 - Phase 4 (Desktop Application) Step 4/5 remediation/tests are committed as `cb6faff`,
-  `0d99728`, and `7f124f8` (`main`). GUI boundary/typing cleanup + content-version taxonomy
-  alignment + test fixes landed; core mypy errors (22) resolved; offscreen GUI tests added.
-  Isolated `.venv` (CPython 3.12.16/Unicode 15.0.0): compileall PASS, mypy PASS (`0 issues in 72
-  source files`), pytest PASS (`391 passed`), coverage `87.09%` vs `90%` fail-under (threshold
-  unchanged). GUI runtime/UX validation on a real display is not complete.
+  `0d99728`, `7f124f8`, and `84261b0` (`main`). GUI boundary/typing cleanup + content-version
+  taxonomy alignment + test fixes landed; core mypy errors (22) resolved; offscreen GUI tests
+  and focused vault storage/content tests added; minor non-security cleanup (generic StorageError
+  message, MainWindow copy handler). Isolated `.venv` (CPython 3.12.16/Unicode 15.0.0): compileall
+  PASS, mypy PASS (`0 issues in 72 source files`), pytest PASS (`398 passed`), coverage `87.17%`
+  vs `90%` fail-under (threshold unchanged). GUI runtime/UX validation on a real display is not
+  complete.
 - Phase 3 remains blocked for authoritative validation: Feature 001 and Feature 002 are
   implemented and offline-validated, but environment/tooling blockers remain open.
 - Phase 1 Step 4 retains one open documentation item: removal of the temporary Sync Impact
@@ -383,7 +385,7 @@ hashes are recorded only after confirmation.
 - The constitution and all required repository documents exist: `README.md`, `LICENSE`,
   `SECURITY.md`, `CONTRIBUTING.md`, `AGENTS.md`, `PROJECT_SPEC.md`, `PROJECT_PROGRESS.md`,
   `AI_WORKFLOW.md`, and `CHANGELOG.md`.
-- `HEAD` is `7f124f8` (local `main`); no push has occurred.
+- `HEAD` is `84261b0` (local `main`); no push has occurred.
 - Feature 001: 58 of 62 tasks complete. T003 (lock files), T043 (production timing), T055
   (final sync), and T056 (full validation) remain blocked or partial.
 - Feature 002: T001–T063 and T065 complete; T064 remains open because pytest-cov, Ruff, mypy,
@@ -394,7 +396,7 @@ hashes are recorded only after confirmation.
   (runtime-unvalidated). Further implementation/validation requires explicit owner direction.
 - Open blockers (unchanged): T064 and Feature 001 T003/T043/T055/T056 remain open. System Python
   is CPython 3.14.4 / Unicode 16.0.0 (mismatch); isolated `./.venv` provides CPython 3.12.16 /
-  Unicode 15.0.0 for local validation. Coverage is `87.09%` vs `90%` fail-under (gap remains).
+  Unicode 15.0.0 for local validation. Coverage is `87.17%` vs `90%` fail-under (gap remains).
   Remaining ruff lint/format debt and 9 pip-audit advisories (`cryptography==46.0.7`,
   `pytest==8.4.2`, deferred pending explicit upgrade review) remain open. Full GUI runtime/UX
   validation on a real display incomplete. Independent cryptographic and source-code security
