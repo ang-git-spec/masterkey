@@ -187,7 +187,7 @@ class StorageError(MasterKeyError):
     """Raised when a local artifact cannot be read or written safely."""
 
     default_code = CODE_STORAGE_ERROR
-    default_message = "The keyfile could not be saved."
+    default_message = "The local data could not be stored or read safely."
 
 
 class VaultFormatError(MasterKeyError):

@@ -236,14 +236,13 @@ class MainWindow(QMainWindow):
             self._generate_view.message.setText(value)
 
     def _handle_copy(self) -> None:
-        ok, msg = self._generate.copy_generated(self.window().windowHandle().screen().virtualSiblings()[0] if False else None)
-        # Fallback to QApplication clipboard via service expecting app-like object is awkward; use Qt directly.
         try:
             from PySide6.QtWidgets import QApplication
+
             app = QApplication.instance()
-            ok, msg = self._generate.copy_generated(app)
         except Exception:
-            pass
+            app = None
+        _ok, msg = self._generate.copy_generated(app)
         self._generate_view.message.setText(msg)
 
     def _handle_clear_generated(self) -> None:
