@@ -4,21 +4,25 @@
 **Current phase**: Phase 4 — Desktop Application (Step 4/5 remediation + offscreen GUI tests
 committed; isolated .venv validation green; coverage above threshold; mypy clean). Phase 3
 validation remains blocked.
-**Current step**: GUI robustness fixes committed as `ce646b7`
-(`src/masterkey/gui/formatting.py`, `src/masterkey/gui/services/backup_service.py`,
-`tests/gui/test_gui_services_offscreen.py`). Isolated `./.venv` (CPython 3.12.16,
-Unicode 15.0.0): `compileall` PASS; `mypy src` PASS (`0 issues in 72 source files`);
-`QT_QPA_PLATFORM=offscreen PYTHONPATH=src pytest -q` PASS (`426 passed, 0 failed, 0 skipped`);
-coverage `94.07%` vs `90%` fail-under (threshold unchanged). Authoritative closure still
-blocked by the open items below.
+**Current step**: Dependency bounds and hash-checked lockfiles committed as `9f3bcd3`
+(`pyproject.toml`, `requirements.txt`, `requirements-dev.txt`). `cryptography>=50.0.0,<51`
+(`50.0.2` installed) and dev `pytest>=9.0.3,<10` (`9.2.0` installed) clear the five prior
+pip-audit advisories. Isolated `./.venv` (CPython 3.12.16, Unicode 15.0.0): `compileall` PASS;
+`mypy src` PASS (`0 issues in 72 source files`); `pip-audit` PASS (`0` known vulnerabilities
+across `.venv`, `requirements.txt`, `requirements-dev.txt`); `QT_QPA_PLATFORM=offscreen
+PYTHONPATH=src pytest -q` PASS (`426 passed, 0 failed, 0 skipped`); coverage `94.07%` vs
+`90%` fail-under (threshold unchanged). Authoritative closure still blocked by the open items
+below.
 **Current branch**: `main` (feature branches not yet created)
 **Last successful validation**: 2026-12-06 — isolated `./.venv` (CPython 3.12.16 / Unicode
 15.0.0): `python -m compileall -q src tests` PASS; `mypy src` PASS (`0 issues in 72 source
-files`); `QT_QPA_PLATFORM=offscreen PYTHONPATH=src pytest -q` PASS (`426 passed, 0 failed, 0
+files`); `pip-audit` PASS (`0` known vulnerabilities for `.venv`, `requirements.txt`, and
+`requirements-dev.txt`; only `masterkey` skipped as not on PyPI);
+`QT_QPA_PLATFORM=offscreen PYTHONPATH=src pytest -q` PASS (`426 passed, 0 failed, 0
 skipped`); coverage `94.07%` vs `90%` fail-under (threshold unchanged). Prior 2026-12-03
 offline Feature 002 evidence unchanged (296 passed, 0 failed, 88 env-dependent skips).
-**Last confirmed commit**: `ce646b7` — `Fix GUI error message mapping and keyfile export errors`
-**Repository state**: `HEAD` is `ce646b7`. This progress update is being committed. No push has
+**Last confirmed commit**: `9f3bcd3` — `Update dependency bounds and add hash-checked lockfiles`
+**Repository state**: `HEAD` is `9f3bcd3`. This progress update is being committed. No push has
 occurred.
 
 ## Phase 1 — Project Foundation
@@ -228,8 +232,11 @@ Pending for this phase:
   `94.07%` (above `90%`), but full `100%` branch coverage for `vault/` and `backup/` and final
   closure evidence are still pending.
 - FR-026 lock-scope gap: code remediation completed (May 2026). Exclusive advisory lock now held across full read-modify-write cycle in VaultSession mutation paths. Contention returns clear "vault is in use" error via `StorageError(code=CODE_VAULT_IN_USE)`. Full validation remains open pending 100% `vault/`/`backup/` branch coverage and the authoritative quickstart/closure run.
-- Feature 001 T003 (hash-checked lock files), T043 (production timing), T055 (final sync),
-  and T056 (full validation) remain blocked.
+- Feature 001 T003: hash-checked lockfiles now exist (`requirements.txt`,
+  `requirements-dev.txt`, commit `9f3bcd3`) and both audit clean, but T003 review, the
+  `pip`/`setuptools` unpinned-bootstrap decision (`--allow-unsafe` or preinstalled versions),
+  and clean-CI `--require-hashes` evidence remain open. T043 (production timing), T055 (final
+  sync), and T056 (full validation) remain blocked.
 - Independent cryptographic and source-code security review remains required before
   real-world credential use.
 
@@ -295,6 +302,7 @@ Planned objectives:
 | 2026-12-03 | Feature 002 static checks | Passed — `python3 -m compileall -q src tests` clean; no application toolchain available for Ruff/mypy/pip-audit/detect-secrets |
 | 2026-12-03 | T062/T063 Feature 002 documentation | Passed — final status recorded in `PROJECT_PROGRESS.md` and `PROJECT_SPEC.md`; Feature 002 traceability and non-claims added to `docs/threat-model.md` |
 | 2026-12-03 | T065 Feature 002 release-review package | Passed — `specs/002-encrypted-vault-backup/release-review.md` created with artifacts, evidence, blockers, recovery boundary, and independent-review requirement |
+| 2026-12-06 | Step 5 dependency and lockfile update | Passed — `cryptography>=50.0.0,<51` (`50.0.2`), dev `pytest>=9.0.3,<10` (`9.2.0`), hash-checked `requirements.txt` / `requirements-dev.txt`; KDF, invariants, and 90% gate unchanged; `.venv` upgraded, `pip check` clean, `pip-audit` 0 findings for `.venv`/both lockfiles; compileall PASS, mypy PASS (0 issues in 72 files), pytest PASS (426 passed), coverage 94.07% |
 
 ## Commit Log
 
@@ -380,8 +388,12 @@ hashes are recorded only after confirmation.
   non-security cleanup (generic StorageError message, MainWindow copy handler); targeted
   GUI/content/storage coverage tests added; GUI error mapping now honors
   `MasterKeyError.user_message` and keyfile-export directory failures map to `StorageError`.
+  Step 5 dependency work is committed as `9f3bcd3`: `cryptography>=50.0.0,<51` (`50.0.2`),
+  dev `pytest>=9.0.3,<10` (`9.2.0`), and hash-checked `requirements.txt` /
+  `requirements-dev.txt`; the five prior pip-audit advisories are cleared.
   Isolated `.venv` (CPython 3.12.16/Unicode 15.0.0): compileall PASS, mypy PASS
-  (`0 issues in 72 source files`), pytest PASS (`426 passed`), coverage `94.07%` vs `90%`
+  (`0 issues in 72 source files`), `pip-audit` PASS (`0` known vulnerabilities), pytest PASS
+  (`426 passed`), coverage `94.07%` vs `90%`
   fail-under (threshold unchanged). GUI runtime/UX validation on a real display is not
   complete.
 - Phase 3 remains blocked for authoritative validation: Feature 001 and Feature 002 are
@@ -391,9 +403,10 @@ hashes are recorded only after confirmation.
 - The constitution and all required repository documents exist: `README.md`, `LICENSE`,
   `SECURITY.md`, `CONTRIBUTING.md`, `AGENTS.md`, `PROJECT_SPEC.md`, `PROJECT_PROGRESS.md`,
   `AI_WORKFLOW.md`, and `CHANGELOG.md`.
-- `HEAD` is `ce646b7` (local `main`); no push has occurred.
-- Feature 001: 58 of 62 tasks complete. T003 (lock files), T043 (production timing), T055
-  (final sync), and T056 (full validation) remain blocked or partial.
+- `HEAD` is `9f3bcd3` (local `main`); no push has occurred.
+- Feature 001: 58 of 62 tasks complete. T003 lockfiles are generated, hash-checked, and
+  audit clean, but T003 review/`pip`-`setuptools`/CI evidence is still open. T043 (production
+  timing), T055 (final sync), and T056 (full validation) remain blocked or partial.
 - Feature 002: T001–T063 and T065 complete; T064 remains open because `vault/` and `backup/`
   do not yet reach 100% branch coverage and the full quickstart/closure evidence is pending.
   FR-026 lock-scope remediation code is complete (commit `3cd9605`).
@@ -404,10 +417,12 @@ hashes are recorded only after confirmation.
   CPython 3.14.4 / Unicode 16.0.0 (mismatch); isolated `./.venv` provides CPython 3.12.16 /
   Unicode 15.0.0 for local validation. Coverage is `94.07%`, now above the unchanged `90%`
   fail-under, but branch-coverage gaps remain for T056 (`crypto/`, `policy/`, `keyfile/`,
-  `generation/`) and T064 (`vault/`, `backup/`). Remaining ruff lint/format debt (last
-  observed: `ruff check src tests` 321 errors; `ruff format --check .` 52 files would
-  reformat) and 9 pip-audit advisories (`cryptography==46.0.7`, `pytest==8.4.2`, deferred
-  pending explicit upgrade review) remain open. Full GUI runtime/UX validation on a real
+  `generation/`) and T064 (`vault/`, `backup/`). The five prior pip-audit advisories
+  (`cryptography==46.0.7`, `pytest==8.4.2`) are resolved by the `cryptography 50.0.2` /
+  `pytest 9.2.0` upgrade, but the `pip`/`setuptools` unpinned-bootstrap decision and
+  clean-CI `--require-hashes` evidence are still outstanding. Remaining ruff lint/format debt
+  (last observed: `ruff check src tests` 321 errors; `ruff format --check .` 52 files would
+  reformat) remains open. Full GUI runtime/UX validation on a real
   display is incomplete. Independent cryptographic and source-code security review remains
   pending before real-world credential use.
 - Offline evidence: Feature 001 164 passed/0 failed/22 skipped; Feature 002 296
