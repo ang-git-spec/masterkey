@@ -112,11 +112,15 @@ def test_tampered_nonce_ciphertext_tag_and_aad_metadata_fail_authentication() ->
     require_argon2()
     mutations = [
         lambda payload: payload.__setitem__(
-            "nonce", ("00" if payload["nonce"] != "00" else "01") + payload["nonce"][2:]
+            "nonce",
+            ("01" if payload["nonce"].startswith("00") else "00") + payload["nonce"][2:],
         ),
-        lambda payload: payload.__setitem__("ciphertext", "AA" + payload["ciphertext"][2:]),
         lambda payload: payload.__setitem__(
-            "tag", ("00" if payload["tag"] != "00" else "01") + payload["tag"][2:]
+            "ciphertext",
+            ("AB" if payload["ciphertext"].startswith("AA") else "AA") + payload["ciphertext"][2:],
+        ),
+        lambda payload: payload.__setitem__(
+            "tag", ("01" if payload["tag"].startswith("00") else "00") + payload["tag"][2:]
         ),
         lambda payload: payload.__setitem__("generation", payload["generation"] + 1),
         lambda payload: payload.__setitem__("vault_id", "ff" * 16),

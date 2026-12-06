@@ -1,27 +1,3 @@
-<!--
-Sync Impact Report
-Version change: none → 1.0.0
-Modified principles: N/A (initial ratification)
-Added principles:
-  - I. Security Before Convenience (NON-NEGOTIABLE)
-  - II. Two-Secret Model with Explicit Verification (NON-NEGOTIABLE)
-  - III. Deterministic Reproducibility and Versioned Algorithms (NON-NEGOTIABLE)
-  - IV. Local-First and No Hidden Communication (NON-NEGOTIABLE)
-  - V. Specification Before Implementation
-  - VI. Verifiable Correctness and Test-First
-  - VII. Simplicity, Minimal Dependencies, and Open Transparency
-  - VIII. Incremental, Approval-Gated Development (NON-NEGOTIABLE)
-Added sections:
-  - Security Requirements
-  - Coding Standards
-  - Architectural Principles
-  - Testing Requirements
-  - Documentation Standards
-  - Development Workflow and Quality Gates
-Removed sections: none
-Follow-up TODOs: none
--->
-
 # MasterKey Constitution
 
 MasterKey is a local-first, open-source, deterministic password generator for Linux.

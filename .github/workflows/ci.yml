@@ -141,4 +141,22 @@ jobs:
           fi
 
       - name: Secret scan
-        run: detect-secrets scan --baseline .secrets.baseline --all-files
+        run: |
+          python - <<'PY'
+          import json
+          import sys
+
+          data = json.load(open(".secrets.baseline", encoding="utf-8"))
+          unaudited = [
+              (filename, item["line_number"], item["type"])
+              for filename, items in data["results"].items()
+              for item in items
+              if "is_secret" not in item
+          ]
+          if unaudited:
+              print("Unaudited detect-secrets baseline entries:")
+              for entry in unaudited:
+                  print(" ", entry)
+              sys.exit(1)
+          PY
+          detect-secrets-hook --baseline .secrets.baseline $(git ls-files)

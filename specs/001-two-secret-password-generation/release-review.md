@@ -141,10 +141,10 @@ This proxy validates the surrounding orchestration and the KDF wrapper interface
 
 | Task | Status | Reason |
 |---|---|---|
-| T003 hash-checked lock files | Blocked | `pip-tools` absent; `argon2-cffi` not cached; offline resolution impossible |
-| T043 production timing | Partially validated | Production Argon2id unavailable; proxy recorded 0.279 s |
-| T055 final documentation sync | Blocked | Depends on T056 |
-| T056 full validation suite | Blocked | Required tools, CPython 3.12, Unicode 15.0.0, and `argon2-cffi` absent |
+| T003 hash-checked lock files | Open (review/CI evidence) | Lockfiles compiled, hash-checked, and audit clean (`9f3bcd3`). Option D2: runner `python -m pip` bootstraps pip/setuptools; no `--allow-unsafe` pinning. Clean-CI `--require-hashes` evidence pending the first push to https://github.com/ang-git-spec/masterkey |
+| T043 production timing | Validated 2026-12-06 | Production Argon2id in isolated `./.venv` (CPython 3.12.16 / Unicode 15.0.0), KDF defaults unchanged: 0.2324 s (repeat 0.2588 s; fresh 0.2765 s) for create→verify→generate, well under the 120 s SC-009 target |
+| T055 final documentation sync | Partially completed 2026-12-06 | Documents synchronized and the constitution Sync Impact Report removed; final completion waits on the complete T056 quickstart recording |
+| T056 full validation suite | Open (quickstart recording) | 2026-12-06 evidence: 490 tests passed; 97.83% overall with 100% line/branch for `crypto/`, `policy/`, `keyfile/`, `generation/`; Ruff/mypy/pip-audit clean; Unicode 15.0.0 drift check passes; SC-011 passes; Quickstart §7 passes; detect-secrets baseline audited and CI tightened. Complete quickstart sequence still to be recorded |
 
 The authoritative validation run must execute in CI (or an equivalent approved environment)
 on CPython 3.12.x with Unicode 15.0.0 and `argon2-cffi` installed. It must produce:
