@@ -44,7 +44,10 @@ def export_keyfile_bytes(keyfile: Keyfile, destination: Path) -> None:
         raise KeyfileFormatError()
 
     parent = destination.parent
-    parent.mkdir(parents=True, exist_ok=True)
+    try:
+        parent.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise StorageError(code="storage.error", message="Could not export keyfile.") from exc
     tmp_name = f".{destination.name}.tmp-{secrets.token_hex(8)}"
     tmp_path = parent / tmp_name
     fd = -1

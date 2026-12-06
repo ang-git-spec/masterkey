@@ -25,7 +25,7 @@ def format_timestamp(value: str | None) -> str:
 def safe_error_message(exc: BaseException) -> str:
     """Map exceptions to non-secret user-facing messages."""
     if isinstance(exc, MasterKeyError):
-        msg = getattr(exc, "message", None)
+        msg = getattr(exc, "user_message", None)
         if isinstance(msg, str) and msg.strip():
             return msg
     # Never expose raw exception details; they may contain paths or sensitive context.

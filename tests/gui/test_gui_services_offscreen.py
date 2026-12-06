@@ -18,7 +18,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication, QFileDialog  # noqa: E402
 
 from masterkey import Passphrase, create_keyfile  # noqa: E402
-from masterkey.errors import StorageError  # noqa: E402
+from masterkey.errors import MasterKeyError, StorageError  # noqa: E402
 from masterkey.gui.controllers.auth_controller import AuthController  # noqa: E402
 from masterkey.gui.formatting import format_timestamp, safe_error_message  # noqa: E402
 from masterkey.gui.security import clear_line_edit, clear_sensitive_ui  # noqa: E402
@@ -122,10 +122,9 @@ def test_auth_controller_real_create_unlock_lock(isolated_xdg: Path) -> None:
     assert state.is_unlocked is False
 
     # A second create in the same location fails closed and clears the session.
-    # GUI error mapping currently returns the fixed non-secret generic message.
     ok, message = controller.create_vault(PASSPHRASE, str(keyfile_path))
     assert ok is False
-    assert message == "An unexpected error occurred. No secrets were written."
+    assert message == "A vault already exists in this location."
 
     # Missing keyfile path is handled without leaking details.
     ok, message = controller.unlock(PASSPHRASE, str(isolated_xdg / "missing.keyfile"))
@@ -157,6 +156,13 @@ def test_backup_service_export_import_round_trip(isolated_xdg: Path, monkeypatch
 
     with pytest.raises(StorageError):
         backup_service.export_keyfile_bytes(keyfile, isolated_xdg)
+
+    # A destination parent that is an existing file must surface as StorageError.
+    blocker = isolated_xdg / "blocker"
+    blocker.write_bytes(b"x")
+    with pytest.raises(StorageError) as mkdir_error:
+        backup_service.export_keyfile_bytes(keyfile, blocker / "child.keyfile")
+    assert mkdir_error.value.user_message == "Could not export keyfile."
 
     monkeypatch.setattr(
         backup_service.os, "open", lambda *_a, **_k: (_ for _ in ()).throw(OSError("no"))
@@ -213,6 +219,15 @@ def test_formatting_naive_timestamp_and_blank_error() -> None:
     assert safe_error_message(RuntimeError("raw")) == (
         "An unexpected error occurred. No secrets were written."
     )
+
+
+def test_safe_error_message_honors_typed_user_message() -> None:
+    typed = MasterKeyError(code="TEST_CODE", message="A fixed, non-secret message.")
+    assert safe_error_message(typed) == "A fixed, non-secret message."
+    assert safe_error_message(MasterKeyError(code="TEST_CODE", message="   ")) == (
+        "An unexpected error occurred. No secrets were written."
+    )
+    assert safe_error_message(MasterKeyError(code="TEST_CODE")) == "The operation failed."
 
 
 def test_security_helpers_ignore_broken_widgets() -> None:
