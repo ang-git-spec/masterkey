@@ -54,7 +54,9 @@ def test_ensure_private_directory_root_break_and_chmod_missing(
     with pytest.raises(StorageError):
         ensure_private_directory(_SelfParent())  # type: ignore[arg-type]
 
-    monkeypatch.setattr(storage_module.os, "chmod", lambda *_a, **_k: (_ for _ in ()).throw(FileNotFoundError()))
+    monkeypatch.setattr(
+        storage_module.os, "chmod", lambda *_a, **_k: (_ for _ in ()).throw(FileNotFoundError())
+    )
     ensure_private_directory(tmp_path / "created" / "nested")
 
 
@@ -67,9 +69,8 @@ def test_lock_open_failure_and_flock_failures(
     monkeypatch.setattr(
         storage_module.os, "open", lambda *_a, **_k: (_ for _ in ()).throw(OSError("no"))
     )
-    with pytest.raises(StorageError):
-        with acquire_vault_lock(paths):
-            pass
+    with pytest.raises(StorageError), acquire_vault_lock(paths):
+        pass
     monkeypatch.undo()
 
     import fcntl
@@ -77,9 +78,8 @@ def test_lock_open_failure_and_flock_failures(
     monkeypatch.setattr(
         fcntl, "flock", lambda *_a, **_k: (_ for _ in ()).throw(OSError("bad lock"))
     )
-    with pytest.raises(StorageError):
-        with acquire_vault_lock(paths):
-            pass
+    with pytest.raises(StorageError), acquire_vault_lock(paths):
+        pass
     monkeypatch.undo()
 
     calls = {"n": 0}
@@ -142,9 +142,7 @@ def test_cleanup_missing_directories_and_io_failures(
     assert cleanup_temporary_files(paths) == []
 
     ensure_vault_directories(paths)
-    monkeypatch.setattr(
-        Path, "iterdir", lambda _self: (_ for _ in ()).throw(OSError("no read"))
-    )
+    monkeypatch.setattr(Path, "iterdir", lambda _self: (_ for _ in ()).throw(OSError("no read")))
     with pytest.raises(StorageError):
         cleanup_temporary_files(paths)
     monkeypatch.undo()
@@ -158,9 +156,7 @@ def test_cleanup_missing_directories_and_io_failures(
         cleanup_temporary_files(paths)
 
 
-def test_permission_stat_and_fix_failures(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_permission_stat_and_fix_failures(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     paths = _paths(tmp_path)
     ensure_vault_directories(paths)
     paths.vault_path.write_bytes(b"x")

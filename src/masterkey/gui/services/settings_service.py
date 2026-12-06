@@ -51,9 +51,15 @@ def load_settings(path: Path | None = None) -> UiSettings:
     try:
         return _validate(
             UiSettings(
-                clipboard_clear_seconds=int(data.get("clipboard_clear_seconds", DEFAULT_CLIPBOARD_CLEAR_SECONDS)),
-                lock_timeout_seconds=int(data.get("lock_timeout_seconds", DEFAULT_LOCK_TIMEOUT_SECONDS)),
-                reveal_timeout_seconds=int(data.get("reveal_timeout_seconds", DEFAULT_REVEAL_TIMEOUT_SECONDS)),
+                clipboard_clear_seconds=int(
+                    data.get("clipboard_clear_seconds", DEFAULT_CLIPBOARD_CLEAR_SECONDS)
+                ),
+                lock_timeout_seconds=int(
+                    data.get("lock_timeout_seconds", DEFAULT_LOCK_TIMEOUT_SECONDS)
+                ),
+                reveal_timeout_seconds=int(
+                    data.get("reveal_timeout_seconds", DEFAULT_REVEAL_TIMEOUT_SECONDS)
+                ),
             )
         )
     except Exception:

@@ -323,11 +323,23 @@ Rules:
 
 ```python
 class RollbackWarning(MasterKeyError): ...
+
+
 class VaultFormatError(MasterKeyError): ...
+
+
 class VaultAuthenticationError(MasterKeyError): ...
+
+
 class VaultContentError(MasterKeyError): ...
+
+
 class BackupFormatError(MasterKeyError): ...
+
+
 class BackupAuthenticationError(MasterKeyError): ...
+
+
 class BackupContentError(MasterKeyError): ...
 ```
 

@@ -20,7 +20,9 @@ class AuthController:
             keyfile = auth_service.load_verified_keyfile(Path(keyfile_path))
             result = auth_service.verify(keyfile, passphrase)
             if not result.ok:
-                self.state.last_error_code = result.verification.error if result.verification else None
+                self.state.last_error_code = (
+                    result.verification.error if result.verification else None
+                )
                 self.state.clear_sensitive()
                 return False, result.message
             paths = vault_service.get_paths()
@@ -40,7 +42,9 @@ class AuthController:
             keyfile = auth_service.load_verified_keyfile(Path(keyfile_path))
             result = auth_service.verify(keyfile, passphrase)
             if not result.ok:
-                self.state.last_error_code = result.verification.error if result.verification else None
+                self.state.last_error_code = (
+                    result.verification.error if result.verification else None
+                )
                 self.state.clear_sensitive()
                 return False, result.message
             paths = vault_service.get_paths()

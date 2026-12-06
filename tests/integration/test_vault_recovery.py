@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import tempfile
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -32,15 +32,13 @@ from masterkey.vault.storage import cleanup_temporary_files, recovery_candidates
 from tests.support import require_argon2
 from tests.vault_harness import make_harness
 
-DAY_1 = datetime(2026, 12, 1, 9, 0, 0, tzinfo=timezone.utc)
-DAY_2 = datetime(2026, 12, 2, 9, 0, 0, tzinfo=timezone.utc)
-DAY_3 = datetime(2026, 12, 3, 9, 0, 0, tzinfo=timezone.utc)
+DAY_1 = datetime(2026, 12, 1, 9, 0, 0, tzinfo=UTC)
+DAY_2 = datetime(2026, 12, 2, 9, 0, 0, tzinfo=UTC)
+DAY_3 = datetime(2026, 12, 3, 9, 0, 0, tzinfo=UTC)
 
 
 def _session(harness, now=DAY_1) -> VaultSession:
-    return VaultSession.create(
-        harness.paths, harness.keyfile, harness.passphrase, now=now
-    )
+    return VaultSession.create(harness.paths, harness.keyfile, harness.passphrase, now=now)
 
 
 def test_missing_vault_with_prior_copy_is_offered_then_recovered() -> None:
@@ -56,9 +54,7 @@ def test_missing_vault_with_prior_copy_is_offered_then_recovered() -> None:
             VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
         assert caught.value.code == "VAULT_UNAVAILABLE"
         with pytest.raises(ConfirmationRequiredError):
-            VaultSession.recover_prior_copy(
-                harness.paths, harness.keyfile, harness.passphrase
-            )
+            VaultSession.recover_prior_copy(harness.paths, harness.keyfile, harness.passphrase)
         recovered = VaultSession.recover_prior_copy(
             harness.paths,
             harness.keyfile,
@@ -95,9 +91,7 @@ def test_interrupted_write_states_leave_a_usable_vault_or_prior_copy() -> None:
 
         # Crash after the prior-copy rename but before the new-vault rename.
         harness.paths.vault_path.unlink()
-        harness.paths.vault_path.with_name(
-            ".vault.tmp.0123456789abcdef"
-        ).write_bytes(new_bytes)
+        harness.paths.vault_path.with_name(".vault.tmp.0123456789abcdef").write_bytes(new_bytes)
         recovered = VaultSession.recover_prior_copy(
             harness.paths,
             harness.keyfile,
@@ -149,20 +143,15 @@ def test_missing_or_foreign_marker_makes_no_rollback_claim() -> None:
         session = _session(harness)
         session.lock()
         harness.paths.marker_path.unlink()
-        reopened = VaultSession.unlock(
-            harness.paths, harness.keyfile, harness.passphrase
-        )
+        reopened = VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
         assert harness.paths.marker_path.is_file()
         reopened.lock()
 
         harness.paths.marker_path.write_text(
-            '{"generation":999,"marker_version":1,'
-            '"updated_unix":0,"vault_id":"' + "ff" * 16 + '"}',
+            '{"generation":999,"marker_version":1,"updated_unix":0,"vault_id":"' + "ff" * 16 + '"}',
             encoding="utf-8",
         )
-        foreign = VaultSession.unlock(
-            harness.paths, harness.keyfile, harness.passphrase
-        )
+        foreign = VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
         assert foreign.content.generation == 1
         foreign.lock()
 
@@ -195,29 +184,21 @@ def test_unknown_envelope_and_content_versions_are_refused() -> None:
             encoding="utf-8",
         )
         with pytest.raises(UnsupportedVersionError):
-            VaultSession.unlock(
-                harness.paths, harness.keyfile, harness.passphrase
-            )
+            VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
         harness.paths.vault_path.write_bytes(original)
 
         envelope = parse_vault_envelope(original, keyfile=harness.keyfile)
         k_vault = derive_vault_key(harness.keyfile, harness.passphrase)
         forged_content = json.loads(serialize_content(content))
         forged_content["content_version"] = 2
-        plaintext = json.dumps(
-            forged_content, separators=(",", ":"), sort_keys=True
-        ).encode()
+        plaintext = json.dumps(forged_content, separators=(",", ":"), sort_keys=True).encode()
         nonce, ciphertext, tag = encrypt_vault_content(
             k_vault, plaintext, envelope.associated_data()
         )
-        forged_envelope = replace(
-            envelope, nonce=nonce, ciphertext=ciphertext, tag=tag
-        )
+        forged_envelope = replace(envelope, nonce=nonce, ciphertext=ciphertext, tag=tag)
         harness.paths.vault_path.write_bytes(forged_envelope.serialize())
         with pytest.raises(UnsupportedVersionError):
-            VaultSession.unlock(
-                harness.paths, harness.keyfile, harness.passphrase
-            )
+            VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
         harness.paths.vault_path.write_bytes(original)
 
         downgrade = Path(directory) / "downgrade"
@@ -238,9 +219,7 @@ def test_algorithm_version_change_requires_supported_versions() -> None:
             session.update_profile(
                 profile.profile_id, algorithm_version=2, confirmed=True, now=DAY_3
             )
-        unchanged = session.update_profile(
-            profile.profile_id, algorithm_version=1, now=DAY_3
-        )
+        unchanged = session.update_profile(profile.profile_id, algorithm_version=1, now=DAY_3)
         assert unchanged.profile_version == 1
         session.lock()
 
@@ -286,9 +265,7 @@ def test_keyfile_replacement_re_encrypts_and_requires_confirmation() -> None:
         session.lock()
 
         with pytest.raises(MasterKeyError):
-            VaultSession.unlock(
-                harness.paths, harness.keyfile, harness.passphrase
-            )
+            VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
         reopened = VaultSession.unlock(harness.paths, new_keyfile, new_passphrase)
         assert reopened.content.generation == replaced.generation
         reopened.lock()
@@ -306,7 +283,5 @@ def test_in_place_kdf_parameter_change_is_refused() -> None:
         session = _session(harness)
         changed = replace(harness.keyfile, time_cost=harness.keyfile.time_cost + 1)
         with pytest.raises(VaultFormatError):
-            session.replace_keyfile(
-                changed, harness.passphrase, confirmed=True
-            )
+            session.replace_keyfile(changed, harness.passphrase, confirmed=True)
         session.lock()

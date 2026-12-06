@@ -9,9 +9,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import reference_vault as ref
 
 import tests.support  # noqa: F401  (adds tests/vectors/tools to sys.path)
-import reference_vault as ref
 from masterkey.errors import (
     BackupAuthenticationError,
     RollbackWarning,
@@ -307,7 +307,9 @@ def test_marker_vectors_match_implementation_relations() -> None:
         for case in vector["cases"]:
             if case["vault_id"] is None:
                 relation = marker_relation(
-                    None, vault_id=case["vault_id"] or vector["marker"]["vault_id"], generation=case["generation"]
+                    None,
+                    vault_id=case["vault_id"] or vector["marker"]["vault_id"],
+                    generation=case["generation"],
                 )
                 assert relation == "missing"
                 continue

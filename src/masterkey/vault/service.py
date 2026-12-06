@@ -237,9 +237,7 @@ class VaultSession:
             now=format_timestamp(now),
         )
         persisted = self._persist_ordinary(profiles=changed.profiles, now=now)
-        return next(
-            item for item in persisted.profiles if item.profile_id == profile.profile_id
-        )
+        return next(item for item in persisted.profiles if item.profile_id == profile.profile_id)
 
     def update_profile(
         self,
@@ -267,9 +265,7 @@ class VaultSession:
         if changed is current:
             return profile
         persisted = self._persist_ordinary(profiles=changed.profiles, now=now)
-        return next(
-            item for item in persisted.profiles if item.profile_id == profile_id
-        )
+        return next(item for item in persisted.profiles if item.profile_id == profile_id)
 
     def remove_profile(self, profile_id: str) -> None:
         """Remove a profile and its history in one ordinary content write."""
@@ -432,12 +428,8 @@ class VaultSession:
         current = self.content
         timestamp = format_timestamp(now)
         selected_profiles = current.profiles if profiles is None else profiles
-        selected_preferences = (
-            current.preferences if preferences is None else preferences
-        )
-        selected_counter = (
-            current.backup_counter if backup_counter is None else backup_counter
-        )
+        selected_preferences = current.preferences if preferences is None else preferences
+        selected_counter = current.backup_counter if backup_counter is None else backup_counter
         if (
             not isinstance(selected_counter, int)
             or isinstance(selected_counter, bool)

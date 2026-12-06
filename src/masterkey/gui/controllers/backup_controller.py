@@ -24,7 +24,9 @@ class BackupController:
         except Exception as exc:
             return False, safe_error_message(exc)
 
-    def verify(self, backup_path: str, keyfile: Keyfile, passphrase: Passphrase) -> tuple[bool, str]:
+    def verify(
+        self, backup_path: str, keyfile: Keyfile, passphrase: Passphrase
+    ) -> tuple[bool, str]:
         try:
             info = backup_service.verify(Path(backup_path), keyfile, passphrase)
             return True, f"Backup verified: {getattr(info, 'backup_id', 'ok')}"

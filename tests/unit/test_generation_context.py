@@ -73,9 +73,12 @@ def test_context_encoding_is_byte_exact() -> None:
     )
     encoded = encode_context(request)
     expected = (
-        struct.pack(">I", 3) + b"abc"
-        + struct.pack(">I", 2) + b"de"
-        + struct.pack(">I", len(POLICY_BYTES)) + POLICY_BYTES
+        struct.pack(">I", 3)
+        + b"abc"
+        + struct.pack(">I", 2)
+        + b"de"
+        + struct.pack(">I", len(POLICY_BYTES))
+        + POLICY_BYTES
         + struct.pack(">H", 1)
     )
     assert encoded == expected

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import masterkey
 import pytest
 
+import masterkey
 from masterkey.constants import CATEGORY_SETS
 from masterkey.errors import UnsupportedVersionError
 from masterkey.generation.context import GenerationRequest
@@ -70,8 +70,17 @@ def test_output_length_and_character_constraints() -> None:
         PasswordPolicy.default(),
         _digits_policy(8),
         PasswordPolicy(length=128),
-        PasswordPolicy(length=24, upper=True, lower=True, digits=False, symbols=False,
-                       min_upper=3, min_lower=3, min_digits=0, min_symbols=0),
+        PasswordPolicy(
+            length=24,
+            upper=True,
+            lower=True,
+            digits=False,
+            symbols=False,
+            min_upper=3,
+            min_lower=3,
+            min_digits=0,
+            min_symbols=0,
+        ),
     ):
         password = _generate_from_request(_request(policy)).value
         assert len(password) == policy.length

@@ -30,9 +30,7 @@ from tests.vault_harness import make_harness
 
 
 def _populated(harness):
-    session = VaultSession.create(
-        harness.paths, harness.keyfile, harness.passphrase
-    )
+    session = VaultSession.create(harness.paths, harness.keyfile, harness.passphrase)
     session.add_profile("Example Mail", "alice@example.invalid", PasswordPolicy())
     return session
 
@@ -103,9 +101,7 @@ def test_tampered_backup_fails_authentication() -> None:
         info = create_backup(session)
         payload = json.loads(info.path.read_text(encoding="utf-8"))
         raw = base64.b64decode(payload["ciphertext"])
-        payload["ciphertext"] = base64.b64encode(
-            bytes([raw[0] ^ 1]) + raw[1:]
-        ).decode()
+        payload["ciphertext"] = base64.b64encode(bytes([raw[0] ^ 1]) + raw[1:]).decode()
         info.path.write_text(
             json.dumps(payload, separators=(",", ":"), sort_keys=True),
             encoding="utf-8",
@@ -155,9 +151,7 @@ def test_counter_bound_refuses_without_writing() -> None:
     with tempfile.TemporaryDirectory() as directory:
         harness = make_harness(Path(directory))
         session = _populated(harness)
-        session._content = replace(
-            session.content, backup_counter=MAX_BACKUP_COUNTER
-        )
+        session._content = replace(session.content, backup_counter=MAX_BACKUP_COUNTER)
         vault_before = harness.paths.vault_path.read_bytes()
         with pytest.raises(BackupContentError) as caught:
             create_backup(session)
@@ -172,16 +166,16 @@ def test_failed_backup_write_leaves_a_valid_vault_and_prior_backup() -> None:
         harness = make_harness(Path(directory))
         session = _populated(harness)
         first = create_backup(session)
-        with patch(
-            "masterkey.backup.service.atomic_write_backup",
-            side_effect=StorageError(),
+        with (
+            patch(
+                "masterkey.backup.service.atomic_write_backup",
+                side_effect=StorageError(),
+            ),
+            pytest.raises(StorageError),
         ):
-            with pytest.raises(StorageError):
-                create_backup(session)
+            create_backup(session)
         session.lock()
-        reopened = VaultSession.unlock(
-            harness.paths, harness.keyfile, harness.passphrase
-        )
+        reopened = VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
         assert reopened.content.backup_counter >= 2
         verify_backup(first.path, harness.keyfile, harness.passphrase)
         reopened.lock()

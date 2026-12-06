@@ -24,7 +24,6 @@ from masterkey.errors import (
 from masterkey.keyfile.service import create_keyfile
 from masterkey.policy.model import PasswordPolicy
 from masterkey.secrets import Passphrase
-from masterkey.vault.content import VaultContent
 from masterkey.vault.crypto import derive_vault_key, encrypt_vault_content
 from masterkey.vault.envelope import KdfProfile, VaultEnvelope
 from masterkey.vault.service import VaultSession, generate_without_vault
@@ -90,9 +89,7 @@ def test_wrong_passphrase_and_wrong_keyfile_fail_generically() -> None:
                 wrong_passphrase,
             )
 
-        other_keyfile = create_keyfile(
-            harness.passphrase, root / "other.keyfile"
-        )
+        other_keyfile = create_keyfile(harness.passphrase, root / "other.keyfile")
         with pytest.raises(MasterKeyError):
             VaultSession.unlock(
                 harness.paths,
@@ -117,18 +114,12 @@ def test_tampered_nonce_ciphertext_tag_and_aad_metadata_fail_authentication() ->
         lambda payload: payload.__setitem__(
             "nonce", ("00" if payload["nonce"] != "00" else "01") + payload["nonce"][2:]
         ),
-        lambda payload: payload.__setitem__(
-            "ciphertext", "AA" + payload["ciphertext"][2:]
-        ),
+        lambda payload: payload.__setitem__("ciphertext", "AA" + payload["ciphertext"][2:]),
         lambda payload: payload.__setitem__(
             "tag", ("00" if payload["tag"] != "00" else "01") + payload["tag"][2:]
         ),
-        lambda payload: payload.__setitem__(
-            "generation", payload["generation"] + 1
-        ),
-        lambda payload: payload.__setitem__(
-            "vault_id", "ff" * 16
-        ),
+        lambda payload: payload.__setitem__("generation", payload["generation"] + 1),
+        lambda payload: payload.__setitem__("vault_id", "ff" * 16),
     ]
     for mutate in mutations:
         with tempfile.TemporaryDirectory() as directory:
@@ -249,9 +240,7 @@ def test_generation_remains_available_without_a_vault() -> None:
     require_argon2()
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
-        paths = VaultPaths.from_environment(
-            data_home=root / "data", state_home=root / "state"
-        )
+        paths = VaultPaths.from_environment(data_home=root / "data", state_home=root / "state")
         passphrase = Passphrase.from_text("synthetic integration passphrase")
         keyfile = create_keyfile(passphrase, root / "synthetic.keyfile")
         generated = generate_without_vault(

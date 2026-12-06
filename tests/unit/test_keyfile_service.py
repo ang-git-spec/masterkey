@@ -99,9 +99,8 @@ def test_atomic_write_sets_0600_and_leaves_no_temporary_files() -> None:
 
 
 def test_atomic_write_rejects_a_missing_directory() -> None:
-    with tempfile.TemporaryDirectory() as directory:
-        with pytest.raises(StorageError):
-            _atomic_write(Path(directory) / "missing" / "keyfile", b"data")
+    with tempfile.TemporaryDirectory() as directory, pytest.raises(StorageError):
+        _atomic_write(Path(directory) / "missing" / "keyfile", b"data")
 
 
 def test_atomic_write_cleans_up_after_a_replace_failure() -> None:
@@ -123,9 +122,9 @@ def test_create_failure_removes_a_partially_written_keyfile() -> None:
                 "masterkey.keyfile.service.load_keyfile",
                 side_effect=KeyfileIntegrityError(),
             ),
+            pytest.raises(StorageError),
         ):
-            with pytest.raises(StorageError):
-                create_keyfile(Passphrase.from_text(PASSPHRASE), path)
+            create_keyfile(Passphrase.from_text(PASSPHRASE), path)
         assert not path.exists()
         assert list(Path(directory).glob(".masterkey-*")) == []
 

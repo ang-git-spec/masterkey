@@ -21,8 +21,16 @@ def test_default_policy_matches_the_documented_defaults() -> None:
 
 
 def test_category_flags_and_views() -> None:
-    policy = PasswordPolicy(upper=True, lower=False, digits=True, symbols=False,
-                            min_upper=1, min_lower=0, min_digits=1, min_symbols=0)
+    policy = PasswordPolicy(
+        upper=True,
+        lower=False,
+        digits=True,
+        symbols=False,
+        min_upper=1,
+        min_lower=0,
+        min_digits=1,
+        min_symbols=0,
+    )
     assert policy.category_flag_bits == 0b0101
     assert dict(policy.categories) == {
         "upper": True,

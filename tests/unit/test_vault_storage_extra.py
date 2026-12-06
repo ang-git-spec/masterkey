@@ -12,7 +12,6 @@ from masterkey.vault.storage import (
     atomic_write_backup,
     atomic_write_file,
     cleanup_temporary_files,
-    ensure_private_directory,
     ensure_vault_directories,
     fix_permissions,
     permission_warnings,

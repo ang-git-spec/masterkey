@@ -214,7 +214,5 @@ def remove_profile(content: VaultContent, profile_id: str) -> VaultContent:
         raise KeyError(profile_id)
     return replace(
         content,
-        profiles=tuple(
-            profile for profile in content.profiles if profile.profile_id != profile_id
-        ),
+        profiles=tuple(profile for profile in content.profiles if profile.profile_id != profile_id),
     )

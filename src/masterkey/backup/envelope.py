@@ -87,9 +87,7 @@ class BackupEnvelope:
         """Validate every backup envelope field."""
         if self.format != BACKUP_FORMAT:
             raise BackupFormatError()
-        if not isinstance(self.envelope_version, int) or isinstance(
-            self.envelope_version, bool
-        ):
+        if not isinstance(self.envelope_version, int) or isinstance(self.envelope_version, bool):
             raise BackupFormatError()
         if self.envelope_version != BACKUP_ENVELOPE_VERSION:
             raise UnsupportedVersionError(code=CODE_UNSUPPORTED_BACKUP_VERSION)
@@ -190,9 +188,7 @@ def _parse_source(value: Any) -> BackupSource:
         vault_id=json_strict.decode_lower_hex(
             obj["vault_id"], byte_length=16, where="source.vault_id"
         ),
-        generation=json_strict.require_int(
-            obj["generation"], where="source.generation"
-        ),
+        generation=json_strict.require_int(obj["generation"], where="source.generation"),
     )
 
 
@@ -204,12 +200,8 @@ def _parse_kdf(value: Any) -> KdfProfile:
         id=json_strict.require_int(obj["id"], where="kdf.id"),
         version=json_strict.require_int(obj["version"], where="kdf.version"),
         time_cost=json_strict.require_int(obj["time_cost"], where="kdf.time_cost"),
-        memory_cost=json_strict.require_int(
-            obj["memory_cost"], where="kdf.memory_cost"
-        ),
-        parallelism=json_strict.require_int(
-            obj["parallelism"], where="kdf.parallelism"
-        ),
+        memory_cost=json_strict.require_int(obj["memory_cost"], where="kdf.memory_cost"),
+        parallelism=json_strict.require_int(obj["parallelism"], where="kdf.parallelism"),
     )
 
 
@@ -242,20 +234,14 @@ def parse_backup_envelope(
             backup_id=json_strict.decode_lower_hex(
                 obj["backup_id"], byte_length=16, where="backup_id"
             ),
-            created_unix=json_strict.require_int(
-                obj["created_unix"], where="created_unix"
-            ),
+            created_unix=json_strict.require_int(obj["created_unix"], where="created_unix"),
             source=_parse_source(obj["source"]),
             keyfile_id=json_strict.decode_lower_hex(
                 obj["keyfile_id"], byte_length=32, where="keyfile_id"
             ),
             kdf=_parse_kdf(obj["kdf"]),
-            nonce=json_strict.decode_lower_hex(
-                obj["nonce"], byte_length=12, where="nonce"
-            ),
-            ciphertext=json_strict.decode_standard_base64(
-                obj["ciphertext"], where="ciphertext"
-            ),
+            nonce=json_strict.decode_lower_hex(obj["nonce"], byte_length=12, where="nonce"),
+            ciphertext=json_strict.decode_standard_base64(obj["ciphertext"], where="ciphertext"),
             tag=json_strict.decode_lower_hex(obj["tag"], byte_length=16, where="tag"),
         )
         if keyfile is not None:

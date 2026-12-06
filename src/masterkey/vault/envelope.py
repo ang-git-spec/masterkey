@@ -74,7 +74,7 @@ class KdfProfile:
             raise VaultFormatError() from exc
 
     @classmethod
-    def from_keyfile(cls, keyfile: Keyfile) -> "KdfProfile":
+    def from_keyfile(cls, keyfile: Keyfile) -> KdfProfile:
         """Build the exact KDF profile recorded by a keyfile."""
         if not isinstance(keyfile, Keyfile):
             raise TypeError("keyfile must be a Keyfile")
@@ -106,9 +106,7 @@ class VaultEnvelope:
         """Validate every envelope field."""
         if self.format != VAULT_FORMAT:
             raise VaultFormatError()
-        if not isinstance(self.envelope_version, int) or isinstance(
-            self.envelope_version, bool
-        ):
+        if not isinstance(self.envelope_version, int) or isinstance(self.envelope_version, bool):
             raise VaultFormatError()
         if self.envelope_version != VAULT_ENVELOPE_VERSION:
             raise UnsupportedVersionError(code=CODE_UNSUPPORTED_VAULT_VERSION)
@@ -206,12 +204,8 @@ def _parse_kdf(value: Any) -> KdfProfile:
         id=json_strict.require_int(obj["id"], where="kdf.id"),
         version=json_strict.require_int(obj["version"], where="kdf.version"),
         time_cost=json_strict.require_int(obj["time_cost"], where="kdf.time_cost"),
-        memory_cost=json_strict.require_int(
-            obj["memory_cost"], where="kdf.memory_cost"
-        ),
-        parallelism=json_strict.require_int(
-            obj["parallelism"], where="kdf.parallelism"
-        ),
+        memory_cost=json_strict.require_int(obj["memory_cost"], where="kdf.memory_cost"),
+        parallelism=json_strict.require_int(obj["parallelism"], where="kdf.parallelism"),
     )
 
 
@@ -253,12 +247,8 @@ def parse_vault_envelope(
                 obj["keyfile_id"], byte_length=32, where="keyfile_id"
             ),
             kdf=_parse_kdf(obj["kdf"]),
-            nonce=json_strict.decode_lower_hex(
-                obj["nonce"], byte_length=12, where="nonce"
-            ),
-            ciphertext=json_strict.decode_standard_base64(
-                obj["ciphertext"], where="ciphertext"
-            ),
+            nonce=json_strict.decode_lower_hex(obj["nonce"], byte_length=12, where="nonce"),
+            ciphertext=json_strict.decode_standard_base64(obj["ciphertext"], where="ciphertext"),
             tag=json_strict.decode_lower_hex(obj["tag"], byte_length=16, where="tag"),
         )
         if keyfile is not None:

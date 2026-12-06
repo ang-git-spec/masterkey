@@ -66,11 +66,15 @@ class VaultPaths:
         state_home: Path | None = None,
     ) -> VaultPaths:
         """Resolve paths from XDG roots or the documented home-directory fallbacks."""
-        data_base = Path(data_home) if data_home is not None else _xdg_base(
-            "XDG_DATA_HOME", (".local", "share")
+        data_base = (
+            Path(data_home)
+            if data_home is not None
+            else _xdg_base("XDG_DATA_HOME", (".local", "share"))
         )
-        state_base = Path(state_home) if state_home is not None else _xdg_base(
-            "XDG_STATE_HOME", (".local", "state")
+        state_base = (
+            Path(state_home)
+            if state_home is not None
+            else _xdg_base("XDG_STATE_HOME", (".local", "state"))
         )
         data_root = data_base / MASTERKEY_DIRECTORY_NAME
         state_root = state_base / MASTERKEY_DIRECTORY_NAME
@@ -82,9 +86,7 @@ class VaultPaths:
             marker_path=state_root / VAULT_MARKER_NAME,
             lock_path=vault_path.with_name(VAULT_LOCK_NAME),
             pre_restore_path=vault_path.with_name(VAULT_PRE_RESTORE_NAME),
-            pre_migration_template=str(
-                vault_path.with_name(VAULT_PRE_MIGRATION_TEMPLATE)
-            ),
+            pre_migration_template=str(vault_path.with_name(VAULT_PRE_MIGRATION_TEMPLATE)),
         )
 
 
@@ -370,7 +372,11 @@ def permission_warnings(paths: VaultPaths) -> tuple[Path, ...]:
         except OSError as exc:
             raise StorageError() from exc
         maximum = _DIRECTORY_MODE if candidate.is_dir() else _FILE_MODE
-        if mode & 0o077 or (candidate.is_file() and mode != _FILE_MODE) or (candidate.is_dir() and mode != maximum):
+        if (
+            mode & 0o077
+            or (candidate.is_file() and mode != _FILE_MODE)
+            or (candidate.is_dir() and mode != maximum)
+        ):
             warnings.append(candidate)
     return tuple(warnings)
 

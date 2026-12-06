@@ -146,8 +146,9 @@ def require_str(value: Any, *, where: str) -> str:
     return value
 
 
-def require_int(value: Any, *, where: str, minimum: int | None = None,
-                maximum: int | None = None) -> int:
+def require_int(
+    value: Any, *, where: str, minimum: int | None = None, maximum: int | None = None
+) -> int:
     """Require a real integer (booleans excluded) within optional bounds."""
     if not isinstance(value, int) or isinstance(value, bool):
         raise StrictJSONError(f"{where} must be an integer")

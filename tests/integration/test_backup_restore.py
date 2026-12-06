@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import tempfile
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -24,19 +24,15 @@ from masterkey.vault.storage import VaultPaths
 from tests.support import require_argon2
 from tests.vault_harness import make_harness
 
-DAY_1 = datetime(2026, 12, 1, 9, 0, 0, tzinfo=timezone.utc)
-DAY_2 = datetime(2026, 12, 2, 9, 0, 0, tzinfo=timezone.utc)
-DAY_3 = datetime(2026, 12, 3, 9, 0, 0, tzinfo=timezone.utc)
-DAY_4 = datetime(2026, 12, 4, 9, 0, 0, tzinfo=timezone.utc)
+DAY_1 = datetime(2026, 12, 1, 9, 0, 0, tzinfo=UTC)
+DAY_2 = datetime(2026, 12, 2, 9, 0, 0, tzinfo=UTC)
+DAY_3 = datetime(2026, 12, 3, 9, 0, 0, tzinfo=UTC)
+DAY_4 = datetime(2026, 12, 4, 9, 0, 0, tzinfo=UTC)
 
 
 def _setup(harness):
-    session = VaultSession.create(
-        harness.paths, harness.keyfile, harness.passphrase, now=DAY_1
-    )
-    session.add_profile(
-        "Example Mail", "alice@example.invalid", PasswordPolicy(), now=DAY_1
-    )
+    session = VaultSession.create(harness.paths, harness.keyfile, harness.passphrase, now=DAY_1)
+    session.add_profile("Example Mail", "alice@example.invalid", PasswordPolicy(), now=DAY_1)
     info = create_backup(session, now=DAY_2)
     return session, info
 
@@ -58,9 +54,7 @@ def test_restore_replaces_content_and_preserves_identity_and_copy() -> None:
     with tempfile.TemporaryDirectory() as directory:
         harness = make_harness(Path(directory))
         session, info = _setup(harness)
-        session.add_profile(
-            "Temporary Bank", "bob@example.invalid", PasswordPolicy(), now=DAY_3
-        )
+        session.add_profile("Temporary Bank", "bob@example.invalid", PasswordPolicy(), now=DAY_3)
         current = session.content
         previous_bytes = harness.paths.vault_path.read_bytes()
         restored = restore_backup(session, info.path, confirmed=True, now=DAY_4)
@@ -68,9 +62,7 @@ def test_restore_replaces_content_and_preserves_identity_and_copy() -> None:
         assert restored.generation == max(current.generation, info.source_generation) + 1
         assert restored.updated_at == "2026-12-04T09:00:00Z"
         assert restored.created_at == current.created_at
-        assert restored.backup_counter == max(
-            current.backup_counter, 1
-        )
+        assert restored.backup_counter == max(current.backup_counter, 1)
         assert [profile.service for profile in restored.profiles] == ["Example Mail"]
         assert harness.paths.pre_restore_path.read_bytes() == previous_bytes
         assert harness.paths.vault_path.read_bytes() != previous_bytes
@@ -85,9 +77,7 @@ def test_restored_vault_reopens_and_continues_generation() -> None:
         restored = restore_backup(session, info.path, confirmed=True, now=DAY_3)
         generation = restored.generation
         session.lock()
-        reopened = VaultSession.unlock(
-            harness.paths, harness.keyfile, harness.passphrase
-        )
+        reopened = VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
         assert reopened.content == restored
         reopened.save(now=DAY_4)
         assert reopened.content.generation == generation + 1
@@ -136,16 +126,12 @@ def test_restore_keeps_the_live_vault_identity() -> None:
             harness.passphrase,
             now=DAY_1,
         )
-        other.add_profile(
-            "Foreign Mail", "eve@example.invalid", PasswordPolicy(), now=DAY_1
-        )
+        other.add_profile("Foreign Mail", "eve@example.invalid", PasswordPolicy(), now=DAY_1)
         foreign = create_backup(other, now=DAY_2)
         current = session.content
         restored = restore_backup(session, foreign.path, confirmed=True, now=DAY_3)
         assert restored.vault_id == current.vault_id
-        assert restored.generation == max(
-            current.generation, foreign.source_generation
-        ) + 1
+        assert restored.generation == max(current.generation, foreign.source_generation) + 1
         assert [profile.service for profile in restored.profiles] == ["Foreign Mail"]
         session.lock()
         other.lock()

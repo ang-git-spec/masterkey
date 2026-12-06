@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-
-import pytest
 
 from masterkey.backup.keyfile_export import export_keyfile
 from masterkey.backup.service import create_backup, restore_backup, verify_backup
@@ -20,10 +18,10 @@ from masterkey.vault.service import VaultSession
 from tests.support import require_argon2
 from tests.vault_harness import make_harness
 
-DAY_1 = datetime(2026, 12, 1, 9, 0, 0, tzinfo=timezone.utc)
-DAY_2 = datetime(2026, 12, 2, 9, 0, 0, tzinfo=timezone.utc)
-DAY_3 = datetime(2026, 12, 3, 9, 0, 0, tzinfo=timezone.utc)
-DAY_4 = datetime(2026, 12, 4, 9, 0, 0, tzinfo=timezone.utc)
+DAY_1 = datetime(2026, 12, 1, 9, 0, 0, tzinfo=UTC)
+DAY_2 = datetime(2026, 12, 2, 9, 0, 0, tzinfo=UTC)
+DAY_3 = datetime(2026, 12, 3, 9, 0, 0, tzinfo=UTC)
+DAY_4 = datetime(2026, 12, 4, 9, 0, 0, tzinfo=UTC)
 
 
 def _artifact_bytes(harness) -> dict[str, bytes]:
@@ -58,18 +56,14 @@ def test_no_secret_appears_in_any_artifact() -> None:
         root = Path(directory)
         harness = make_harness(root)
         passphrase = harness.passphrase
-        session = VaultSession.create(
-            harness.paths, harness.keyfile, passphrase, now=DAY_1
-        )
+        session = VaultSession.create(harness.paths, harness.keyfile, passphrase, now=DAY_1)
         profile = session.add_profile(
             "Example Mail", "alice@example.invalid", PasswordPolicy(), now=DAY_2
         )
         generated = session.generate(profile.profile_id)
         info = create_backup(session, now=DAY_2)
         verify_backup(info.path, harness.keyfile, passphrase)
-        session.add_profile(
-            "Temporary Bank", "bob@example.invalid", PasswordPolicy(), now=DAY_3
-        )
+        session.add_profile("Temporary Bank", "bob@example.invalid", PasswordPolicy(), now=DAY_3)
         restore_backup(session, info.path, confirmed=True, now=DAY_4)
         migrate_vault(harness.paths, harness.keyfile, passphrase, confirmed=True)
         exported = root / "exported.keyfile"
@@ -104,9 +98,7 @@ def test_error_messages_never_contain_secrets() -> None:
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         harness = make_harness(root)
-        session = VaultSession.create(
-            harness.paths, harness.keyfile, harness.passphrase, now=DAY_1
-        )
+        session = VaultSession.create(harness.paths, harness.keyfile, harness.passphrase, now=DAY_1)
         profile = session.add_profile(
             "Example Mail", "alice@example.invalid", PasswordPolicy(), now=DAY_1
         )
@@ -127,9 +119,7 @@ def test_error_messages_never_contain_secrets() -> None:
             failures.append(exc)
         harness.paths.vault_path.write_bytes(b"not a vault")
         try:
-            VaultSession.unlock(
-                harness.paths, harness.keyfile, harness.passphrase
-            )
+            VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
         except MasterKeyError as exc:
             failures.append(exc)
         assert failures
@@ -144,9 +134,7 @@ def test_keyfile_itself_is_the_only_place_key_material_is_stored() -> None:
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         harness = make_harness(root)
-        session = VaultSession.create(
-            harness.paths, harness.keyfile, harness.passphrase, now=DAY_1
-        )
+        session = VaultSession.create(harness.paths, harness.keyfile, harness.passphrase, now=DAY_1)
         session.lock()
         assert harness.keyfile_path.read_bytes() == harness.keyfile.to_bytes()
         for path, data in _artifact_bytes(harness).items():

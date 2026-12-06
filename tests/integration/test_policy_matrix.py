@@ -65,17 +65,53 @@ def _assert_compliant(password: str, policy: PasswordPolicy) -> None:
 def test_valid_policy_matrix_is_fully_compliant() -> None:
     policies = [
         PasswordPolicy.default(),
-        _policy(length=8, upper=False, lower=False, digits=True, symbols=False,
-                min_upper=0, min_lower=0, min_digits=8, min_symbols=0),
+        _policy(
+            length=8,
+            upper=False,
+            lower=False,
+            digits=True,
+            symbols=False,
+            min_upper=0,
+            min_lower=0,
+            min_digits=8,
+            min_symbols=0,
+        ),
         _policy(length=128, min_upper=10, min_lower=10, min_digits=10, min_symbols=10),
-        _policy(length=24, upper=True, lower=True, digits=False, symbols=False,
-                min_upper=3, min_lower=3, min_digits=0, min_symbols=0),
-        _policy(length=20, upper=False, lower=False, digits=True, symbols=True,
-                min_upper=0, min_lower=0, min_digits=2, min_symbols=2,
-                excluded=("0", "1", "!", "~")),
-        _policy(length=12, upper=True, lower=True, digits=True, symbols=True,
-                min_upper=1, min_lower=1, min_digits=1, min_symbols=1,
-                excluded=tuple("AEIOUaeiou")),
+        _policy(
+            length=24,
+            upper=True,
+            lower=True,
+            digits=False,
+            symbols=False,
+            min_upper=3,
+            min_lower=3,
+            min_digits=0,
+            min_symbols=0,
+        ),
+        _policy(
+            length=20,
+            upper=False,
+            lower=False,
+            digits=True,
+            symbols=True,
+            min_upper=0,
+            min_lower=0,
+            min_digits=2,
+            min_symbols=2,
+            excluded=("0", "1", "!", "~"),
+        ),
+        _policy(
+            length=12,
+            upper=True,
+            lower=True,
+            digits=True,
+            symbols=True,
+            min_upper=1,
+            min_lower=1,
+            min_digits=1,
+            min_symbols=1,
+            excluded=tuple("AEIOUaeiou"),
+        ),
         _policy(length=64, min_upper=20, min_lower=20, min_digits=10, min_symbols=10),
     ]
     for index, policy in enumerate(policies):
@@ -98,18 +134,43 @@ def test_rejection_classes_produce_no_password() -> None:
         (_policy(length=7), CODE_POLICY_LENGTH),
         (_policy(length=129), CODE_POLICY_LENGTH),
         (_policy(symbol_set_id=2), CODE_POLICY_SYMBOL_SET),
-        (_policy(upper=False, lower=False, digits=False, symbols=False,
-                 min_upper=0, min_lower=0, min_digits=0, min_symbols=0), CODE_POLICY_NO_CATEGORY),
+        (
+            _policy(
+                upper=False,
+                lower=False,
+                digits=False,
+                symbols=False,
+                min_upper=0,
+                min_lower=0,
+                min_digits=0,
+                min_symbols=0,
+            ),
+            CODE_POLICY_NO_CATEGORY,
+        ),
         (_policy(min_digits=-1), CODE_POLICY_MIN_NEGATIVE),
         (_policy(min_digits=129, length=128), CODE_POLICY_MIN_RANGE),
         (_policy(min_upper=1, upper=False), CODE_POLICY_DISABLED_MIN),
         (_policy(length=8, min_digits=9), CODE_POLICY_MIN_SUM),
-        (_policy(excluded=tuple(chr(0x100 + index) for index in range(257))),
-         CODE_POLICY_TOO_MANY_EXCLUSIONS),
+        (
+            _policy(excluded=tuple(chr(0x100 + index) for index in range(257))),
+            CODE_POLICY_TOO_MANY_EXCLUSIONS,
+        ),
         (_policy(excluded=tuple("ABCDEFGHIJKLMNOPQRSTUVWXYZ")), CODE_POLICY_EMPTY_CATEGORY),
-        (_policy(length=16, upper=False, lower=False, symbols=False, digits=True,
-                 min_upper=0, min_lower=0, min_symbols=0, min_digits=11,
-                 excluded=tuple("012345678")), CODE_POLICY_MIN_AVAILABLE),
+        (
+            _policy(
+                length=16,
+                upper=False,
+                lower=False,
+                symbols=False,
+                digits=True,
+                min_upper=0,
+                min_lower=0,
+                min_symbols=0,
+                min_digits=11,
+                excluded=tuple("012345678"),
+            ),
+            CODE_POLICY_MIN_AVAILABLE,
+        ),
     ]
     for policy, code in cases:
         _assert_rejected(policy, code)
@@ -117,8 +178,9 @@ def test_rejection_classes_produce_no_password() -> None:
 
 def test_exclusions_never_appear_in_output() -> None:
     excluded = ("A", "z", "0", "!", "\u00e9")
-    policy = _policy(length=32, min_upper=4, min_lower=4, min_digits=4, min_symbols=4,
-                     excluded=excluded)
+    policy = _policy(
+        length=32, min_upper=4, min_lower=4, min_digits=4, min_symbols=4, excluded=excluded
+    )
     for attempt in range(10):
         password = _generate(policy, attempt)
         _assert_compliant(password, policy)

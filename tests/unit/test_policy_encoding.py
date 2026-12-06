@@ -60,11 +60,29 @@ def test_exclusions_outside_enabled_categories_are_dropped() -> None:
 def test_encode_decode_roundtrip() -> None:
     policies = [
         PasswordPolicy.default(),
-        PasswordPolicy(length=8, upper=False, lower=False, digits=True, symbols=False,
-                       min_upper=0, min_lower=0, min_digits=8, min_symbols=0),
-        PasswordPolicy(length=24, upper=True, lower=True, digits=False, symbols=False,
-                       min_upper=2, min_lower=2, min_digits=0, min_symbols=0,
-                       excluded=("A", "b")),
+        PasswordPolicy(
+            length=8,
+            upper=False,
+            lower=False,
+            digits=True,
+            symbols=False,
+            min_upper=0,
+            min_lower=0,
+            min_digits=8,
+            min_symbols=0,
+        ),
+        PasswordPolicy(
+            length=24,
+            upper=True,
+            lower=True,
+            digits=False,
+            symbols=False,
+            min_upper=2,
+            min_lower=2,
+            min_digits=0,
+            min_symbols=0,
+            excluded=("A", "b"),
+        ),
     ]
     for policy in policies:
         assert decode_policy(encode_policy(policy)) == policy

@@ -66,27 +66,27 @@ warning result, never by raising or rejecting.
 ```python
 @dataclass(frozen=True)
 class KdfParams:
-    time_cost: int          # 3–10
-    memory_cost: int        # 65536–1048576, multiple of 1024
-    parallelism: int        # 1–8
+    time_cost: int  # 3–10
+    memory_cost: int  # 65536–1048576, multiple of 1024
+    parallelism: int  # 1–8
 
 
 @dataclass(frozen=True)
 class Keyfile:
-    magic: bytes            # b"MKEYFILE"
-    format_version: int     # 1
-    flags: int              # 0
-    kdf_id: int             # 1
-    kdf_version: int        # 19
+    magic: bytes  # b"MKEYFILE"
+    format_version: int  # 1
+    flags: int  # 0
+    kdf_id: int  # 1
+    kdf_version: int  # 19
     time_cost: int
     memory_cost: int
     parallelism: int
-    salt: bytes             # 16 bytes
-    key_material: bytes     # 32 bytes
-    verification_tag: bytes # 32 bytes
-    integrity_tag: bytes    # 32 bytes
+    salt: bytes  # 16 bytes
+    key_material: bytes  # 32 bytes
+    verification_tag: bytes  # 32 bytes
+    integrity_tag: bytes  # 32 bytes
 
-    def to_bytes(self) -> bytes: ...   # exactly 144 bytes
+    def to_bytes(self) -> bytes: ...  # exactly 144 bytes
 ```
 
 All field constraints are canonical in
@@ -104,7 +104,9 @@ def create_keyfile(
     params: KdfParams | None = None,
 ) -> Keyfile: ...
 
+
 def load_keyfile(path: Path) -> Keyfile: ...
+
 
 def verify_keyfile(
     keyfile: Keyfile,
@@ -181,6 +183,7 @@ def plan_profile_change(
     algorithm_version: int | None = None,
 ) -> ProfileChange: ...
 
+
 def apply_profile_change(
     profile: ServiceProfile,
     change: ProfileChange,
@@ -215,12 +218,26 @@ class MasterKeyError(Exception):
 
 
 class PassphraseError(MasterKeyError): ...
+
+
 class IdentifierError(MasterKeyError): ...
+
+
 class PolicyError(MasterKeyError): ...
+
+
 class KeyfileFormatError(MasterKeyError): ...
+
+
 class KeyfileIntegrityError(MasterKeyError): ...
+
+
 class AuthenticationError(MasterKeyError): ...
+
+
 class UnsupportedVersionError(MasterKeyError): ...
+
+
 class StorageError(MasterKeyError): ...
 ```
 

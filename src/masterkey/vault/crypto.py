@@ -112,7 +112,7 @@ def _encrypt(
         raise TypeError("aad must be bytes")
     selected_nonce = _fresh_nonce(key) if nonce is None else _validate_nonce(nonce)
     sealed = AESGCM(key).encrypt(selected_nonce, plaintext, aad)
-    ciphertext = sealed[: -AEAD_TAG_SIZE]
+    ciphertext = sealed[:-AEAD_TAG_SIZE]
     tag = sealed[-AEAD_TAG_SIZE:]
     _register_nonce(key, selected_nonce)
     return selected_nonce, ciphertext, tag

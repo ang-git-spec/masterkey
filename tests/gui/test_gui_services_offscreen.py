@@ -15,29 +15,29 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication, QFileDialog  # noqa: E402
+from PySide6.QtWidgets import QApplication, QFileDialog
 
-from masterkey import Passphrase, create_keyfile  # noqa: E402
-from masterkey.errors import MasterKeyError, StorageError  # noqa: E402
-from masterkey.gui.controllers.auth_controller import AuthController  # noqa: E402
-from masterkey.gui.formatting import format_timestamp, safe_error_message  # noqa: E402
-from masterkey.gui.security import clear_line_edit, clear_sensitive_ui  # noqa: E402
-from masterkey.gui.services import (  # noqa: E402
+from masterkey import Passphrase, create_keyfile
+from masterkey.errors import MasterKeyError, StorageError
+from masterkey.gui.controllers.auth_controller import AuthController
+from masterkey.gui.formatting import format_timestamp, safe_error_message
+from masterkey.gui.security import clear_line_edit, clear_sensitive_ui
+from masterkey.gui.services import (
     auth_service,
     backup_service,
     clipboard_service,
     settings_service,
     vault_service,
 )
-from masterkey.gui.state import AppState  # noqa: E402
-from masterkey.gui.views.backup_view import BackupView  # noqa: E402
-from masterkey.gui.views.keyfile_view import KeyfileView  # noqa: E402
-from masterkey.gui.views.placeholders import PlaceholderView  # noqa: E402
-from masterkey.keyfile.format import Keyfile  # noqa: E402
-from masterkey.keyfile.service import VerificationResult  # noqa: E402
-from masterkey.policy.model import PasswordPolicy  # noqa: E402
-from masterkey.vault.storage import VaultPaths  # noqa: E402
-from tests.support import require_argon2, require_unicode_15  # noqa: E402
+from masterkey.gui.state import AppState
+from masterkey.gui.views.backup_view import BackupView
+from masterkey.gui.views.keyfile_view import KeyfileView
+from masterkey.gui.views.placeholders import PlaceholderView
+from masterkey.keyfile.format import Keyfile
+from masterkey.keyfile.service import VerificationResult
+from masterkey.policy.model import PasswordPolicy
+from masterkey.vault.storage import VaultPaths
+from tests.support import require_argon2, require_unicode_15
 
 PASSPHRASE = "synthetic GUI passphrase 123"
 
@@ -48,7 +48,7 @@ def qapp():
     return app
 
 
-@pytest.fixture()
+@pytest.fixture
 def isolated_xdg(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
@@ -142,7 +142,9 @@ def test_vault_service_helpers(isolated_xdg: Path) -> None:
     assert keyfile_path.exists()
 
 
-def test_backup_service_export_import_round_trip(isolated_xdg: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_backup_service_export_import_round_trip(
+    isolated_xdg: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     _keyfile_path, keyfile, _passphrase = _make_keyfile(isolated_xdg)
     destination = isolated_xdg / "exported" / "copy.keyfile"
     backup_service.export_keyfile_bytes(keyfile, destination)
@@ -197,7 +199,9 @@ def test_clipboard_service_safe_on_failures(qapp) -> None:
     clipboard_service.clear_if_matches(qapp, None)
 
 
-def test_settings_service_rejects_non_object_and_bad_values(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_settings_service_rejects_non_object_and_bad_values(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     target = tmp_path / "settings.json"
     target.write_text("[]", encoding="utf-8")
     assert settings_service.load_settings(target) == settings_service.UiSettings()
@@ -244,7 +248,9 @@ def test_security_helpers_ignore_broken_widgets() -> None:
     clear_sensitive_ui(None, object(), Broken())
 
 
-def test_placeholder_and_browse_views(qapp, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_placeholder_and_browse_views(
+    qapp, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     placeholder = PlaceholderView("Title", "Body")
     assert placeholder is not None
 
@@ -286,7 +292,9 @@ def test_app_main_entry_point(qapp, isolated_xdg: Path, monkeypatch: pytest.Monk
     assert calls["exec"] == 1
 
 
-def test_main_window_deep_handler_paths(qapp, isolated_xdg: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_main_window_deep_handler_paths(
+    qapp, isolated_xdg: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from masterkey.gui.main_window import MainWindow
 
     state = AppState()
@@ -297,7 +305,7 @@ def test_main_window_deep_handler_paths(qapp, isolated_xdg: Path, monkeypatch: p
     # Unlock/create success and failure branches.
     monkeypatch.setattr(window._auth, "unlock", lambda p, k: (False, "Auth failed."))
     window._handle_unlock()
-    assert "Auth failed." == window._auth_view.message.text()
+    assert window._auth_view.message.text() == "Auth failed."
     monkeypatch.setattr(window._auth, "unlock", lambda p, k: (True, "Vault unlocked."))
     window._handle_unlock()
     assert state.status_message == "Vault unlocked."

@@ -46,8 +46,7 @@ def require_unicode_15() -> None:
     """Skip when the runtime Unicode tables are not the approved 15.0.0."""
     if unicodedata.unidata_version != "15.0.0":
         pytest.skip(
-            "idnorm-v1 is pinned to Unicode 15.0.0; "
-            f"runtime has {unicodedata.unidata_version}"
+            f"idnorm-v1 is pinned to Unicode 15.0.0; runtime has {unicodedata.unidata_version}"
         )
 
 

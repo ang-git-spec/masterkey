@@ -77,8 +77,16 @@ def test_symbol_set_rule() -> None:
 
 def test_at_least_one_category() -> None:
     _assert_code(
-        PasswordPolicy(upper=False, lower=False, digits=False, symbols=False,
-                       min_upper=0, min_lower=0, min_digits=0, min_symbols=0),
+        PasswordPolicy(
+            upper=False,
+            lower=False,
+            digits=False,
+            symbols=False,
+            min_upper=0,
+            min_lower=0,
+            min_digits=0,
+            min_symbols=0,
+        ),
         CODE_POLICY_NO_CATEGORY,
     )
 
@@ -123,14 +131,31 @@ def test_rejection_order_is_documented_order() -> None:
     _assert_code(_digits_only(length=7, symbol_set_id=2), CODE_POLICY_LENGTH)
     # Symbol set is checked before category presence.
     _assert_code(
-        PasswordPolicy(upper=False, lower=False, digits=False, symbols=False,
-                       min_upper=0, min_lower=0, min_digits=0, min_symbols=0, symbol_set_id=2),
+        PasswordPolicy(
+            upper=False,
+            lower=False,
+            digits=False,
+            symbols=False,
+            min_upper=0,
+            min_lower=0,
+            min_digits=0,
+            min_symbols=0,
+            symbol_set_id=2,
+        ),
         CODE_POLICY_SYMBOL_SET,
     )
     # Category presence is checked before negative minimums.
     _assert_code(
-        PasswordPolicy(upper=False, lower=False, digits=False, symbols=False,
-                       min_upper=-1, min_lower=0, min_digits=0, min_symbols=0),
+        PasswordPolicy(
+            upper=False,
+            lower=False,
+            digits=False,
+            symbols=False,
+            min_upper=-1,
+            min_lower=0,
+            min_digits=0,
+            min_symbols=0,
+        ),
         CODE_POLICY_NO_CATEGORY,
     )
 

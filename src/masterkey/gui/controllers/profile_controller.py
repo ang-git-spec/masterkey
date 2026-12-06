@@ -21,7 +21,9 @@ class ProfileController:
     def add_profile(self, service: str, account: str, policy: PasswordPolicy) -> StoredProfile:
         if not self.state.vault_session:
             raise RuntimeError("Vault is locked.")
-        return profile_service.add_profile(self.state.vault_session, service=service, account=account, policy=policy)
+        return profile_service.add_profile(
+            self.state.vault_session, service=service, account=account, policy=policy
+        )
 
     def update_profile(
         self,

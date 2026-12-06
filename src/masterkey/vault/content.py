@@ -50,9 +50,7 @@ from masterkey.vault import json_strict
 from masterkey.versioning import ensure_algorithm_version
 
 _TIMESTAMP_RE = re.compile(TIMESTAMP_PATTERN)
-_UUID_V4_RE = re.compile(
-    r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-)
+_UUID_V4_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 
 
 def _is_int(value: object) -> TypeGuard[int]:
@@ -325,10 +323,7 @@ class VaultContent:
 
     def __post_init__(self) -> None:
         """Validate the complete content object."""
-        if (
-            not _is_int(self.content_version)
-            or self.content_version != VAULT_CONTENT_VERSION
-        ):
+        if not _is_int(self.content_version) or self.content_version != VAULT_CONTENT_VERSION:
             raise UnsupportedVersionError(code=CODE_UNSUPPORTED_CONTENT_VERSION)
         if (
             not isinstance(self.vault_id, str)
@@ -574,23 +569,17 @@ def parse_content(
             raise UnsupportedVersionError(code=CODE_UNSUPPORTED_CONTENT_VERSION)
         vault_id = json_strict.require_str(obj["vault_id"], where="vault_id")
         generation = json_strict.require_int(obj["generation"], where="generation")
-        backup_counter = json_strict.require_int(
-            obj["backup_counter"], where="backup_counter"
-        )
+        backup_counter = json_strict.require_int(obj["backup_counter"], where="backup_counter")
         profiles_raw = json_strict.require_list(obj["profiles"], where="profiles")
         profiles = tuple(_profile_from_object(item) for item in profiles_raw)
-        preferences_obj = json_strict.require_object(
-            obj["preferences"], where="preferences"
-        )
+        preferences_obj = json_strict.require_object(obj["preferences"], where="preferences")
         allowed_preferences = {
             "clipboard_clear_seconds",
             "lock_timeout_seconds",
             "reveal_timeout_seconds",
         }
         if not set(preferences_obj).issubset(allowed_preferences):
-            raise json_strict.StrictJSONError(
-                "preferences contain unknown fields"
-            )
+            raise json_strict.StrictJSONError("preferences contain unknown fields")
         defaults = Preferences()
         preferences = Preferences(
             clipboard_clear_seconds=(

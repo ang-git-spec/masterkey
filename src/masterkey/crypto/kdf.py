@@ -113,7 +113,7 @@ def derive_k_pw(
         memory_cost=memory_cost,
         parallelism=parallelism,
         hash_len=DERIVED_KEY_LENGTH,
-        type=getattr(argon2_type, "ID"),
+        type=argon2_type.ID,  # type: ignore[attr-defined]
         version=ARGON2_VERSION,
     )
     return cast(bytes, derived)

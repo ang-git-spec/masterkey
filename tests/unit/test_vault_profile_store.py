@@ -15,7 +15,7 @@ from masterkey.errors import (
 )
 from masterkey.policy.model import PasswordPolicy
 from masterkey.vault import profile_store
-from masterkey.vault.content import Preferences, VaultContent
+from masterkey.vault.content import StoredProfile, VaultContent
 from masterkey.vault.profile_store import (
     DuplicateProfileWarning,
     add_profile,
@@ -25,7 +25,6 @@ from masterkey.vault.profile_store import (
     update_profile,
     warn_if_duplicate,
 )
-from masterkey.vault.content import StoredProfile
 from tests.vault_support import synthetic_content, synthetic_profile
 
 CREATED = "2026-12-01T09:00:00Z"

@@ -27,7 +27,9 @@ def verify(keyfile: Keyfile, passphrase: Passphrase) -> AuthResult:
     """Verify passphrase+keyfile without returning secrets."""
     result = verify_keyfile(keyfile, passphrase)
     if result.ok:
-        return AuthResult(ok=True, message="Authentication successful.", keyfile=keyfile, verification=result)
+        return AuthResult(
+            ok=True, message="Authentication successful.", keyfile=keyfile, verification=result
+        )
     if result.error == "authentication":
         msg = "Authentication failed. The passphrase, keyfile, or both are incorrect."
     elif result.error == "keyfile_integrity":

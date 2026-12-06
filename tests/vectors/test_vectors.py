@@ -75,8 +75,11 @@ def test_reference_and_implementation_reproduce_the_keyfile_vector() -> None:
         inputs["passphrase"],
         bytes.fromhex(inputs["salt_hex"]),
         bytes.fromhex(inputs["key_material_hex"]),
-        {"time_cost": params["time_cost"], "memory_cost": params["memory_cost"],
-         "parallelism": params["parallelism"]},
+        {
+            "time_cost": params["time_cost"],
+            "memory_cost": params["memory_cost"],
+            "parallelism": params["parallelism"],
+        },
     )
     assert reference.hex() == vector["expected"]["keyfile_hex"]
 

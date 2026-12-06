@@ -73,7 +73,7 @@ class Passphrase:
         self._closed = False
 
     @classmethod
-    def from_text(cls, text: str) -> "Passphrase":
+    def from_text(cls, text: str) -> Passphrase:
         """Validate user input and construct an opaque passphrase.
 
         Parameters:

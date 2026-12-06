@@ -1,35 +1,32 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication  # noqa: E402
+from PySide6.QtWidgets import QApplication
 
-from masterkey.errors import MasterKeyError  # noqa: E402
-from masterkey.gui.controllers.auth_controller import AuthController  # noqa: E402
-from masterkey.gui.controllers.backup_controller import BackupController  # noqa: E402
-from masterkey.gui.controllers.generate_controller import GenerateController  # noqa: E402
-from masterkey.gui.controllers.keyfile_controller import KeyfileController  # noqa: E402
-from masterkey.gui.controllers.profile_controller import ProfileController  # noqa: E402
-from masterkey.gui.controllers.security_controller import SecurityController  # noqa: E402
-from masterkey.gui.formatting import format_timestamp, safe_error_code, safe_error_message  # noqa: E402
-from masterkey.gui.security import clear_clipboard_if_matches, clear_sensitive_ui  # noqa: E402
-from masterkey.gui.services import clipboard_service, settings_service  # noqa: E402
-from masterkey.gui.state import AppState  # noqa: E402
-from masterkey.gui.views.auth_view import AuthView  # noqa: E402
-from masterkey.gui.views.backup_view import BackupView  # noqa: E402
-from masterkey.gui.views.generate_view import GenerateView  # noqa: E402
-from masterkey.gui.views.help_view import HelpView  # noqa: E402
-from masterkey.gui.views.history_view import HistoryView  # noqa: E402
-from masterkey.gui.views.keyfile_view import KeyfileView  # noqa: E402
-from masterkey.gui.views.profiles_view import ProfilesView  # noqa: E402
-from masterkey.gui.views.security_view import SecurityView  # noqa: E402
-from masterkey.gui.widgets.policy_form import PolicyForm  # noqa: E402
+from masterkey.errors import MasterKeyError
+from masterkey.gui.controllers.backup_controller import BackupController
+from masterkey.gui.controllers.generate_controller import GenerateController
+from masterkey.gui.controllers.keyfile_controller import KeyfileController
+from masterkey.gui.controllers.profile_controller import ProfileController
+from masterkey.gui.controllers.security_controller import SecurityController
+from masterkey.gui.formatting import format_timestamp, safe_error_code, safe_error_message
+from masterkey.gui.security import clear_clipboard_if_matches, clear_sensitive_ui
+from masterkey.gui.services import clipboard_service, settings_service
+from masterkey.gui.state import AppState
+from masterkey.gui.views.auth_view import AuthView
+from masterkey.gui.views.backup_view import BackupView
+from masterkey.gui.views.generate_view import GenerateView
+from masterkey.gui.views.help_view import HelpView
+from masterkey.gui.views.history_view import HistoryView
+from masterkey.gui.views.keyfile_view import KeyfileView
+from masterkey.gui.views.profiles_view import ProfilesView
+from masterkey.gui.views.security_view import SecurityView
 
 
 @pytest.fixture(scope="module")
@@ -43,17 +40,27 @@ class _FakeSession:
         self.locked = False
         self.generated = []
         self.content = SimpleNamespace(profiles=[])
+
     def lock(self):
         self.locked = True
+
     def generate(self, profile_id):
         self.generated.append(profile_id)
         return SimpleNamespace(value="generated-password")
+
     def add_profile(self, **kwargs):
-        p = SimpleNamespace(profile_id="p1", service=kwargs.get("service"), account=kwargs.get("account"), history=[])
+        p = SimpleNamespace(
+            profile_id="p1",
+            service=kwargs.get("service"),
+            account=kwargs.get("account"),
+            history=[],
+        )
         self.content.profiles.append(p)
         return p
+
     def remove_profile(self, profile_id):
         self.content.profiles = [p for p in self.content.profiles if p.profile_id != profile_id]
+
     def list_profiles(self):
         return tuple(self.content.profiles)
 
@@ -85,7 +92,10 @@ def test_formatting_and_security_helpers(qapp):
     err = MasterKeyError("boom")
     msg = safe_error_message(err)
     assert isinstance(msg, str) and msg
-    assert safe_error_message(RuntimeError("x")) == "An unexpected error occurred. No secrets were written."
+    assert (
+        safe_error_message(RuntimeError("x"))
+        == "An unexpected error occurred. No secrets were written."
+    )
     assert safe_error_code(RuntimeError("x")) is None
     # code may be None/default depending on class; just ensure call is safe
     _ = safe_error_code(err)
@@ -94,9 +104,11 @@ def test_formatting_and_security_helpers(qapp):
         def __init__(self):
             self.cleared = False
             self.text = "x"
+
         def clear(self):
             self.cleared = True
             self.text = ""
+
         def setText(self, t):
             self.text = t
 
@@ -120,7 +132,11 @@ def test_settings_service_load_save_and_validate(tmp_path, monkeypatch):
     p = settings_service.save_settings(settings_service.UiSettings(10, 20, 30))
     assert p.exists()
     s2 = settings_service.load_settings()
-    assert (s2.clipboard_clear_seconds, s2.lock_timeout_seconds, s2.reveal_timeout_seconds) == (10, 20, 30)
+    assert (s2.clipboard_clear_seconds, s2.lock_timeout_seconds, s2.reveal_timeout_seconds) == (
+        10,
+        20,
+        30,
+    )
     # invalid
     with pytest.raises(ValueError):
         settings_service.save_settings(settings_service.UiSettings(-1, 0, 0))
@@ -183,8 +199,8 @@ def test_views_instantiate_and_basic_interactions(qapp, tmp_path):
     assert hist.list.count() == 1
 
     helpv = HelpView()
-    labels = helpv.findChildren(__import__('PySide6.QtWidgets',fromlist=['QLabel']).QLabel)
-    assert any('Security limitations' in (l.text() or '') for l in labels)
+    labels = helpv.findChildren(__import__("PySide6.QtWidgets", fromlist=["QLabel"]).QLabel)
+    assert any("Security limitations" in (l.text() or "") for l in labels)
 
     # keep widgets alive
     _ = (auth, profiles, gen, backup, keyfile, sec, hist, helpv, policy)
@@ -197,14 +213,25 @@ def test_controllers_with_fake_state(tmp_path, monkeypatch):
     ok, msg = gen.copy_generated(None)
     assert ok is False
     state.generated_password = "tmp-pass"
+
     # fake app clipboard
     class FakeClipboard:
-        def __init__(self): self.t=""
-        def setText(self,t): self.t=t
-        def text(self): return self.t
-        def clear(self): self.t=""
+        def __init__(self):
+            self.t = ""
+
+        def setText(self, t):
+            self.t = t
+
+        def text(self):
+            return self.t
+
+        def clear(self):
+            self.t = ""
+
     class FakeApp:
-        def clipboard(self): return FakeClipboard()
+        def clipboard(self):
+            return FakeClipboard()
+
     app = FakeApp()
     ok, msg = gen.copy_generated(app)
     assert ok is True
@@ -216,10 +243,15 @@ def test_controllers_with_fake_state(tmp_path, monkeypatch):
     assert pc.list_profiles() == ()
     with pytest.raises(RuntimeError):
         from masterkey.policy.model import PasswordPolicy
-        pc.add_profile("s","a", PasswordPolicy())
+
+        pc.add_profile("s", "a", PasswordPolicy())
     session = _FakeSession()
     state.vault_session = session
-    p = pc.add_profile("svc","acc", __import__('masterkey.policy.model',fromlist=['PasswordPolicy']).PasswordPolicy())
+    p = pc.add_profile(
+        "svc",
+        "acc",
+        __import__("masterkey.policy.model", fromlist=["PasswordPolicy"]).PasswordPolicy(),
+    )
     assert p.profile_id == "p1"
     ok, value = pc.generate("p1")
     assert ok is True and value == "generated-password"
@@ -230,31 +262,41 @@ def test_controllers_with_fake_state(tmp_path, monkeypatch):
     bc = BackupController(state)
     # monkeypatch backup_service
     from masterkey.gui.services import backup_service
+
     monkeypatch.setattr(backup_service, "create", lambda s: SimpleNamespace(path="/tmp/b.mkbackup"))
     ok, msg = bc.create()
     assert ok is True
-    monkeypatch.setattr(backup_service, "verify", lambda p,k,passphrase: SimpleNamespace(backup_id="id"))
-    ok, msg = bc.verify(str(tmp_path/"b"), object(), object())
+    monkeypatch.setattr(
+        backup_service, "verify", lambda p, k, passphrase: SimpleNamespace(backup_id="id")
+    )
+    ok, msg = bc.verify(str(tmp_path / "b"), object(), object())
     assert ok is True
-    monkeypatch.setattr(backup_service, "restore", lambda s,p,confirmed=False: None)
-    ok, msg = bc.restore(str(tmp_path/"b"), True)
+    monkeypatch.setattr(backup_service, "restore", lambda s, p, confirmed=False: None)
+    ok, msg = bc.restore(str(tmp_path / "b"), True)
     assert ok is True
 
     # keyfile controller
     kc = KeyfileController()
     monkeypatch.setattr(backup_service, "import_keyfile", lambda p: object())
-    ok, kf, msg = kc.import_verify(str(tmp_path/"k"))
+    ok, kf, msg = kc.import_verify(str(tmp_path / "k"))
     assert ok is True and kf is not None
-    monkeypatch.setattr(backup_service, "export_keyfile_bytes", lambda k,d: d)
-    ok, msg = kc.export(__import__('masterkey.keyfile.format',fromlist=['Keyfile']).Keyfile, str(tmp_path/"out")) if False else (False, "")
+    monkeypatch.setattr(backup_service, "export_keyfile_bytes", lambda k, d: d)
+    ok, msg = (
+        kc.export(
+            __import__("masterkey.keyfile.format", fromlist=["Keyfile"]).Keyfile,
+            str(tmp_path / "out"),
+        )
+        if False
+        else (False, "")
+    )
     # safe call path
-    ok2, msg2 = kc.export(object(), str(tmp_path/"out"))  # type: ignore[arg-type]
+    ok2, msg2 = kc.export(object(), str(tmp_path / "out"))  # type: ignore[arg-type]
     assert isinstance(ok2, bool)
 
     # security controller
     sc = SecurityController()
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
-    settings = sc.save(1,2,3)
+    settings = sc.save(1, 2, 3)
     assert settings.clipboard_clear_seconds == 1
     loaded = sc.load()
     assert loaded.lock_timeout_seconds == 2
@@ -292,7 +334,7 @@ def test_main_window_smoke_offscreen(qapp, tmp_path, monkeypatch):
     win._handle_remove_profile()
 
     # fake unlock flow by monkeypatching controller methods
-    monkeypatch.setattr(win._auth, "unlock", lambda p,k: (True, "Vault unlocked."))
+    monkeypatch.setattr(win._auth, "unlock", lambda p, k: (True, "Vault unlocked."))
     win._auth_view.passphrase_input.setText("passphrase")
     win._auth_view.keyfile_input.setText(str(tmp_path / "k.key"))
     win._handle_unlock()
@@ -301,7 +343,14 @@ def test_main_window_smoke_offscreen(qapp, tmp_path, monkeypatch):
     # populate fake session/profile
     session = _FakeSession()
     state.vault_session = session
-    session.content.profiles = [SimpleNamespace(profile_id="p1", service="svc", account="acc", history=[SimpleNamespace(profile_version=1, updated_at="2026-12-05T00:00:00Z")])]
+    session.content.profiles = [
+        SimpleNamespace(
+            profile_id="p1",
+            service="svc",
+            account="acc",
+            history=[SimpleNamespace(profile_version=1, updated_at="2026-12-05T00:00:00Z")],
+        )
+    ]
     win._refresh_profiles()
     assert win._profiles_view.list.count() == 1
     assert win._history_view.list.count() == 1
@@ -309,14 +358,14 @@ def test_main_window_smoke_offscreen(qapp, tmp_path, monkeypatch):
     # generate/copy/clear
     win._generate_view.profile_id.setText("p1")
     win._handle_generate()
-    assert "generated-password" == win._generate_view.output.text()
+    assert win._generate_view.output.text() == "generated-password"
     win._handle_copy()
     win._handle_clear_generated()
     assert win._generate_view.output.text() == ""
 
     # backup handlers
     monkeypatch.setattr(backup_service, "create", lambda s: SimpleNamespace(path="/tmp/b.mkbackup"))
-    monkeypatch.setattr(backup_service, "restore", lambda s,p,confirmed=False: None)
+    monkeypatch.setattr(backup_service, "restore", lambda s, p, confirmed=False: None)
     win._handle_backup_create()
     win._backup_view.path.setText(str(tmp_path / "b.mkbackup"))
     win._handle_backup_restore()

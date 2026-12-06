@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from datetime import UTC
 from unittest.mock import patch
 
 import pytest
@@ -216,9 +217,8 @@ def test_profile_limit_and_unique_profiles() -> None:
     first = profile()
     with pytest.raises(VaultContentError):
         content(profiles=(first, first))
-    with patch("masterkey.vault.content.MAX_PROFILES", 1):
-        with pytest.raises(VaultContentError):
-            content(profiles=(first, profile()))
+    with patch("masterkey.vault.content.MAX_PROFILES", 1), pytest.raises(VaultContentError):
+        content(profiles=(first, profile()))
     assert MAX_PROFILES == 10_000
 
 
@@ -305,9 +305,7 @@ def test_serialized_content_size_limit_is_enforced() -> None:
 
 
 def test_format_timestamp_is_utc_seconds() -> None:
-    from datetime import datetime, timezone
+    from datetime import datetime
 
-    assert format_timestamp(datetime(2026, 12, 3, 4, 5, 6, tzinfo=timezone.utc)) == (
-        "2026-12-03T04:05:06Z"
-    )
+    assert format_timestamp(datetime(2026, 12, 3, 4, 5, 6, tzinfo=UTC)) == ("2026-12-03T04:05:06Z")
     assert format_timestamp(datetime(2026, 12, 3, 4, 5, 6)) == "2026-12-03T04:05:06Z"

@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from masterkey.errors import CODE_UNSUPPORTED_ALGORITHM, CODE_UNSUPPORTED_KEYFILE_VERSION
-from masterkey.errors import UnsupportedVersionError
+from masterkey.errors import (
+    CODE_UNSUPPORTED_ALGORITHM,
+    CODE_UNSUPPORTED_KEYFILE_VERSION,
+    UnsupportedVersionError,
+)
 from masterkey.versioning import (
     AlgorithmVersion,
     KeyfileFormatVersion,

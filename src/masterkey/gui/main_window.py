@@ -134,9 +134,10 @@ class MainWindow(QMainWindow):
 
     def _apply_lock_state(self) -> None:
         locked = not self._state.is_unlocked
-        self._status.setText(self._state.status_message or (
-            "Locked. Authenticate with passphrase and keyfile." if locked else "Unlocked."
-        ))
+        self._status.setText(
+            self._state.status_message
+            or ("Locked. Authenticate with passphrase and keyfile." if locked else "Unlocked.")
+        )
 
     def show_status(self, message: str) -> None:
         self._state.status_message = str(message)
@@ -159,7 +160,9 @@ class MainWindow(QMainWindow):
         return False
 
     def _handle_unlock(self) -> None:
-        ok, msg = self._auth.unlock(self._auth_view.passphrase_input.text(), self._auth_view.keyfile_input.text())
+        ok, msg = self._auth.unlock(
+            self._auth_view.passphrase_input.text(), self._auth_view.keyfile_input.text()
+        )
         self._auth_view.clear_sensitive()
         self._auth_view.set_message(msg)
         if ok:
@@ -168,7 +171,9 @@ class MainWindow(QMainWindow):
         self._apply_lock_state()
 
     def _handle_create(self) -> None:
-        ok, msg = self._auth.create_vault(self._auth_view.passphrase_input.text(), self._auth_view.keyfile_input.text())
+        ok, msg = self._auth.create_vault(
+            self._auth_view.passphrase_input.text(), self._auth_view.keyfile_input.text()
+        )
         self._auth_view.clear_sensitive()
         self._auth_view.set_message(msg)
         if ok:
@@ -187,7 +192,9 @@ class MainWindow(QMainWindow):
             account = getattr(p, "account", "")
             self._profiles_view.list.addItem(f"{pid} | {service} | {account}")
             for h in getattr(p, "history", []) or []:
-                self._history_view.list.addItem(f"{pid} v{getattr(h,'profile_version','?')} {getattr(h,'updated_at','')}" )
+                self._history_view.list.addItem(
+                    f"{pid} v{getattr(h, 'profile_version', '?')} {getattr(h, 'updated_at', '')}"
+                )
 
     def _handle_add_profile(self) -> None:
         if not self._require_unlocked():
@@ -199,10 +206,13 @@ class MainWindow(QMainWindow):
                 self._profiles_view.account.text(),
                 policy,
             )
-            self._profiles_view.message.setText(f"Added profile {getattr(profile, 'profile_id', '')}")
+            self._profiles_view.message.setText(
+                f"Added profile {getattr(profile, 'profile_id', '')}"
+            )
             self._refresh_profiles()
         except Exception as exc:
             from masterkey.gui.formatting import safe_error_message
+
             self._profiles_view.message.setText(safe_error_message(exc))
 
     def _handle_remove_profile(self) -> None:
@@ -213,7 +223,11 @@ class MainWindow(QMainWindow):
             self._profiles_view.message.setText("Select a profile to remove.")
             return
         profile_id = item.text().split("|", 1)[0].strip()
-        confirm = QMessageBox.question(self, "Confirm removal", "Remove selected profile and its history from active vault content?")
+        confirm = QMessageBox.question(
+            self,
+            "Confirm removal",
+            "Remove selected profile and its history from active vault content?",
+        )
         if confirm != QMessageBox.StandardButton.Yes:
             return
         try:
@@ -222,6 +236,7 @@ class MainWindow(QMainWindow):
             self._refresh_profiles()
         except Exception as exc:
             from masterkey.gui.formatting import safe_error_message
+
             self._profiles_view.message.setText(safe_error_message(exc))
 
     def _handle_generate(self) -> None:
@@ -248,6 +263,7 @@ class MainWindow(QMainWindow):
     def _handle_clear_generated(self) -> None:
         try:
             from PySide6.QtWidgets import QApplication
+
             app = QApplication.instance()
         except Exception:
             app = None
@@ -263,12 +279,16 @@ class MainWindow(QMainWindow):
 
     def _handle_backup_verify(self) -> None:
         # Verify requires keyfile+passphrase; UI scaffold keeps this explicit/manual.
-        self._backup_view.message.setText("Verify requires unlocked keyfile+passphrase context; use core CLI/service flow in this scaffold.")
+        self._backup_view.message.setText(
+            "Verify requires unlocked keyfile+passphrase context; use core CLI/service flow in this scaffold."
+        )
 
     def _handle_backup_restore(self) -> None:
         if not self._require_unlocked():
             return
-        confirm = QMessageBox.question(self, "Confirm restore", "Restore backup? This replaces vault content after validation.")
+        confirm = QMessageBox.question(
+            self, "Confirm restore", "Restore backup? This replaces vault content after validation."
+        )
         if confirm != QMessageBox.StandardButton.Yes:
             return
         ok, msg = self._backup.restore(self._backup_view.path.text().strip(), confirmed=True)
@@ -292,6 +312,7 @@ class MainWindow(QMainWindow):
             )
         except Exception as exc:
             from masterkey.gui.formatting import safe_error_message
+
             self._security_view.message.setText(safe_error_message(exc))
 
     def closeEvent(self, event: QCloseEvent) -> None:

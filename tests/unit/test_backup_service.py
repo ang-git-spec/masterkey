@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -62,11 +62,11 @@ def test_backup_info_validates_metadata() -> None:
 
 
 def test_unix_seconds_handles_naive_and_out_of_range_values() -> None:
-    aware = datetime(2026, 12, 4, 0, 0, 0, tzinfo=timezone.utc)
+    aware = datetime(2026, 12, 4, 0, 0, 0, tzinfo=UTC)
     naive = datetime(2026, 12, 4, 0, 0, 0)
     assert _unix_seconds(aware) == _unix_seconds(naive)
     with pytest.raises(BackupFormatError):
-        _unix_seconds(datetime(1960, 1, 1, tzinfo=timezone.utc))
+        _unix_seconds(datetime(1960, 1, 1, tzinfo=UTC))
 
 
 def test_backup_envelope_encrypts_and_binds_source_metadata() -> None:
@@ -98,9 +98,7 @@ def test_backup_envelope_encrypts_and_binds_source_metadata() -> None:
 
 
 def _session(root: Path) -> VaultSession:
-    paths = VaultPaths.from_environment(
-        data_home=root / "data", state_home=root / "state"
-    )
+    paths = VaultPaths.from_environment(data_home=root / "data", state_home=root / "state")
     ensure_vault_directories(paths)
     keyfile = synthetic_keyfile()
     content = synthetic_content(created_at=CREATED, updated_at=CREATED)

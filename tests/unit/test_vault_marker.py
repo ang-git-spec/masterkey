@@ -64,7 +64,11 @@ def test_marker_rejects_invalid_fields() -> None:
 
 def test_parse_rejects_unknown_duplicate_and_malformed_markers() -> None:
     with pytest.raises(VaultFormatError):
-        parse_marker(b'{"marker_version":1,"vault_id":"' + VAULT_ID.encode() + b'","generation":7,"updated_unix":1,"extra":1}')
+        parse_marker(
+            b'{"marker_version":1,"vault_id":"'
+            + VAULT_ID.encode()
+            + b'","generation":7,"updated_unix":1,"extra":1}'
+        )
     with pytest.raises(VaultFormatError):
         parse_marker(
             b'{"marker_version":1,"marker_version":1,"vault_id":"'
@@ -98,22 +102,15 @@ def test_marker_relation_covers_every_case() -> None:
     assert marker_relation(marker, vault_id=VAULT_ID, generation=6) == "older"
     assert marker_relation(marker, vault_id=VAULT_ID, generation=7) == "equal"
     assert marker_relation(marker, vault_id=VAULT_ID, generation=8) == "newer"
-    assert marker_relation(
-        marker, vault_id=bytes.fromhex(VAULT_ID), generation=7
-    ) == "equal"
+    assert marker_relation(marker, vault_id=bytes.fromhex(VAULT_ID), generation=7) == "equal"
 
 
 def test_rollback_confirmation_is_required_only_for_older_matching_vault() -> None:
     marker = make_marker(generation=7)
     with pytest.raises(RollbackWarning):
-        require_marker_confirmation(
-            marker, vault_id=VAULT_ID, generation=6, confirmed=False
-        )
+        require_marker_confirmation(marker, vault_id=VAULT_ID, generation=6, confirmed=False)
     assert (
-        require_marker_confirmation(
-            marker, vault_id=VAULT_ID, generation=6, confirmed=True
-        )
-        is True
+        require_marker_confirmation(marker, vault_id=VAULT_ID, generation=6, confirmed=True) is True
     )
     for generation in (7, 8):
         assert (
@@ -123,14 +120,9 @@ def test_rollback_confirmation_is_required_only_for_older_matching_vault() -> No
             is False
         )
     assert (
-        require_marker_confirmation(
-            None, vault_id=VAULT_ID, generation=1, confirmed=False
-        )
-        is False
+        require_marker_confirmation(None, vault_id=VAULT_ID, generation=1, confirmed=False) is False
     )
     assert (
-        require_marker_confirmation(
-            marker, vault_id=OTHER_ID, generation=1, confirmed=False
-        )
+        require_marker_confirmation(marker, vault_id=OTHER_ID, generation=1, confirmed=False)
         is False
     )

@@ -23,7 +23,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import reference_pwdgen as ref  # noqa: E402
+import reference_pwdgen as ref
 
 VECTOR_DIR = Path(__file__).resolve().parents[1] / "v1"
 PROVENANCE = (
@@ -125,8 +125,11 @@ def write_policies() -> None:
     valid = [
         (
             "policy-001",
-            _policy(16, ["upper", "lower", "digits", "symbols"],
-                    {"upper": 1, "lower": 1, "digits": 1, "symbols": 1}),
+            _policy(
+                16,
+                ["upper", "lower", "digits", "symbols"],
+                {"upper": 1, "lower": 1, "digits": 1, "symbols": 1},
+            ),
         ),
         (
             "policy-002",
@@ -134,14 +137,20 @@ def write_policies() -> None:
         ),
         (
             "policy-003",
-            _policy(24, ["upper", "lower"],
-                    {"upper": 2, "lower": 2, "digits": 0, "symbols": 0},
-                    excluded=["A", "b", "!", "!", "\u00e9"]),
+            _policy(
+                24,
+                ["upper", "lower"],
+                {"upper": 2, "lower": 2, "digits": 0, "symbols": 0},
+                excluded=["A", "b", "!", "!", "\u00e9"],
+            ),
         ),
         (
             "policy-004",
-            _policy(128, ["upper", "lower", "digits", "symbols"],
-                    {"upper": 10, "lower": 10, "digits": 10, "symbols": 10}),
+            _policy(
+                128,
+                ["upper", "lower", "digits", "symbols"],
+                {"upper": 10, "lower": 10, "digits": 10, "symbols": 10},
+            ),
         ),
     ]
     for vector_id, policy in valid:
@@ -357,8 +366,11 @@ def write_stream_and_generation() -> None:
             bytes(range(32)),
             "Example Mail",
             "alice@example.invalid",
-            _policy(16, ["upper", "lower", "digits", "symbols"],
-                    {"upper": 1, "lower": 1, "digits": 1, "symbols": 1}),
+            _policy(
+                16,
+                ["upper", "lower", "digits", "symbols"],
+                {"upper": 1, "lower": 1, "digits": 1, "symbols": 1},
+            ),
         ),
         (
             "generation-002",
@@ -374,9 +386,12 @@ def write_stream_and_generation() -> None:
             hashlib.sha256(b"generation-003").digest(),
             "Example Mail",
             "synthetic-account-2",
-            _policy(24, ["upper", "lower", "digits"],
-                    {"upper": 3, "lower": 3, "digits": 2, "symbols": 0},
-                    excluded=["A", "b", "1", "!", "\u00e9"]),
+            _policy(
+                24,
+                ["upper", "lower", "digits"],
+                {"upper": 3, "lower": 3, "digits": 2, "symbols": 0},
+                excluded=["A", "b", "1", "!", "\u00e9"],
+            ),
         ),
         (
             "generation-004",
@@ -384,8 +399,11 @@ def write_stream_and_generation() -> None:
             hashlib.sha256(b"generation-004").digest(),
             "Example Service",
             "synthetic-account-3",
-            _policy(128, ["upper", "lower", "digits", "symbols"],
-                    {"upper": 10, "lower": 10, "digits": 10, "symbols": 10}),
+            _policy(
+                128,
+                ["upper", "lower", "digits", "symbols"],
+                {"upper": 10, "lower": 10, "digits": 10, "symbols": 10},
+            ),
         ),
     ]
     for vector_id, description, key, service_text, account_text, policy_dict in cases:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import socket
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import patch
 
@@ -18,10 +18,10 @@ from masterkey.vault.service import VaultSession
 from tests.support import require_argon2
 from tests.vault_harness import make_harness
 
-DAY_1 = datetime(2026, 12, 1, 9, 0, 0, tzinfo=timezone.utc)
-DAY_2 = datetime(2026, 12, 2, 9, 0, 0, tzinfo=timezone.utc)
-DAY_3 = datetime(2026, 12, 3, 9, 0, 0, tzinfo=timezone.utc)
-DAY_4 = datetime(2026, 12, 4, 9, 0, 0, tzinfo=timezone.utc)
+DAY_1 = datetime(2026, 12, 1, 9, 0, 0, tzinfo=UTC)
+DAY_2 = datetime(2026, 12, 2, 9, 0, 0, tzinfo=UTC)
+DAY_3 = datetime(2026, 12, 3, 9, 0, 0, tzinfo=UTC)
+DAY_4 = datetime(2026, 12, 4, 9, 0, 0, tzinfo=UTC)
 
 
 class _NoNetwork:
@@ -47,9 +47,11 @@ def test_full_vault_workflow_attempts_no_connections() -> None:
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         harness = make_harness(root)
-        with patch.object(socket, "socket", guard.socket), patch.object(
-            socket, "create_connection", guard.create_connection
-        ), patch.object(socket, "getaddrinfo", guard.getaddrinfo):
+        with (
+            patch.object(socket, "socket", guard.socket),
+            patch.object(socket, "create_connection", guard.create_connection),
+            patch.object(socket, "getaddrinfo", guard.getaddrinfo),
+        ):
             session = VaultSession.create(
                 harness.paths, harness.keyfile, harness.passphrase, now=DAY_1
             )
@@ -72,20 +74,15 @@ def test_failure_paths_attempt_no_connections() -> None:
     guard = _NoNetwork()
     with tempfile.TemporaryDirectory() as directory:
         harness = make_harness(Path(directory))
-        session = VaultSession.create(
-            harness.paths, harness.keyfile, harness.passphrase, now=DAY_1
-        )
+        session = VaultSession.create(harness.paths, harness.keyfile, harness.passphrase, now=DAY_1)
         session.lock()
         harness.paths.vault_path.write_bytes(b"corrupt")
-        with patch.object(socket, "socket", guard.socket), patch.object(
-            socket, "create_connection", guard.create_connection
+        with (
+            patch.object(socket, "socket", guard.socket),
+            patch.object(socket, "create_connection", guard.create_connection),
         ):
             with pytest.raises(Exception):
-                VaultSession.unlock(
-                    harness.paths, harness.keyfile, harness.passphrase
-                )
+                VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
             with pytest.raises(Exception):
-                VaultSession.create(
-                    harness.paths, harness.keyfile, harness.passphrase, now=DAY_1
-                )
+                VaultSession.create(harness.paths, harness.keyfile, harness.passphrase, now=DAY_1)
         assert guard.attempts == []

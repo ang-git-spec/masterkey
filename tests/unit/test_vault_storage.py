@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import pytest
 
-from masterkey.errors import CODE_VAULT_IN_USE, MasterKeyError, StorageError
+from masterkey.errors import CODE_VAULT_IN_USE, StorageError
 from masterkey.vault import storage
 from masterkey.vault.storage import (
     VaultPaths,
@@ -53,9 +53,7 @@ def test_paths_resolve_from_explicit_xdg_roots() -> None:
         assert paths.marker_path == state / "last-seen.json"
         assert paths.lock_path == data / "vault.lock"
         assert paths.pre_restore_path == data / "vault.mkvault.pre-restore"
-        assert paths.pre_migration_template == str(
-            data / "vault.mkvault.pre-migration-v{N}"
-        )
+        assert paths.pre_migration_template == str(data / "vault.mkvault.pre-migration-v{N}")
 
 
 def test_paths_use_xdg_environment_and_home_fallbacks() -> None:
@@ -108,9 +106,8 @@ def test_exclusive_advisory_lock_rejects_contention() -> None:
         with acquire_vault_lock(paths):
             assert paths.lock_path.is_file()
             assert _mode(paths.lock_path) == 0o600
-            with pytest.raises(StorageError) as caught:
-                with acquire_vault_lock(paths):
-                    pass
+            with pytest.raises(StorageError) as caught, acquire_vault_lock(paths):
+                pass
             assert caught.value.code == CODE_VAULT_IN_USE
         with acquire_vault_lock(paths):
             pass
@@ -129,9 +126,7 @@ def test_atomic_vault_write_retains_prior_copy_and_temp_cleanup() -> None:
         assert paths.prior_copy_path.read_bytes() == b"first"
         assert _mode(paths.prior_copy_path) == 0o600
         leftovers = [
-            entry.name
-            for entry in paths.vault_path.parent.iterdir()
-            if ".tmp." in entry.name
+            entry.name for entry in paths.vault_path.parent.iterdir() if ".tmp." in entry.name
         ]
         assert leftovers == []
 
@@ -156,9 +151,7 @@ def test_failed_atomic_write_leaves_previous_vault_intact_and_no_temp() -> None:
                 atomic_write_vault(paths, b"second")
         assert paths.vault_path.read_bytes() == b"first"
         leftovers = [
-            entry.name
-            for entry in paths.vault_path.parent.iterdir()
-            if ".tmp." in entry.name
+            entry.name for entry in paths.vault_path.parent.iterdir() if ".tmp." in entry.name
         ]
         assert leftovers == []
 
@@ -172,9 +165,7 @@ def test_backup_write_is_private_and_atomic() -> None:
         assert _mode(path.parent) == 0o700
         atomic_write_backup(path, b"backup-2")
         assert path.read_bytes() == b"backup-2"
-        assert [
-            entry.name for entry in path.parent.iterdir() if ".tmp." in entry.name
-        ] == []
+        assert [entry.name for entry in path.parent.iterdir() if ".tmp." in entry.name] == []
 
 
 def test_arbitrary_file_write_requires_existing_directory() -> None:
@@ -229,9 +220,7 @@ def test_preserve_and_pre_migration_copies_are_exact() -> None:
         assert paths.pre_restore_path.read_bytes() == b"current"
         assert _mode(paths.pre_restore_path) == 0o600
         destination = retain_pre_migration(paths, 1)
-        assert destination == Path(
-            paths.pre_migration_template.format(N=1)
-        )
+        assert destination == Path(paths.pre_migration_template.format(N=1))
         assert destination.read_bytes() == b"current"
         assert _mode(destination) == 0o600
         with pytest.raises(ValueError):
@@ -276,9 +265,8 @@ def test_permission_warnings_and_explicit_fix() -> None:
 
 
 def test_wrong_types_are_rejected() -> None:
-    with pytest.raises(TypeError):
-        with acquire_vault_lock(object()):  # type: ignore[arg-type]
-            pass
+    with pytest.raises(TypeError), acquire_vault_lock(object()):  # type: ignore[arg-type]
+        pass
     with tempfile.TemporaryDirectory() as directory:
         paths = _paths(Path(directory))
         with pytest.raises(TypeError):

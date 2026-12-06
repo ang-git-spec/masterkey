@@ -12,8 +12,8 @@ import pytest
 
 from masterkey.errors import IdentifierError, PolicyError, VaultContentError
 from masterkey.policy.model import PasswordPolicy
-from masterkey.vault import json_strict
 from masterkey.vault import content as content_module
+from masterkey.vault import json_strict
 from masterkey.vault.content import (
     HistorySnapshot,
     PolicyRecord,
@@ -159,11 +159,17 @@ def test_policy_record_rejects_malformed_fields() -> None:
     with pytest.raises(PolicyError):
         PolicyRecord(length=16, categories=valid_categories, minimums=valid_minimums, excluded="ab")  # type: ignore[arg-type]
     with pytest.raises(PolicyError):
-        PolicyRecord(length=16, categories=valid_categories, minimums=valid_minimums, excluded=("ab",))
+        PolicyRecord(
+            length=16, categories=valid_categories, minimums=valid_minimums, excluded=("ab",)
+        )
     with pytest.raises(PolicyError):
-        PolicyRecord(length=16, categories=valid_categories, minimums=valid_minimums, excluded=("\ud800",))
+        PolicyRecord(
+            length=16, categories=valid_categories, minimums=valid_minimums, excluded=("\ud800",)
+        )
     with pytest.raises(PolicyError):
-        PolicyRecord(length=16, categories=valid_categories, minimums=valid_minimums, excluded=("\x00",))
+        PolicyRecord(
+            length=16, categories=valid_categories, minimums=valid_minimums, excluded=("\x00",)
+        )
     monkeypatch = pytest.MonkeyPatch()
     try:
         monkeypatch.setattr(content_module, "POLICY_MAX_EXCLUSIONS", 1)

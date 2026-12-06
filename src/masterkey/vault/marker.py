@@ -83,16 +83,10 @@ def parse_marker(data: bytes | str) -> RollbackMarker:
         obj = json_strict.require_object(raw, where="rollback marker")
         json_strict.require_exact_keys(obj, _MARKER_FIELDS, where="rollback marker")
         return RollbackMarker(
-            marker_version=json_strict.require_int(
-                obj["marker_version"], where="marker_version"
-            ),
+            marker_version=json_strict.require_int(obj["marker_version"], where="marker_version"),
             vault_id=json_strict.require_str(obj["vault_id"], where="vault_id"),
-            generation=json_strict.require_int(
-                obj["generation"], where="generation"
-            ),
-            updated_unix=json_strict.require_int(
-                obj["updated_unix"], where="updated_unix"
-            ),
+            generation=json_strict.require_int(obj["generation"], where="generation"),
+            updated_unix=json_strict.require_int(obj["updated_unix"], where="updated_unix"),
         )
     except VaultFormatError:
         raise

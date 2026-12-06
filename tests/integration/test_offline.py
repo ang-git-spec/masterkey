@@ -49,6 +49,6 @@ def test_core_operations_make_no_network_calls() -> None:
 
 def test_importing_the_package_does_not_open_connections() -> None:
     with patch.object(socket, "create_connection", side_effect=_forbid):
-        import masterkey  # noqa: F401
+        import masterkey
 
         assert masterkey.__all__

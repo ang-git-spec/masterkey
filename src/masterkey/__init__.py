@@ -8,6 +8,14 @@ password from raw ``K_gen`` is exported.
 
 from __future__ import annotations
 
+from masterkey.backup import (
+    BackupInfo,
+    create_backup,
+    export_keyfile,
+    restore_backup,
+    verify_backup,
+    verify_keyfile_backup,
+)
 from masterkey.errors import (
     AuthenticationError,
     BackupAuthenticationError,
@@ -47,14 +55,6 @@ from masterkey.profiles.versioning import (
     plan_profile_change,
 )
 from masterkey.secrets import Passphrase, PassphraseWarning, assess_passphrase
-from masterkey.backup import (
-    BackupInfo,
-    create_backup,
-    export_keyfile,
-    restore_backup,
-    verify_backup,
-    verify_keyfile_backup,
-)
 from masterkey.vault import (
     HistorySnapshot,
     MigrationPlan,

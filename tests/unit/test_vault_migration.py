@@ -71,13 +71,15 @@ def test_missing_file_and_bad_kind_are_refused() -> None:
 def test_downgrade_is_refused_with_a_stable_code() -> None:
     with tempfile.TemporaryDirectory() as directory:
         path = _write(directory, 2)
-        with patch.dict(
-            migration._MIGRATIONS,
-            {("vault", 2): 1},
-            clear=False,
+        with (
+            patch.dict(
+                migration._MIGRATIONS,
+                {("vault", 2): 1},
+                clear=False,
+            ),
+            pytest.raises(UnsupportedVersionError) as caught,
         ):
-            with pytest.raises(UnsupportedVersionError) as caught:
-                plan_migration(path, artifact_kind="vault")
+            plan_migration(path, artifact_kind="vault")
         assert caught.value.code == CODE_MIGRATION_DOWNGRADE
 
 
@@ -90,7 +92,7 @@ def test_oversized_version_probe_is_refused() -> None:
 
 
 def test_no_test_only_legacy_format_is_accepted() -> None:
-    assert TEST_ONLY_LEGACY_VERSIONS == frozenset()
+    assert frozenset() == TEST_ONLY_LEGACY_VERSIONS
 
 
 def test_migrate_vault_reads_v1_without_rewriting() -> None:
@@ -102,9 +104,7 @@ def test_migrate_vault_reads_v1_without_rewriting() -> None:
 
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
-        paths = VaultPaths.from_environment(
-            data_home=root / "data", state_home=root / "state"
-        )
+        paths = VaultPaths.from_environment(data_home=root / "data", state_home=root / "state")
         passphrase = Passphrase.from_text("synthetic passphrase")
         keyfile = create_keyfile(passphrase, root / "synthetic.keyfile")
         session = VaultSession.create(paths, keyfile, passphrase)
