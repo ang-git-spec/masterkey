@@ -1,22 +1,25 @@
 # PROJECT_PROGRESS.md — MasterKey Development Progress
 
-**Last updated**: 2026-12-05
+**Last updated**: 2026-12-06
 **Current phase**: Phase 4 — Desktop Application (Step 4/5 remediation + offscreen GUI tests
-committed; isolated .venv validation green; mypy clean). Phase 3 validation remains blocked.
-**Current step**: Minor cleanup + vault tests committed as `84261b0` (`src/masterkey/errors.py`,
-`src/masterkey/gui/main_window.py`, `tests/unit/test_vault_content_extra.py`,
-`tests/unit/test_vault_storage_extra.py`). Isolated `./.venv` (CPython 3.12.16, Unicode 15.0.0):
-`compileall` PASS; `mypy src` PASS (`0 issues in 72 source files`); `QT_QPA_PLATFORM=offscreen
-PYTHONPATH=src pytest -q` PASS (`398 passed, 0 failed, 0 skipped`); coverage `87.17%` vs `90%`
-fail-under (threshold unchanged). Authoritative closure still blocked.
+committed; isolated .venv validation green; coverage above threshold; mypy clean). Phase 3
+validation remains blocked.
+**Current step**: Targeted coverage tests committed as `92f56d0`
+(`tests/gui/test_gui_services_offscreen.py`,
+`tests/unit/test_vault_content_validation_extra.py`,
+`tests/unit/test_vault_storage_validation_extra.py`). Isolated `./.venv` (CPython 3.12.16,
+Unicode 15.0.0): `compileall` PASS; `mypy src` PASS (`0 issues in 72 source files`);
+`QT_QPA_PLATFORM=offscreen PYTHONPATH=src pytest -q` PASS (`425 passed, 0 failed, 0 skipped`);
+coverage `94.03%` vs `90%` fail-under (threshold unchanged). Authoritative closure still
+blocked by the open items below.
 **Current branch**: `main` (feature branches not yet created)
-**Last successful validation**: 2026-12-05 — isolated `./.venv` (CPython 3.12.16 / Unicode
+**Last successful validation**: 2026-12-06 — isolated `./.venv` (CPython 3.12.16 / Unicode
 15.0.0): `python -m compileall -q src tests` PASS; `mypy src` PASS (`0 issues in 72 source
-files`); `QT_QPA_PLATFORM=offscreen PYTHONPATH=src pytest -q` PASS (`398 passed, 0 failed, 0
-skipped`); coverage `87.17%` vs `90%` fail-under (threshold unchanged). Prior 2026-12-03
+files`); `QT_QPA_PLATFORM=offscreen PYTHONPATH=src pytest -q` PASS (`425 passed, 0 failed, 0
+skipped`); coverage `94.03%` vs `90%` fail-under (threshold unchanged). Prior 2026-12-03
 offline Feature 002 evidence unchanged (296 passed, 0 failed, 88 env-dependent skips).
-**Last confirmed commit**: `84261b0` — `Tidy storage error message and add vault tests`
-**Repository state**: `HEAD` is `84261b0`. This progress update is being committed. No push has
+**Last confirmed commit**: `92f56d0` — `Add targeted tests raising coverage above 90 percent`
+**Repository state**: `HEAD` is `92f56d0`. This progress update is being committed. No push has
 occurred.
 
 ## Phase 1 — Project Foundation
@@ -205,7 +208,7 @@ Feature 002 task execution record:
 | T060–T061 | Complete | Secret-canary, offline, permission, and fault-injection tests |
 | T062 | Complete (documentation) | Final Feature 002 status consolidated in this file, `PROJECT_SPEC.md`, and docs; T064 validation remains open |
 | T063 | Complete (documentation) | Feature 002 traceability matrix and non-claims added to `docs/threat-model.md`; T064 validation remains open |
-| T064 | **Open / blocked** | FR-026 lock-scope gap remediated in code (exclusive advisory lock now held across full read-modify-write cycle in VaultSession mutation paths: `add_profile`, `update_profile`, `remove_profile`, `set_preferences`, `save`, `replace_keyfile`; contention returns clear "vault is in use" error). Offline suite and `compileall` pass; pytest-cov, Ruff, mypy, `pip-audit`, `detect-secrets`, CPython 3.12, and Unicode 15.0.0 are unavailable |
+| T064 | **Open / blocked** | FR-026 lock-scope gap remediated in code (exclusive advisory lock now held across full read-modify-write cycle in VaultSession mutation paths: `add_profile`, `update_profile`, `remove_profile`, `set_preferences`, `save`, `replace_keyfile`; contention returns clear "vault is in use" error). Isolated `./.venv` now supplies pytest-cov, Ruff, mypy, `pip-audit`, CPython 3.12.16, and Unicode 15.0.0. Project line coverage is 94.03% (above the 90% gate), but T064 remains open pending full 100% branch coverage for `vault/`/`backup/` and final authoritative closure evidence |
 | T065 | Complete | `specs/002-encrypted-vault-backup/release-review.md` created with evidence and blockers |
 
 Validation evidence:
@@ -221,9 +224,10 @@ Validation evidence:
 
 Pending for this phase:
 
-- T064 remains open: authoritative pytest/coverage/Ruff/mypy/`pip-audit`/`detect-secrets`
-  run on CPython 3.12.x with Unicode 15.0.0 and `argon2-cffi`; 90% project line coverage and
-  100% branch coverage for `vault/` and `backup/` cannot be measured without `pytest-cov`.
+- T064 remains open: authoritative pytest/coverage/Ruff/mypy/`pip-audit` evidence now runs in
+  isolated CPython 3.12.16 / Unicode 15.0.0 with `argon2-cffi`; project line coverage is
+  `94.03%` (above `90%`), but full `100%` branch coverage for `vault/` and `backup/` and final
+  closure evidence are still pending.
 - FR-026 lock-scope gap: code remediation completed (May 2026). Exclusive advisory lock now held across full read-modify-write cycle in VaultSession mutation paths. Contention returns clear "vault is in use" error via `StorageError(code=CODE_VAULT_IN_USE)`. Full validation still blocked by CPython 3.14.4/Unicode 16.0.0 environment and absent dev tools.
 - Feature 001 T003 (hash-checked lock files), T043 (production timing), T055 (final sync),
   and T056 (full validation) remain blocked.
@@ -371,12 +375,13 @@ hashes are recorded only after confirmation.
 ## Current Position and Next Action
 
 - Phase 4 (Desktop Application) Step 4/5 remediation/tests are committed as `cb6faff`,
-  `0d99728`, `7f124f8`, and `84261b0` (`main`). GUI boundary/typing cleanup + content-version
-  taxonomy alignment + test fixes landed; core mypy errors (22) resolved; offscreen GUI tests
-  and focused vault storage/content tests added; minor non-security cleanup (generic StorageError
-  message, MainWindow copy handler). Isolated `.venv` (CPython 3.12.16/Unicode 15.0.0): compileall
-  PASS, mypy PASS (`0 issues in 72 source files`), pytest PASS (`398 passed`), coverage `87.17%`
-  vs `90%` fail-under (threshold unchanged). GUI runtime/UX validation on a real display is not
+  `0d99728`, `7f124f8`, `84261b0`, and `92f56d0` (`main`). GUI boundary/typing cleanup +
+  content-version taxonomy alignment + test fixes landed; core mypy errors (22) resolved;
+  offscreen GUI tests and focused vault storage/content tests added; minor non-security cleanup
+  (generic StorageError message, MainWindow copy handler); targeted GUI/content/storage coverage
+  tests added. Isolated `.venv` (CPython 3.12.16/Unicode 15.0.0): compileall PASS, mypy PASS
+  (`0 issues in 72 source files`), pytest PASS (`425 passed`), coverage `94.03%` vs `90%`
+  fail-under (threshold unchanged). GUI runtime/UX validation on a real display is not
   complete.
 - Phase 3 remains blocked for authoritative validation: Feature 001 and Feature 002 are
   implemented and offline-validated, but environment/tooling blockers remain open.
@@ -385,7 +390,7 @@ hashes are recorded only after confirmation.
 - The constitution and all required repository documents exist: `README.md`, `LICENSE`,
   `SECURITY.md`, `CONTRIBUTING.md`, `AGENTS.md`, `PROJECT_SPEC.md`, `PROJECT_PROGRESS.md`,
   `AI_WORKFLOW.md`, and `CHANGELOG.md`.
-- `HEAD` is `84261b0` (local `main`); no push has occurred.
+- `HEAD` is `92f56d0` (local `main`); no push has occurred.
 - Feature 001: 58 of 62 tasks complete. T003 (lock files), T043 (production timing), T055
   (final sync), and T056 (full validation) remain blocked or partial.
 - Feature 002: T001–T063 and T065 complete; T064 remains open because pytest-cov, Ruff, mypy,
@@ -394,13 +399,18 @@ hashes are recorded only after confirmation.
 - Feature 003: spec/plan/research/data-model/tasks/checklist/contracts artifacts exist under
   `specs/003-desktop-application/`; GUI scaffolding code exists under `src/masterkey/gui/`
   (runtime-unvalidated). Further implementation/validation requires explicit owner direction.
-- Open blockers (unchanged): T064 and Feature 001 T003/T043/T055/T056 remain open. System Python
-  is CPython 3.14.4 / Unicode 16.0.0 (mismatch); isolated `./.venv` provides CPython 3.12.16 /
-  Unicode 15.0.0 for local validation. Coverage is `87.17%` vs `90%` fail-under (gap remains).
-  Remaining ruff lint/format debt and 9 pip-audit advisories (`cryptography==46.0.7`,
-  `pytest==8.4.2`, deferred pending explicit upgrade review) remain open. Full GUI runtime/UX
-  validation on a real display incomplete. Independent cryptographic and source-code security
-  review remains pending before real-world credential use.
+- Open blockers: T064 and Feature 001 T003/T043/T055/T056 remain open. System Python is
+  CPython 3.14.4 / Unicode 16.0.0 (mismatch); isolated `./.venv` provides CPython 3.12.16 /
+  Unicode 15.0.0 for local validation. Coverage is `94.03%`, now above the unchanged `90%`
+  fail-under. Remaining ruff lint/format debt (last observed: `ruff check src tests` 321 errors;
+  `ruff format --check .` 52 files would reformat) and 9 pip-audit advisories
+  (`cryptography==46.0.7`, `pytest==8.4.2`, deferred pending explicit upgrade review) remain
+  open. Full GUI runtime/UX validation on a real display is incomplete. Independent
+  cryptographic and source-code security review remains pending before real-world credential
+  use. Two minor GUI robustness quirks also remain open: `gui/formatting.safe_error_message`
+  reads `exc.message` instead of `MasterKeyError.user_message`, and
+  `gui/services/backup_service.export_keyfile_bytes` can let `parent.mkdir` raise
+  `FileExistsError` outside its `OSError` to `StorageError` wrapper.
 - Offline evidence: Feature 001 164 passed/0 failed/22 skipped; Feature 002 296
   passed/0 failed/88 skipped; 47 Feature 001 vectors and 13 Feature 002 vectors cross-validated;
   `compileall` clean.
