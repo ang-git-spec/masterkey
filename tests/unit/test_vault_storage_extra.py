@@ -77,13 +77,13 @@ def test_cleanup_recovery_and_preserve_helpers(tmp_path: Path) -> None:
     assert paths.pre_restore_path in cands
     assert paths.prior_copy_path not in cands  # not created
 
+    paths2 = _paths(tmp_path / "other")
+    ensure_vault_directories(paths2)
     with pytest.raises(StorageError):
-        paths2 = _paths(tmp_path / "other")
-        ensure_vault_directories(paths2)
         preserve_pre_restore(paths2)
+    paths3 = _paths(tmp_path / "other2")
+    ensure_vault_directories(paths3)
     with pytest.raises(StorageError):
-        paths3 = _paths(tmp_path / "other2")
-        ensure_vault_directories(paths3)
         retain_pre_migration(paths3, 3)
 
 
@@ -98,7 +98,7 @@ def test_permission_warnings_and_fix(tmp_path: Path) -> None:
     fix_permissions(paths.vault_path)
     assert stat.S_IMODE(paths.vault_path.stat().st_mode) == 0o600
 
-    os.chmod(paths.backup_dir, 0o755)
+    os.chmod(paths.backup_dir, 0o755)  # noqa: S103 - intentional permissive mode under test
     warnings2 = permission_warnings(paths)
     assert paths.backup_dir in warnings2
     fix_permissions(paths.backup_dir)

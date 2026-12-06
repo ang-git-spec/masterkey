@@ -154,9 +154,11 @@ def test_oversized_vault_is_rejected_before_decryption() -> None:
         harness = make_harness(Path(directory))
         session = _create(harness)
         session.lock()
-        with patch("masterkey.vault.service.VAULT_MAX_FILE_BYTES", 16):
-            with pytest.raises(VaultFormatError):
-                _unlock(harness)
+        with (
+            patch("masterkey.vault.service.VAULT_MAX_FILE_BYTES", 16),
+            pytest.raises(VaultFormatError),
+        ):
+            _unlock(harness)
         assert VAULT_MAX_FILE_BYTES >= 24 * 1024 * 1024
 
 

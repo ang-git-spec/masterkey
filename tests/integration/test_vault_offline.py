@@ -12,6 +12,7 @@ import pytest
 
 from masterkey.backup.keyfile_export import export_keyfile
 from masterkey.backup.service import create_backup, restore_backup, verify_backup
+from masterkey.errors import StorageError, VaultFormatError
 from masterkey.policy.model import PasswordPolicy
 from masterkey.vault.migration import migrate_vault
 from masterkey.vault.service import VaultSession
@@ -81,8 +82,8 @@ def test_failure_paths_attempt_no_connections() -> None:
             patch.object(socket, "socket", guard.socket),
             patch.object(socket, "create_connection", guard.create_connection),
         ):
-            with pytest.raises(Exception):
+            with pytest.raises(VaultFormatError):
                 VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
-            with pytest.raises(Exception):
+            with pytest.raises(StorageError):
                 VaultSession.create(harness.paths, harness.keyfile, harness.passphrase, now=DAY_1)
         assert guard.attempts == []

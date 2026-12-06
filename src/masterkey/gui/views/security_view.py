@@ -9,7 +9,10 @@ except ModuleNotFoundError as exc:  # pragma: no cover
 
 
 class SecurityView(QWidget):
+    """Widget for editing clipboard, lock, and reveal timeouts."""
+
     def __init__(self) -> None:
+        """Build the security settings form."""
         super().__init__()
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("<h3>Security Settings</h3>"))

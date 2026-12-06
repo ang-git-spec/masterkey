@@ -86,9 +86,11 @@ def test_downgrade_is_refused_with_a_stable_code() -> None:
 def test_oversized_version_probe_is_refused() -> None:
     with tempfile.TemporaryDirectory() as directory:
         path = _write(directory, 1)
-        with patch("masterkey.vault.migration.VAULT_MAX_FILE_BYTES", 4):
-            with pytest.raises(UnsupportedVersionError):
-                plan_migration(path, artifact_kind="vault")
+        with (
+            patch("masterkey.vault.migration.VAULT_MAX_FILE_BYTES", 4),
+            pytest.raises(UnsupportedVersionError),
+        ):
+            plan_migration(path, artifact_kind="vault")
 
 
 def test_no_test_only_legacy_format_is_accepted() -> None:

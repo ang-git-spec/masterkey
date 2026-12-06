@@ -6,6 +6,7 @@ written file is re-read and its structure and integrity tag are verified before 
 
 from __future__ import annotations
 
+import contextlib
 from pathlib import Path
 
 from masterkey.errors import AuthenticationError, KeyfileFormatError
@@ -45,10 +46,8 @@ def export_keyfile(
             if not result.ok:
                 raise AuthenticationError()
     except Exception:
-        try:
+        with contextlib.suppress(FileNotFoundError):
             destination.unlink()
-        except FileNotFoundError:
-            pass
         raise
 
 

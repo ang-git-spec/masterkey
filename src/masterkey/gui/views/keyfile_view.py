@@ -17,7 +17,10 @@ except ModuleNotFoundError as exc:  # pragma: no cover
 
 
 class KeyfileView(QWidget):
+    """Widget for keyfile export and import/verification."""
+
     def __init__(self) -> None:
+        """Build the keyfile form."""
         super().__init__()
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("<h3>Keyfile Export / Import</h3>"))

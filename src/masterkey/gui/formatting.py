@@ -33,6 +33,7 @@ def safe_error_message(exc: BaseException) -> str:
 
 
 def safe_error_code(exc: BaseException) -> str | None:
+    """Return the stable error code for a MasterKey error, or ``None``."""
     if isinstance(exc, MasterKeyError):
         code = getattr(exc, "code", None)
         if isinstance(code, str):

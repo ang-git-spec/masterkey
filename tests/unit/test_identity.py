@@ -65,11 +65,13 @@ def test_canonicalization_rejection_vectors() -> None:
         inputs = vector["inputs"]
         expected = vector["expected"]["error_code"]
         service, account = inputs["service"], inputs["account"]
+        target, value = (
+            (canonicalize_account, account)
+            if expected == "ID_TOO_LONG" and len(account) > 320
+            else (canonicalize_service, service)
+        )
         with pytest.raises(IdentifierError) as caught:
-            if expected == "ID_TOO_LONG" and len(account) > 320:
-                canonicalize_account(account)
-            else:
-                canonicalize_service(service)
+            target(value)
         assert caught.value.code == expected
 
 

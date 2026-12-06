@@ -69,6 +69,12 @@ class Passphrase:
     __slots__ = ("_buffer", "_closed")
 
     def __init__(self, buffer: bytearray) -> None:
+        """Initialize from internal NFC UTF-8 bytes.
+
+        Parameters:
+            buffer: Internal NFC UTF-8 bytes. Use :meth:`from_text` instead of calling
+                the constructor directly.
+        """
         self._buffer = buffer
         self._closed = False
 

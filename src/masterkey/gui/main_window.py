@@ -37,6 +37,11 @@ class MainWindow(QMainWindow):
     """Main navigation shell (vault, backup, profiles, security, help)."""
 
     def __init__(self, state: AppState) -> None:
+        """Initialize the main window and its controllers and views.
+
+        Parameters:
+            state: Shared application state for the GUI session.
+        """
         super().__init__()
         self._state = state
         self._auth = AuthController(state)
@@ -106,9 +111,15 @@ class MainWindow(QMainWindow):
 
     @property
     def state(self) -> AppState:
+        """Return the shared application state."""
         return self._state
 
     def navigate(self, section: str) -> None:
+        """Switch to the named section, ignoring unknown names.
+
+        Parameters:
+            section: Section name such as ``vault``, ``backup``, or ``profiles``.
+        """
         key = section.lower()
         if key not in self._views:
             return
@@ -140,10 +151,16 @@ class MainWindow(QMainWindow):
         )
 
     def show_status(self, message: str) -> None:
+        """Record and display a non-secret status message.
+
+        Parameters:
+            message: Status text to show.
+        """
         self._state.status_message = str(message)
         self._status.setText(str(message))
 
     def lock_ui(self) -> None:
+        """Lock the vault and clear every sensitive UI field."""
         self._auth.lock()
         self._auth_view.clear_sensitive()
         self._generate_view.output.clear()
@@ -274,13 +291,14 @@ class MainWindow(QMainWindow):
     def _handle_backup_create(self) -> None:
         if not self._require_unlocked():
             return
-        ok, msg = self._backup.create()
+        _ok, msg = self._backup.create()
         self._backup_view.message.setText(msg)
 
     def _handle_backup_verify(self) -> None:
         # Verify requires keyfile+passphrase; UI scaffold keeps this explicit/manual.
         self._backup_view.message.setText(
-            "Verify requires unlocked keyfile+passphrase context; use core CLI/service flow in this scaffold."
+            "Verify requires unlocked keyfile+passphrase context; "
+            "use core CLI/service flow in this scaffold."
         )
 
     def _handle_backup_restore(self) -> None:
@@ -297,7 +315,7 @@ class MainWindow(QMainWindow):
             self._refresh_profiles()
 
     def _handle_keyfile_import(self) -> None:
-        ok, _kf, msg = self._keyfiles.import_verify(self._keyfile_view.path.text().strip())
+        _ok, _kf, msg = self._keyfiles.import_verify(self._keyfile_view.path.text().strip())
         self._keyfile_view.message.setText(msg)
 
     def _handle_save_settings(self) -> None:
@@ -308,13 +326,19 @@ class MainWindow(QMainWindow):
                 self._security_view.reveal_timeout_seconds.value(),
             )
             self._security_view.message.setText(
-                f"Saved (clipboard={s.clipboard_clear_seconds}, lock={s.lock_timeout_seconds}, reveal={s.reveal_timeout_seconds})."
+                f"Saved (clipboard={s.clipboard_clear_seconds}, "
+                f"lock={s.lock_timeout_seconds}, reveal={s.reveal_timeout_seconds})."
             )
         except Exception as exc:
             from masterkey.gui.formatting import safe_error_message
 
             self._security_view.message.setText(safe_error_message(exc))
 
-    def closeEvent(self, event: QCloseEvent) -> None:
+    def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt override name
+        """Lock the vault before the window closes.
+
+        Parameters:
+            event: The Qt close event.
+        """
         self.lock_ui()
         super().closeEvent(event)

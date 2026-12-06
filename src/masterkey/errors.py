@@ -42,7 +42,7 @@ CODE_KEYFILE_INTEGRITY: Final[str] = "KEYFILE_INTEGRITY"
 CODE_STORAGE_ERROR: Final[str] = "STORAGE_ERROR"
 CODE_PROFILE_CONFIRMATION_REQUIRED: Final[str] = "PROFILE_CONFIRMATION_REQUIRED"
 CODE_INTERNAL_STREAM_ERROR: Final[str] = "INTERNAL_STREAM_ERROR"
-CODE_PASSPHRASE_INVALID: Final[str] = "PASSPHRASE_INVALID"
+CODE_PASSPHRASE_INVALID: Final[str] = "PASSPHRASE_INVALID"  # noqa: S105 - error code, not a credential
 
 # Feature 002 codes
 CODE_VAULT_FORMAT: Final[str] = "VAULT_FORMAT"
@@ -104,6 +104,12 @@ class MasterKeyError(Exception):
     default_message: str = "The operation failed."
 
     def __init__(self, code: str | None = None, message: str | None = None) -> None:
+        """Initialize the error with an optional stable code and fixed message.
+
+        Parameters:
+            code: Stable machine-readable error code; defaults to ``default_code``.
+            message: Fixed user-facing message; defaults to ``default_message``.
+        """
         self.code = code if code is not None else self.default_code
         self.user_message = message if message is not None else self.default_message
         super().__init__(self.user_message)
@@ -131,6 +137,14 @@ class IdentifierError(MasterKeyError):
     default_message = IDENTIFIER_MESSAGES[CODE_ID_EMPTY]
 
     def __init__(self, code: str) -> None:
+        """Initialize the error from a known identifier error code.
+
+        Parameters:
+            code: One of the codes in ``IDENTIFIER_MESSAGES``.
+
+        Raises:
+            ValueError: If ``code`` is not a known identifier error code.
+        """
         if code not in IDENTIFIER_MESSAGES:
             raise ValueError("unknown identifier error code")
         super().__init__(code=code, message=IDENTIFIER_MESSAGES[code])
@@ -147,6 +161,14 @@ class PolicyError(MasterKeyError):
     default_message = POLICY_MESSAGES[CODE_POLICY_TYPE]
 
     def __init__(self, code: str) -> None:
+        """Initialize the error from a known policy error code.
+
+        Parameters:
+            code: One of the codes in ``POLICY_MESSAGES``.
+
+        Raises:
+            ValueError: If ``code`` is not a known policy error code.
+        """
         if code not in POLICY_MESSAGES:
             raise ValueError("unknown policy error code")
         super().__init__(code=code, message=POLICY_MESSAGES[code])
@@ -217,7 +239,7 @@ class VaultContentError(MasterKeyError):
     default_message = "The vault contents are damaged."
 
 
-class RollbackWarning(MasterKeyError):
+class RollbackWarning(MasterKeyError):  # noqa: N818 - public API name; renaming breaks contracts
     """Raised when a vault is older than the last generation recorded locally.
 
     This is a best-effort warning only. The unauthenticated marker does not provide

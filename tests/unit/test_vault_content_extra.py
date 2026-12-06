@@ -25,7 +25,12 @@ def test_parse_content_rejects_invalid_json_and_wrong_types() -> None:
 
 def test_parse_content_rejects_unsupported_version() -> None:
     # minimal-ish object but wrong version
-    bad = b'{"content_version":2,"vault_id":"00000000000000000000000000000000","generation":1,"backup_counter":0,"created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z","profiles":[],"preferences":{}}'
+    bad = (
+        b'{"content_version":2,"vault_id":"00000000000000000000000000000000",'
+        b'"generation":1,"backup_counter":0,'
+        b'"created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z",'
+        b'"profiles":[],"preferences":{}}'
+    )
     with pytest.raises(UnsupportedVersionError) as exc:
         parse_content(bad)
     assert exc.value.code == "UNSUPPORTED_CONTENT_VERSION"

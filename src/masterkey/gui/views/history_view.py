@@ -9,7 +9,10 @@ except ModuleNotFoundError as exc:  # pragma: no cover
 
 
 class HistoryView(QWidget):
+    """Widget listing a profile's derivation-relevant history."""
+
     def __init__(self) -> None:
+        """Build the history view."""
         super().__init__()
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("<h3>Profile History</h3>"))

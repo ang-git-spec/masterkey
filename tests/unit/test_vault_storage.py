@@ -73,11 +73,13 @@ def test_paths_use_xdg_environment_and_home_fallbacks() -> None:
             for key, value in os.environ.items()
             if key not in {"XDG_DATA_HOME", "XDG_STATE_HOME"}
         }
-        with patch.dict(os.environ, environment, clear=True):
-            with patch.object(Path, "home", return_value=root):
-                paths = VaultPaths.from_environment()
-                assert paths.vault_path == root / ".local/share/masterkey/vault.mkvault"
-                assert paths.marker_path == root / ".local/state/masterkey/last-seen.json"
+        with (
+            patch.dict(os.environ, environment, clear=True),
+            patch.object(Path, "home", return_value=root),
+        ):
+            paths = VaultPaths.from_environment()
+            assert paths.vault_path == root / ".local/share/masterkey/vault.mkvault"
+            assert paths.marker_path == root / ".local/state/masterkey/last-seen.json"
 
 
 def test_private_directories_are_created_with_0700() -> None:
@@ -146,9 +148,11 @@ def test_failed_atomic_write_leaves_previous_vault_intact_and_no_temp() -> None:
         paths = _paths(Path(directory))
         ensure_vault_directories(paths)
         atomic_write_vault(paths, b"first")
-        with patch("masterkey.vault.storage.os.replace", side_effect=OSError("boom")):
-            with pytest.raises(StorageError):
-                atomic_write_vault(paths, b"second")
+        with (
+            patch("masterkey.vault.storage.os.replace", side_effect=OSError("boom")),
+            pytest.raises(StorageError),
+        ):
+            atomic_write_vault(paths, b"second")
         assert paths.vault_path.read_bytes() == b"first"
         leftovers = [
             entry.name for entry in paths.vault_path.parent.iterdir() if ".tmp." in entry.name
@@ -258,7 +262,7 @@ def test_permission_warnings_and_explicit_fix() -> None:
     with tempfile.TemporaryDirectory() as directory:
         paths = _paths(Path(directory))
         ensure_vault_directories(paths)
-        os.chmod(paths.backup_dir, 0o755)
+        os.chmod(paths.backup_dir, 0o755)  # noqa: S103 - intentional permissive mode under test
         assert paths.backup_dir in permission_warnings(paths)
         fix_permissions(paths.backup_dir)
         assert _mode(paths.backup_dir) == 0o700

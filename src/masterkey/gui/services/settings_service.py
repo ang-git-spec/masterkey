@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 from dataclasses import dataclass
@@ -14,6 +15,14 @@ DEFAULT_REVEAL_TIMEOUT_SECONDS = 15
 
 @dataclass(frozen=True)
 class UiSettings:
+    """Non-secret UI security settings.
+
+    Attributes:
+        clipboard_clear_seconds: Seconds before the clipboard is cleared.
+        lock_timeout_seconds: Idle seconds before the vault locks.
+        reveal_timeout_seconds: Seconds a revealed secret stays visible.
+    """
+
     clipboard_clear_seconds: int = DEFAULT_CLIPBOARD_CLEAR_SECONDS
     lock_timeout_seconds: int = DEFAULT_LOCK_TIMEOUT_SECONDS
     reveal_timeout_seconds: int = DEFAULT_REVEAL_TIMEOUT_SECONDS
@@ -26,19 +35,27 @@ def _config_path() -> Path:
 
 
 def _validate(settings: UiSettings) -> UiSettings:
-    c = int(settings.clipboard_clear_seconds)
-    l = int(settings.lock_timeout_seconds)
-    r = int(settings.reveal_timeout_seconds)
-    if not (0 <= c <= 3600):
+    clipboard = int(settings.clipboard_clear_seconds)
+    lock = int(settings.lock_timeout_seconds)
+    reveal = int(settings.reveal_timeout_seconds)
+    if not (0 <= clipboard <= 3600):
         raise ValueError("clipboard_clear_seconds must be between 0 and 3600")
-    if not (0 <= l <= 86400):
+    if not (0 <= lock <= 86400):
         raise ValueError("lock_timeout_seconds must be between 0 and 86400")
-    if not (0 <= r <= 3600):
+    if not (0 <= reveal <= 3600):
         raise ValueError("reveal_timeout_seconds must be between 0 and 3600")
-    return UiSettings(c, l, r)
+    return UiSettings(clipboard, lock, reveal)
 
 
 def load_settings(path: Path | None = None) -> UiSettings:
+    """Load UI settings, falling back to defaults on any read or parse failure.
+
+    Parameters:
+        path: Optional settings path; defaults to the XDG configuration location.
+
+    Returns:
+        The validated settings, or defaults when nothing valid is stored.
+    """
     target = path or _config_path()
     try:
         data = json.loads(target.read_text(encoding="utf-8"))
@@ -67,6 +84,18 @@ def load_settings(path: Path | None = None) -> UiSettings:
 
 
 def save_settings(settings: UiSettings, path: Path | None = None) -> Path:
+    """Validate and atomically persist UI settings with mode ``0600``.
+
+    Parameters:
+        settings: Settings to save.
+        path: Optional settings path; defaults to the XDG configuration location.
+
+    Returns:
+        The path that was written.
+
+    Raises:
+        ValueError: If a setting is out of its supported range.
+    """
     target = path or _config_path()
     valid = _validate(settings)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -85,8 +114,7 @@ def save_settings(settings: UiSettings, path: Path | None = None) -> Path:
         encoding="utf-8",
     )
     os.replace(tmp, target)
-    try:
+    # Best effort: settings are non-secret, but mode 0600 is still preferred.
+    with contextlib.suppress(OSError):
         os.chmod(target, 0o600)
-    except OSError:
-        pass
     return target

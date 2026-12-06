@@ -6,6 +6,7 @@ vault content to disk, logs, or diagnostics.
 
 from __future__ import annotations
 
+import contextlib
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -27,6 +28,7 @@ class AppState:
 
     @property
     def is_unlocked(self) -> bool:
+        """Return ``True`` when a vault session is held."""
         return self.vault_session is not None
 
     def set_sensitive_field(self, name: str, value: Any) -> None:
@@ -34,6 +36,7 @@ class AppState:
         self._sensitive_fields[name] = value
 
     def get_sensitive_field(self, name: str, default: Any = None) -> Any:
+        """Return a transient sensitive UI value held in memory."""
         return self._sensitive_fields.get(name, default)
 
     def clear_sensitive(self) -> None:
@@ -47,9 +50,7 @@ class AppState:
         if session is not None:
             lock = getattr(session, "lock", None)
             if callable(lock):
-                try:
+                # Locking must not raise into UI shutdown paths; state is already cleared.
+                with contextlib.suppress(Exception):
                     lock()
-                except Exception:
-                    # Locking must not raise into UI shutdown paths; state is already cleared.
-                    pass
         self.status_message = "Locked. Authenticate with passphrase and keyfile."

@@ -68,7 +68,8 @@ def test_fresh_process_regeneration_is_identical() -> None:
     )
     outputs = []
     for _ in range(2):
-        completed = subprocess.run(
+        # Fixed argv, no shell, local interpreter only: no untrusted input is executed.
+        completed = subprocess.run(  # noqa: S603
             [sys.executable, "-c", script],
             cwd=REPO_ROOT,
             env=environment,

@@ -85,15 +85,14 @@ def test_add_profile_supports_explicit_identifier_and_rejects_bad_types() -> Non
 
 def test_profile_limit_is_enforced() -> None:
     content = synthetic_content(profiles=(synthetic_profile(),))
-    with patch("masterkey.vault.profile_store.MAX_PROFILES", 1):
-        with pytest.raises(VaultContentError):
-            add_profile(
-                content,
-                "Another",
-                "bob@example.invalid",
-                PasswordPolicy(),
-                now=CREATED,
-            )
+    with patch("masterkey.vault.profile_store.MAX_PROFILES", 1), pytest.raises(VaultContentError):
+        add_profile(
+            content,
+            "Another",
+            "bob@example.invalid",
+            PasswordPolicy(),
+            now=CREATED,
+        )
 
 
 def test_duplicate_detection_uses_canonical_bytes_and_keeps_display_text() -> None:
@@ -164,7 +163,7 @@ def test_derivation_relevant_update_needs_confirmation_and_bumps_version() -> No
 def test_display_only_update_keeps_version_and_history() -> None:
     with unicode_gate_open():
         content = _content_with_profile()
-        updated, profile = update_profile(
+        _updated, profile = update_profile(
             content,
             PROFILE_ID,
             service="example mail",

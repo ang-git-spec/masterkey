@@ -95,17 +95,21 @@ def test_backup_decryption_uses_backup_error_type() -> None:
 
 
 def test_nonce_source_failure_aborts_encryption() -> None:
-    with patch("masterkey.vault.crypto.secrets.token_bytes", side_effect=OSError("no rng")):
-        with pytest.raises(NonceError):
-            encrypt_vault_content(KEY, PLAINTEXT, AAD)
+    with (
+        patch("masterkey.vault.crypto.secrets.token_bytes", side_effect=OSError("no rng")),
+        pytest.raises(NonceError),
+    ):
+        encrypt_vault_content(KEY, PLAINTEXT, AAD)
 
 
 def test_duplicate_nonce_detection_aborts_before_returning_ciphertext() -> None:
     nonce = bytes(range(12))
     encrypt_vault_content(KEY, PLAINTEXT, AAD, nonce=nonce)
-    with patch("masterkey.vault.crypto.secrets.token_bytes", return_value=nonce):
-        with pytest.raises(NonceError):
-            encrypt_backup_content(KEY, PLAINTEXT, AAD)
+    with (
+        patch("masterkey.vault.crypto.secrets.token_bytes", return_value=nonce),
+        pytest.raises(NonceError),
+    ):
+        encrypt_backup_content(KEY, PLAINTEXT, AAD)
 
 
 def test_key_and_nonce_shapes_are_validated() -> None:

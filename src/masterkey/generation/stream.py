@@ -89,6 +89,13 @@ class KeyStream:
     """
 
     def __init__(self, k_gen: bytes, ctx: bytes, phase: int) -> None:
+        """Initialize the stream for one generation phase.
+
+        Parameters:
+            k_gen: 32-byte generation subkey.
+            ctx: Encoded generation context.
+            phase: ``0x01`` for fill or ``0x02`` for shuffle.
+        """
         self._k_gen = k_gen
         self._ctx = ctx
         self._phase = phase

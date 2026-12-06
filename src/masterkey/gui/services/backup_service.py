@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import secrets
 from pathlib import Path
@@ -21,10 +22,30 @@ def create(session: VaultSession) -> BackupInfo:
 
 
 def verify(path: Path, keyfile: Keyfile, passphrase: Passphrase) -> BackupInfo:
+    """Verify a backup without applying it.
+
+    Parameters:
+        path: Path to the backup file.
+        keyfile: The keyfile used to derive the backup key.
+        passphrase: The master passphrase.
+
+    Returns:
+        Metadata for the verified backup.
+    """
     return verify_backup(Path(path), keyfile, passphrase)
 
 
 def restore(session: VaultSession, path: Path, *, confirmed: bool = False) -> object:
+    """Restore a backup into the session after confirmation.
+
+    Parameters:
+        session: The unlocked vault session.
+        path: Path to the backup file.
+        confirmed: Explicit user confirmation for the destructive restore.
+
+    Returns:
+        The restored vault content.
+    """
     return restore_backup(session, Path(path), confirmed=confirmed)
 
 
@@ -68,10 +89,9 @@ def export_keyfile_bytes(keyfile: Keyfile, destination: Path) -> None:
                 os.fsync(dir_fd)
             finally:
                 os.close(dir_fd)
-        try:
+        # Best effort: the file is already written with mode 0600 from creation.
+        with contextlib.suppress(OSError):
             os.chmod(destination, 0o600)
-        except OSError:
-            pass
 
         # Verify written file before reporting success.
         written = destination.read_bytes()
@@ -94,11 +114,11 @@ def export_keyfile_bytes(keyfile: Keyfile, destination: Path) -> None:
         raise StorageError(code="storage.error", message="Could not export keyfile.") from exc
     finally:
         if fd != -1:
-            try:
+            # Best effort: closing the descriptor must not mask an in-flight error.
+            with contextlib.suppress(OSError):
                 os.close(fd)
-            except OSError:
-                pass
 
 
 def import_keyfile(path: Path) -> Keyfile:
+    """Load and integrity-check a keyfile from disk."""
     return load_keyfile(Path(path))

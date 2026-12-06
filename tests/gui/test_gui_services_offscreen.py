@@ -69,8 +69,12 @@ def test_auth_service_maps_verification_errors(monkeypatch: pytest.MonkeyPatch) 
     keyfile = object()
     passphrase = object()
     errors = {
-        "authentication": "Authentication failed. The passphrase, keyfile, or both are incorrect.",
-        "keyfile_integrity": "Keyfile integrity check failed. The keyfile is corrupted or tampered.",
+        "authentication": (
+            "Authentication failed. The passphrase, keyfile, or both are incorrect."
+        ),
+        "keyfile_integrity": (
+            "Keyfile integrity check failed. The keyfile is corrupted or tampered."
+        ),
         "keyfile_format": "Keyfile format is invalid.",
         "unsupported_version": "Keyfile version is not supported.",
         "other": "Authentication failed.",
@@ -283,9 +287,9 @@ def test_app_main_entry_point(qapp, isolated_xdg: Path, monkeypatch: pytest.Monk
             calls["exec"] += 1
             return 0
 
-    import PySide6.QtWidgets as qt_widgets
+    import PySide6.QtWidgets as QtWidgets
 
-    monkeypatch.setattr(qt_widgets, "QApplication", lambda *_a, **_k: FakeApp())
+    monkeypatch.setattr(QtWidgets, "QApplication", lambda *_a, **_k: FakeApp())
     from masterkey.gui import app as gui_app
 
     assert gui_app.main(["test"]) == 0
@@ -381,7 +385,7 @@ def test_main_window_deep_handler_paths(
     monkeypatch.setattr(
         window._security,
         "save",
-        lambda c, l, r: (_ for _ in ()).throw(RuntimeError("boom")),
+        lambda c, lock, reveal: (_ for _ in ()).throw(RuntimeError("boom")),
     )
     window._handle_save_settings()
     assert "unexpected error" in window._security_view.message.text()

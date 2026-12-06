@@ -11,6 +11,7 @@ and no password or derived key is returned by a failed verification.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import secrets
 import tempfile
@@ -266,10 +267,8 @@ def _atomic_write(path: Path, data: bytes) -> None:
         if descriptor >= 0:
             os.close(descriptor)
         if temporary_name is not None:
-            try:
+            with contextlib.suppress(FileNotFoundError):
                 os.unlink(temporary_name)
-            except FileNotFoundError:
-                pass
 
 
 def create_keyfile(

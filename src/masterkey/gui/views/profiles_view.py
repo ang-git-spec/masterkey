@@ -19,7 +19,10 @@ from masterkey.gui.widgets.policy_form import PolicyForm
 
 
 class ProfilesView(QWidget):
+    """Widget for listing and managing stored profiles and their policies."""
+
     def __init__(self) -> None:
+        """Build the profiles view."""
         super().__init__()
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("<h3>Profiles</h3>"))

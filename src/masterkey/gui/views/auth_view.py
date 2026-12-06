@@ -17,7 +17,10 @@ except ModuleNotFoundError as exc:  # pragma: no cover
 
 
 class AuthView(QWidget):
+    """Widget for passphrase and keyfile entry with unlock and create actions."""
+
     def __init__(self) -> None:
+        """Build the authentication form."""
         super().__init__()
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("<h3>Unlock / Create Vault</h3>"))
@@ -70,9 +73,15 @@ class AuthView(QWidget):
             self.keyfile_input.setText(path)
 
     def clear_sensitive(self) -> None:
+        """Clear the passphrase input and restore masked entry."""
         self.passphrase_input.clear()
         self.passphrase_input.setEchoMode(QLineEdit.EchoMode.Password)
         self.toggle_button.setText("Show")
 
     def set_message(self, text: str) -> None:
+        """Show a non-secret status message.
+
+        Parameters:
+            text: Message to display.
+        """
         self.message.setText(text)

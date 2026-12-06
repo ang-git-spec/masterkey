@@ -12,10 +12,22 @@ from masterkey.secrets import Passphrase
 
 
 class BackupController:
+    """Coordinate backup creation, verification, and restore."""
+
     def __init__(self, state: AppState) -> None:
+        """Initialize the controller.
+
+        Parameters:
+            state: Shared application state holding the current vault session.
+        """
         self.state = state
 
     def create(self) -> tuple[bool, str]:
+        """Create a backup of the current vault session.
+
+        Returns:
+            ``(True, message)`` on success or ``(False, message)`` on any failure.
+        """
         try:
             if not self.state.vault_session:
                 return False, "Vault is locked."
@@ -27,6 +39,16 @@ class BackupController:
     def verify(
         self, backup_path: str, keyfile: Keyfile, passphrase: Passphrase
     ) -> tuple[bool, str]:
+        """Verify a backup without applying it.
+
+        Parameters:
+            backup_path: Path to the backup file.
+            keyfile: The keyfile used to derive the backup key.
+            passphrase: The master passphrase.
+
+        Returns:
+            ``(True, message)`` on success or ``(False, message)`` on any failure.
+        """
         try:
             info = backup_service.verify(Path(backup_path), keyfile, passphrase)
             return True, f"Backup verified: {getattr(info, 'backup_id', 'ok')}"
@@ -34,6 +56,15 @@ class BackupController:
             return False, safe_error_message(exc)
 
     def restore(self, backup_path: str, confirmed: bool) -> tuple[bool, str]:
+        """Restore a backup into the current vault session after confirmation.
+
+        Parameters:
+            backup_path: Path to the backup file.
+            confirmed: Explicit user confirmation for the destructive restore.
+
+        Returns:
+            ``(True, message)`` on success or ``(False, message)`` on any failure.
+        """
         try:
             if not self.state.vault_session:
                 return False, "Vault is locked."

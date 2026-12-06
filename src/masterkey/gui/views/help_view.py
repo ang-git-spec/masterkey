@@ -20,7 +20,10 @@ LIMITATIONS = """<h3>Security limitations (summary)</h3>
 
 
 class HelpView(QWidget):
+    """Widget showing the documented security limitations."""
+
     def __init__(self) -> None:
+        """Build the help view."""
         super().__init__()
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel(LIMITATIONS))

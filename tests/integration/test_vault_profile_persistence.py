@@ -118,9 +118,11 @@ def test_profile_limit_refusal_is_atomic() -> None:
         session = _session(harness)
         session.add_profile("Example Mail", "alice@example.invalid", PasswordPolicy())
         before = session.content
-        with patch("masterkey.vault.profile_store.MAX_PROFILES", 1):
-            with pytest.raises(VaultContentError):
-                session.add_profile("Example Bank", "bob@example.invalid", PasswordPolicy())
+        with (
+            patch("masterkey.vault.profile_store.MAX_PROFILES", 1),
+            pytest.raises(VaultContentError),
+        ):
+            session.add_profile("Example Bank", "bob@example.invalid", PasswordPolicy())
         assert session.content == before
         reopened = VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
         assert reopened.content == before

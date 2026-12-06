@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 from typing import Any
 
 
@@ -11,19 +12,18 @@ def clear_line_edit(widget: Any) -> None:
         return
     clear = getattr(widget, "clear", None)
     if callable(clear):
-        try:
+        # Best effort: a widget that cannot be cleared must not break locking.
+        with contextlib.suppress(Exception):
             clear()
-        except Exception:
-            pass
     set_text = getattr(widget, "setText", None)
     if callable(set_text):
-        try:
+        # Best effort: a widget that cannot be cleared must not break locking.
+        with contextlib.suppress(Exception):
             set_text("")
-        except Exception:
-            pass
 
 
 def clear_sensitive_ui(*widgets: Any) -> None:
+    """Clear every supplied widget, ignoring widgets that cannot be cleared."""
     for widget in widgets:
         clear_line_edit(widget)
 

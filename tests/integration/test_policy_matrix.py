@@ -120,12 +120,9 @@ def test_valid_policy_matrix_is_fully_compliant() -> None:
 
 
 def _assert_rejected(policy: PasswordPolicy, code: str) -> None:
-    produced = None
     with pytest.raises(PolicyError) as caught:
         encode_policy(policy)
-        produced = "unreachable"
     assert caught.value.code == code
-    assert produced is None
     assert caught.value.user_message
 
 

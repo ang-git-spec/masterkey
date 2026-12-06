@@ -84,6 +84,15 @@ class VaultSession:
         k_vault: bytes,
         content: VaultContent,
     ) -> None:
+        """Initialize an unlocked session.
+
+        Parameters:
+            paths: Resolved vault storage locations.
+            keyfile: The keyfile that unlocked the vault.
+            passphrase: The master passphrase held for this session.
+            k_vault: The derived 32-byte vault key.
+            content: The validated decrypted vault content.
+        """
         self._paths = paths
         self._keyfile = keyfile
         self._passphrase = passphrase
@@ -333,7 +342,8 @@ class VaultSession:
         per FR-026; contention returns a clear "vault is in use" error.
         """
         with acquire_vault_lock(self._paths):
-            current = self.content
+            # Keep the locked-session guard explicit; the value itself is not needed here.
+            self._require_unlocked()
             if not confirmed:
                 raise ConfirmationRequiredError()
             old = self._keyfile
@@ -407,7 +417,8 @@ class VaultSession:
         now: datetime | None = None,
     ) -> VaultContent:
         """Persist an ordinary content write with exactly one generation increment."""
-        current = self.content
+        # Keep the locked-session guard explicit; the value itself is not needed here.
+        self._require_unlocked()
         next_content = self._next_ordinary(
             profiles=profiles,
             preferences=preferences,

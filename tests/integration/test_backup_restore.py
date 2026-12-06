@@ -155,7 +155,7 @@ def test_restore_without_a_current_vault_is_refused() -> None:
     require_argon2()
     with tempfile.TemporaryDirectory() as directory:
         harness = make_harness(Path(directory))
-        session, info = _setup(harness)
+        session, _info = _setup(harness)
         session.lock()
         harness.paths.vault_path.unlink()
         with pytest.raises(StorageError):

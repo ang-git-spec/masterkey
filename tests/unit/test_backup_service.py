@@ -29,10 +29,10 @@ LATEST = "2026-12-01T11:00:00Z"
 KEY = bytes.fromhex("ab" * 32)
 
 
-def test_backup_info_validates_metadata() -> None:
+def test_backup_info_validates_metadata(tmp_path: Path) -> None:
     info = BackupInfo(
         backup_id="ffeeddccbbaa99887766554433221100",
-        path=Path("/tmp/synthetic.mkbackup"),
+        path=tmp_path / "synthetic.mkbackup",
         created_unix=1764835200,
         source_vault_id="00112233445566778899aabbccddeeff",
         source_generation=42,

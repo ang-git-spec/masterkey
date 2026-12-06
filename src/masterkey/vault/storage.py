@@ -213,10 +213,8 @@ def _write_vault_locked(paths: VaultPaths, data: bytes) -> None:
         raise StorageError() from exc
     finally:
         if temporary is not None:
-            try:
+            with contextlib.suppress(FileNotFoundError):
                 temporary.unlink()
-            except FileNotFoundError:
-                pass
 
 
 def atomic_write_vault(paths: VaultPaths, data: bytes) -> None:
@@ -253,10 +251,8 @@ def atomic_write_file(path: Path | str, data: bytes) -> None:
         raise StorageError() from exc
     finally:
         if temporary is not None:
-            try:
+            with contextlib.suppress(FileNotFoundError):
                 temporary.unlink()
-            except FileNotFoundError:
-                pass
 
 
 def atomic_write_backup(path: Path | str, data: bytes) -> None:
@@ -278,10 +274,8 @@ def atomic_write_backup(path: Path | str, data: bytes) -> None:
         raise StorageError() from exc
     finally:
         if temporary is not None:
-            try:
+            with contextlib.suppress(FileNotFoundError):
                 temporary.unlink()
-            except FileNotFoundError:
-                pass
 
 
 def read_bounded(

@@ -9,7 +9,15 @@ except ModuleNotFoundError as exc:  # pragma: no cover
 
 
 class PlaceholderView(QWidget):
+    """Simple titled section used until a feature view is fully wired."""
+
     def __init__(self, title: str, body: str) -> None:
+        """Build the placeholder.
+
+        Parameters:
+            title: Section title.
+            body: Explanatory body text.
+        """
         super().__init__()
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel(f"<h2>{title}</h2>"))

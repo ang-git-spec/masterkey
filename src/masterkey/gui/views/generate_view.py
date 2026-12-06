@@ -9,7 +9,10 @@ except ModuleNotFoundError as exc:  # pragma: no cover
 
 
 class GenerateView(QWidget):
+    """Widget for generating, copying, and clearing a transient password."""
+
     def __init__(self) -> None:
+        """Build the generation form."""
         super().__init__()
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("<h3>Generate Password</h3>"))

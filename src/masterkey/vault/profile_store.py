@@ -123,7 +123,7 @@ def add_profile(
         updated_at=timestamp,
         history=(),
     )
-    updated = replace(content, profiles=content.profiles + (profile,))
+    updated = replace(content, profiles=(*content.profiles, profile))
     return updated, profile
 
 
@@ -182,7 +182,7 @@ def update_profile(
             algorithm_version=existing.algorithm_version,
             updated_at=existing.updated_at,
         )
-        history = existing.history + (snapshot,)
+        history = (*existing.history, snapshot)
         if len(history) > MAX_PROFILE_HISTORY:
             history = history[-MAX_PROFILE_HISTORY:]
     else:

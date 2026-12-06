@@ -207,9 +207,8 @@ def test_profile_history_order_and_limits() -> None:
         profile(profile_version=2, history=(second,))
     with pytest.raises(VaultContentError):
         profile(history=(second,))
-    with patch("masterkey.vault.content.MAX_PROFILE_HISTORY", 1):
-        with pytest.raises(VaultContentError):
-            profile(profile_version=3, history=(base, second))
+    with patch("masterkey.vault.content.MAX_PROFILE_HISTORY", 1), pytest.raises(VaultContentError):
+        profile(profile_version=3, history=(base, second))
     assert MAX_PROFILE_HISTORY == 50
 
 
@@ -297,9 +296,11 @@ def test_parse_content_checks_envelope_consistency() -> None:
 
 
 def test_serialized_content_size_limit_is_enforced() -> None:
-    with patch("masterkey.vault.content.VAULT_MAX_CONTENT_BYTES", 8):
-        with pytest.raises(VaultContentError):
-            serialize_content(content())
+    with (
+        patch("masterkey.vault.content.VAULT_MAX_CONTENT_BYTES", 8),
+        pytest.raises(VaultContentError),
+    ):
+        serialize_content(content())
     with pytest.raises(TypeError):
         serialize_content(object())  # type: ignore[arg-type]
 

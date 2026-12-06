@@ -17,7 +17,10 @@ except ModuleNotFoundError as exc:  # pragma: no cover
 
 
 class BackupView(QWidget):
+    """Widget for backup creation, verification, and restore."""
+
     def __init__(self) -> None:
+        """Build the backup form."""
         super().__init__()
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("<h3>Backup / Restore</h3>"))

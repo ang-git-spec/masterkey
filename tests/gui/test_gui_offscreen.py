@@ -91,7 +91,8 @@ def test_formatting_and_security_helpers(qapp):
 
     err = MasterKeyError("boom")
     msg = safe_error_message(err)
-    assert isinstance(msg, str) and msg
+    assert isinstance(msg, str)
+    assert msg
     assert (
         safe_error_message(RuntimeError("x"))
         == "An unexpected error occurred. No secrets were written."
@@ -109,7 +110,7 @@ def test_formatting_and_security_helpers(qapp):
             self.cleared = True
             self.text = ""
 
-        def setText(self, t):
+        def setText(self, t):  # noqa: N802 - mimics the Qt API
             self.text = t
 
     w = W()
@@ -161,7 +162,7 @@ def test_clipboard_service(qapp):
 def test_views_instantiate_and_basic_interactions(qapp, tmp_path):
     auth = AuthView()
     auth.passphrase_input.setText("pw")
-    auth.keyfile_input.setText("/tmp/k")
+    auth.keyfile_input.setText(str(tmp_path / "k"))
     auth.clear_sensitive()
     assert auth.passphrase_input.text() == ""
     assert auth.message.text() == "" or isinstance(auth.message.text(), str)
@@ -200,7 +201,7 @@ def test_views_instantiate_and_basic_interactions(qapp, tmp_path):
 
     helpv = HelpView()
     labels = helpv.findChildren(__import__("PySide6.QtWidgets", fromlist=["QLabel"]).QLabel)
-    assert any("Security limitations" in (l.text() or "") for l in labels)
+    assert any("Security limitations" in (label.text() or "") for label in labels)
 
     # keep widgets alive
     _ = (auth, profiles, gen, backup, keyfile, sec, hist, helpv, policy)
@@ -210,7 +211,7 @@ def test_controllers_with_fake_state(tmp_path, monkeypatch):
     state = AppState()
     # generate/copy
     gen = GenerateController(state)
-    ok, msg = gen.copy_generated(None)
+    ok, _msg = gen.copy_generated(None)
     assert ok is False
     state.generated_password = "tmp-pass"
 
@@ -219,7 +220,7 @@ def test_controllers_with_fake_state(tmp_path, monkeypatch):
         def __init__(self):
             self.t = ""
 
-        def setText(self, t):
+        def setText(self, t):  # noqa: N802 - mimics the Qt API
             self.t = t
 
         def text(self):
@@ -233,7 +234,7 @@ def test_controllers_with_fake_state(tmp_path, monkeypatch):
             return FakeClipboard()
 
     app = FakeApp()
-    ok, msg = gen.copy_generated(app)
+    ok, _msg = gen.copy_generated(app)
     assert ok is True
     gen.clear_generated(app)
     assert state.generated_password is None
@@ -241,9 +242,9 @@ def test_controllers_with_fake_state(tmp_path, monkeypatch):
     # profile controller
     pc = ProfileController(state)
     assert pc.list_profiles() == ()
-    with pytest.raises(RuntimeError):
-        from masterkey.policy.model import PasswordPolicy
+    from masterkey.policy.model import PasswordPolicy
 
+    with pytest.raises(RuntimeError):
         pc.add_profile("s", "a", PasswordPolicy())
     session = _FakeSession()
     state.vault_session = session
@@ -254,7 +255,8 @@ def test_controllers_with_fake_state(tmp_path, monkeypatch):
     )
     assert p.profile_id == "p1"
     ok, value = pc.generate("p1")
-    assert ok is True and value == "generated-password"
+    assert ok is True
+    assert value == "generated-password"
     pc.remove_profile("p1")
     assert session.content.profiles == []
 
@@ -263,25 +265,28 @@ def test_controllers_with_fake_state(tmp_path, monkeypatch):
     # monkeypatch backup_service
     from masterkey.gui.services import backup_service
 
-    monkeypatch.setattr(backup_service, "create", lambda s: SimpleNamespace(path="/tmp/b.mkbackup"))
-    ok, msg = bc.create()
+    monkeypatch.setattr(
+        backup_service, "create", lambda s: SimpleNamespace(path=str(tmp_path / "b.mkbackup"))
+    )
+    ok, _msg = bc.create()
     assert ok is True
     monkeypatch.setattr(
         backup_service, "verify", lambda p, k, passphrase: SimpleNamespace(backup_id="id")
     )
-    ok, msg = bc.verify(str(tmp_path / "b"), object(), object())
+    ok, _msg = bc.verify(str(tmp_path / "b"), object(), object())
     assert ok is True
     monkeypatch.setattr(backup_service, "restore", lambda s, p, confirmed=False: None)
-    ok, msg = bc.restore(str(tmp_path / "b"), True)
+    ok, _msg = bc.restore(str(tmp_path / "b"), True)
     assert ok is True
 
     # keyfile controller
     kc = KeyfileController()
     monkeypatch.setattr(backup_service, "import_keyfile", lambda p: object())
-    ok, kf, msg = kc.import_verify(str(tmp_path / "k"))
-    assert ok is True and kf is not None
+    ok, kf, _msg = kc.import_verify(str(tmp_path / "k"))
+    assert ok is True
+    assert kf is not None
     monkeypatch.setattr(backup_service, "export_keyfile_bytes", lambda k, d: d)
-    ok, msg = (
+    ok, _msg = (
         kc.export(
             __import__("masterkey.keyfile.format", fromlist=["Keyfile"]).Keyfile,
             str(tmp_path / "out"),
@@ -290,7 +295,7 @@ def test_controllers_with_fake_state(tmp_path, monkeypatch):
         else (False, "")
     )
     # safe call path
-    ok2, msg2 = kc.export(object(), str(tmp_path / "out"))  # type: ignore[arg-type]
+    ok2, _msg2 = kc.export(object(), str(tmp_path / "out"))  # type: ignore[arg-type]
     assert isinstance(ok2, bool)
 
     # security controller
@@ -364,7 +369,9 @@ def test_main_window_smoke_offscreen(qapp, tmp_path, monkeypatch):
     assert win._generate_view.output.text() == ""
 
     # backup handlers
-    monkeypatch.setattr(backup_service, "create", lambda s: SimpleNamespace(path="/tmp/b.mkbackup"))
+    monkeypatch.setattr(
+        backup_service, "create", lambda s: SimpleNamespace(path=str(tmp_path / "b.mkbackup"))
+    )
     monkeypatch.setattr(backup_service, "restore", lambda s, p, confirmed=False: None)
     win._handle_backup_create()
     win._backup_view.path.setText(str(tmp_path / "b.mkbackup"))

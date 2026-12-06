@@ -11,7 +11,10 @@ from masterkey.policy.model import PasswordPolicy
 
 
 class PolicyForm(QWidget):
+    """Widget collecting the fields of a password policy."""
+
     def __init__(self) -> None:
+        """Build the policy form with v1 defaults."""
         super().__init__()
         layout = QFormLayout(self)
         self.length = QSpinBox()
@@ -55,6 +58,7 @@ class PolicyForm(QWidget):
         layout.addRow("Excluded", self.excluded)
 
     def to_policy(self) -> PasswordPolicy:
+        """Return the policy described by the current form values."""
         excluded = tuple(dict.fromkeys(ch for ch in self.excluded.text()))
         return PasswordPolicy(
             length=self.length.value(),

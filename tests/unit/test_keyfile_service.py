@@ -106,9 +106,11 @@ def test_atomic_write_rejects_a_missing_directory() -> None:
 def test_atomic_write_cleans_up_after_a_replace_failure() -> None:
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "synthetic.keyfile"
-        with patch("masterkey.keyfile.service.os.replace", side_effect=OSError("synthetic")):
-            with pytest.raises(StorageError):
-                _atomic_write(path, b"data")
+        with (
+            patch("masterkey.keyfile.service.os.replace", side_effect=OSError("synthetic")),
+            pytest.raises(StorageError),
+        ):
+            _atomic_write(path, b"data")
         assert not path.exists()
         assert list(Path(directory).glob(".masterkey-*")) == []
 

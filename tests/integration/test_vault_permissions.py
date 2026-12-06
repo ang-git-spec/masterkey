@@ -75,7 +75,7 @@ def test_broader_permissions_are_reported_and_explicitly_fixed() -> None:
         harness = make_harness(Path(directory))
         session = VaultSession.create(harness.paths, harness.keyfile, harness.passphrase, now=DAY_1)
         os.chmod(harness.paths.vault_path, 0o644)
-        os.chmod(harness.paths.backup_dir, 0o755)
+        os.chmod(harness.paths.backup_dir, 0o755)  # noqa: S103 - intentional permissive mode under test
         warnings = permission_warnings(harness.paths)
         assert harness.paths.vault_path in warnings
         assert harness.paths.backup_dir in warnings

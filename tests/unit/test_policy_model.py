@@ -13,7 +13,10 @@ from masterkey.policy.model import PasswordPolicy
 def test_default_policy_matches_the_documented_defaults() -> None:
     policy = PasswordPolicy.default()
     assert policy.length == 16
-    assert policy.upper and policy.lower and policy.digits and policy.symbols
+    assert policy.upper
+    assert policy.lower
+    assert policy.digits
+    assert policy.symbols
     minimums = (policy.min_upper, policy.min_lower, policy.min_digits, policy.min_symbols)
     assert minimums == (1, 1, 1, 1)
     assert policy.excluded == ()

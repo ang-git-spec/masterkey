@@ -12,6 +12,15 @@ from masterkey.secrets import Passphrase
 
 @dataclass(frozen=True)
 class AuthResult:
+    """Outcome of a GUI authentication attempt.
+
+    Attributes:
+        ok: ``True`` only when both secrets verify.
+        message: Non-secret user-facing message.
+        keyfile: The verified keyfile when successful.
+        verification: The underlying keyfile verification result.
+    """
+
     ok: bool
     message: str
     keyfile: Keyfile | None = None
