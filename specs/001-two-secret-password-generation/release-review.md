@@ -28,8 +28,8 @@ required before either action.
 | Keyfile format contract | `contracts/keyfile-format.md` | Approved 2026-12-03 |
 | Vector schema contract | `contracts/vector-schema.md` | Approved 2026-12-03 |
 | Security checklist | `checklists/security.md` | 42/42 reviewed; approved 2026-12-03 |
-| Task list | `tasks.md` | 58 of 62 tasks complete; 4 blocked or partial |
-| Quickstart | `quickstart.md` | Approved; execution pending T056 |
+| Task list | `tasks.md` | 61 of 62 tasks complete; T003 open (review and clean-CI evidence) |
+| Quickstart | `quickstart.md` | Approved and executed; results recorded under T056 |
 | Threat model | `../../docs/threat-model.md` | Approved; updated with Feature 001 traceability |
 | Cryptographic architecture | `../../docs/cryptographic-architecture.md` | Approved 2026-12-03 |
 
@@ -143,8 +143,8 @@ This proxy validates the surrounding orchestration and the KDF wrapper interface
 |---|---|---|
 | T003 hash-checked lock files | Open (review/CI evidence) | Lockfiles compiled, hash-checked, and audit clean (`9f3bcd3`). Option D2: runner `python -m pip` bootstraps pip/setuptools; no `--allow-unsafe` pinning. Clean-CI `--require-hashes` evidence pending the first push to https://github.com/ang-git-spec/masterkey |
 | T043 production timing | Validated 2026-12-06 | Production Argon2id in isolated `./.venv` (CPython 3.12.16 / Unicode 15.0.0), KDF defaults unchanged: 0.2324 s (repeat 0.2588 s; fresh 0.2765 s) for create→verify→generate, well under the 120 s SC-009 target |
-| T055 final documentation sync | Partially completed 2026-12-06 | Documents synchronized and the constitution Sync Impact Report removed; final completion waits on the complete T056 quickstart recording |
-| T056 full validation suite | Open (quickstart recording) | 2026-12-06 evidence: 490 tests passed; 97.83% overall with 100% line/branch for `crypto/`, `policy/`, `keyfile/`, `generation/`; Ruff/mypy/pip-audit clean; Unicode 15.0.0 drift check passes; SC-011 passes; Quickstart §7 passes; detect-secrets baseline audited and CI tightened. Complete quickstart sequence still to be recorded |
+| T055 final documentation sync | Completed 2026-12-06 | Documents synchronized and the constitution Sync Impact Report removed |
+| T056 full validation suite | Completed 2026-12-06 | 490 tests passed; 97.83% overall with 100% line/branch for `crypto/`, `policy/`, `keyfile/`, `generation/`; Ruff/mypy/pip-audit clean; Unicode 15.0.0 drift check passes; SC-011 passes; quickstart §1–§7 executed (22/22 deterministic-generation checks); audited detect-secrets baseline with hook enforcement |
 
 The authoritative validation run must execute in CI (or an equivalent approved environment)
 on CPython 3.12.x with Unicode 15.0.0 and `argon2-cffi` installed. It must produce:
@@ -152,7 +152,7 @@ on CPython 3.12.x with Unicode 15.0.0 and `argon2-cffi` installed. It must produ
 - pytest with ≥ 90% project line coverage and 100% branch coverage for `crypto/`, `policy/`,
   `keyfile/`, and `generation/`;
 - Ruff, mypy strict, `pip-audit`, and `detect-secrets` results;
-- the complete `quickstart.md` sequence, including the Unicode drift check and SC-011 gate.
+- the executed `quickstart.md` sequence, including the Unicode drift check and SC-011 gate.
 
 ## 7. Security Review Status
 
@@ -171,10 +171,10 @@ review.
 
 - [ ] Confirm every specification artifact above is the approved revision.
 - [ ] Recompute every `manifest.json` SHA-256 digest.
-- [ ] Run the vector cross-validation on CPython 3.12 / Unicode 15.0.0.
-- [ ] Run the full T056 validation suite and record exact results.
+- [x] Run the vector cross-validation on CPython 3.12 / Unicode 15.0.0.
+- [x] Run the full T056 validation suite and record exact results.
 - [ ] Confirm `argon2-cffi` Argon2id output matches the `keyfile-001` vector.
-- [ ] Confirm the SC-011 chi-square gate passes on the approved runtime.
+- [x] Confirm the SC-011 chi-square gate passes on the approved runtime.
 - [ ] Confirm no secret, keyfile, vault, or generated password is staged or committed.
 - [ ] Confirm the independent security review is complete before release.
 - [ ] Obtain the exact commit and push approval phrases from `AGENTS.md` before any Git

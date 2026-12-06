@@ -185,7 +185,7 @@ change.
 ### 9. Secret-leak and offline checks
 
 ```bash
-detect-secrets scan --baseline .secrets.baseline
+detect-secrets-hook --baseline .secrets.baseline $(git ls-files)
 pytest tests/integration/test_vault_secret_canaries.py --no-cov
 pytest tests/integration/test_vault_offline.py --no-cov
 pip-audit --requirement requirements.txt

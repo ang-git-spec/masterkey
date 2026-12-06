@@ -10,9 +10,9 @@ validation remains blocked.
 `079b240`): detect-secrets Option A1 applied (194 synthetic findings audited as
 `is_secret: false`; CI now runs `detect-secrets-hook` plus an unaudited-entry guard), the
 probabilistic lifecycle mutation lambdas made deterministic, T043 timing recorded, T064
-recorded under Option C1, T056 evidence recorded (Unicode 15.0.0 drift, SC-011, Quickstart §7),
-T003 documented under Option D2, and the T055 sync performed including removal of the
-constitution Sync Impact Report. Earlier Step 5 work: `ffb9545` Ruff remediation (0 errors),
+recorded under Option C1, T056 recorded as complete (quickstart §1–§7 executed, Unicode 15.0.0 drift, SC-011, audited
+baseline + detect-secrets-hook, 97.83% coverage, 490 tests), T003 documented under Option D2,
+and T055 recorded as complete including removal of the constitution Sync Impact Report. Earlier Step 5 work: `ffb9545` Ruff remediation (0 errors),
 `0407152` branch-coverage tests (100% across the six target packages), `9f3bcd3` dependency
 update. Isolated `./.venv` (CPython 3.12.16, Unicode 15.0.0): `compileall` PASS; `mypy src`
 PASS (`0 issues in 72 source files`); `pip-audit` PASS (both requirement files); pytest PASS
@@ -29,9 +29,9 @@ files`); `pip-audit --requirement requirements.txt --requirement requirements-de
 `keyfile/`, `generation/`, `vault/`, and `backup/` vs. unchanged `90%` gate; `ruff check src
 tests` PASS (0 errors); `ruff format --check .` clean (`207` files). Prior 2026-12-03 offline
 Feature 002 evidence unchanged (296 passed, 0 failed, 88 env-dependent skips).
-**Last confirmed commit**: `079b240` — `Update project progress for ruff remediation`
-**Repository state**: `HEAD` is `079b240` with uncommitted gate-closure changes in the working
-tree (documentation, `.secrets.baseline`, CI workflow, and the fixed lifecycle test). No push has
+**Last confirmed commit**: `89a3571` — `Close validation gates and audit detect-secrets baseline`
+**Repository state**: `HEAD` is `89a3571` with uncommitted T056/T055 recording changes in the
+working tree (quickstart commands, tasks, release review, and this progress file). No push has
 occurred.
 
 ## Phase 1 — Project Foundation
@@ -238,7 +238,7 @@ Pending for this phase:
 
 - T064 is recorded as complete on 2026-12-06 (Option C1): `vault/` and `backup/` are at `100%` line and branch coverage, 490 tests pass, and the automated quickstart equivalents pass. Feature 002 quickstart §3-8 manual checks remain noted for final closure evidence.
 - FR-026 lock-scope gap: resolved in `3cd9605`. The exclusive advisory lock is held across the full read-modify-write cycle in VaultSession mutation paths; contention returns `StorageError(code=CODE_VAULT_IN_USE)`.
-- Feature 001 T003: hash-checked lockfiles exist (`9f3bcd3`) and audit clean. Option D2 documented 2026-12-06: the runner's `python -m pip` bootstraps pip/setuptools and the lockfiles stay minimal (no `--allow-unsafe` pinning); CI uses `--require-hashes` and the clean-CI run evidence is pending the first push. T043 timing is recorded (`0.2324 s`, repeat `0.2588 s`, fresh `0.2765 s`; KDF defaults unchanged). T055 sync is performed (Sync Impact Report removed); T056 keeps the remaining quickstart recording open despite 100% line/branch coverage for `crypto/`, `policy/`, `keyfile/`, and `generation/`.
+- Feature 001 T003: hash-checked lockfiles exist (`9f3bcd3`) and audit clean. Option D2 documented 2026-12-06: the runner's `python -m pip` bootstraps pip/setuptools and the lockfiles stay minimal (no `--allow-unsafe` pinning); CI uses `--require-hashes` and the clean-CI run evidence is pending the first push. T043 timing is recorded (`0.2324 s`, repeat `0.2588 s`, fresh `0.2765 s`; KDF defaults unchanged). T055 and T056 are recorded as complete (quickstart §1–§7 executed; Sync Impact Report removed).
 - Independent cryptographic and source-code security review remains required before
   real-world credential use.
 
@@ -310,6 +310,7 @@ Planned objectives:
 | 2026-12-06 | Step 5 branch-coverage tests | Passed — 4 test modules / 64 tests / 897 insertions committed as `0407152`; `100%` line and branch coverage across `crypto/`, `policy/`, `keyfile/`, `generation/`, `vault/`, and `backup/`; overall `97.50%` (3762 statements, 81 missed; 1000 branches, 38 missed, 28 partial) vs. unchanged `90%` gate; T043 `total_seconds=0.2324` (repeat `0.2588`) with KDF parameters unchanged; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS (0 known vulnerabilities); pytest PASS (490 passed in 31.52s); `ruff format --check .` PASS (207 files); `ruff check src tests` 156 errors (115 `src` / 41 `tests`) with the 4 new test files clean |
 | 2026-12-06 | Step 5 ruff lint/format remediation | Passed — 60 files (41 `src`, 19 `tests`; 563 insertions, 140 deletions) committed as `ffb9545`; 89 docstrings added; security triage (`contextlib.suppress`, justified `noqa` for `S105`/`S103`/`S603`/`N802`/`N818`, `tmp_path` in tests, narrowed blind exceptions, `_require_unlocked()` preserved); reviewed unsafe autofixes (`SIM105`, `RUF059`, `PT018`, `RUF005`) and manual fixes (`SIM117`, `PT012`, `E501`, `E741`, `N813`); KDF parameters, crypto/storage invariants, thresholds, and lockfiles untouched; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS (0 known vulnerabilities); pytest PASS (490 passed); `ruff check src tests` PASS (0 errors); `ruff format --check .` PASS (207 files); re-measured coverage `97.83%` overall with `100%` line/branch for all six target packages vs. unchanged `90%` gate; the pre-existing probabilistic flake in `test_tampered_nonce_ciphertext_tag_and_aad_metadata_fail_authentication` was observed once and passes on rerun/isolation |
 | 2026-12-06 | Step 5 final gate closure | Passed with open items recorded — detect-secrets Option A1 (194 synthetic findings audited `is_secret: false`; CI tightened to `detect-secrets-hook` plus an unaudited-entry guard); flaky lifecycle mutation lambdas made deterministic (20/20 isolated runs); T043 recorded (0.2324 s / repeat 0.2588 s / fresh 0.2765 s, KDF defaults unchanged); T064 recorded under C1 (100% `vault/`/`backup/` line and branch coverage, 490 tests, automated quickstart equivalents; §3-8 manual status noted); T056 evidence (Unicode 15.0.0 drift, SC-011, Quickstart §7); T003 Option D2; T055 sync including constitution Sync Impact Report removal; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS; pytest PASS (490 passed); `ruff check` PASS (0 errors); `ruff format --check` PASS (207 files) |
+| 2026-12-06 | T056/T055 quickstart completion | Passed — quickstart §1–§7 executed in isolated `./.venv` (CPython 3.12.16 / Unicode 15.0.0): static checks pass; 490 tests; 97.83% overall with 100% line/branch for `crypto/`, `policy/`, `keyfile/`, `generation/`; vectors and SC-011 pass; §4/§5 executed with 22/22 deterministic-generation checks and negative checks; audited detect-secrets baseline + hook; `pip-audit` and offline checks pass; Unicode drift check passes; T056 and T055 marked complete in `tasks.md` and `release-review.md` |
 
 ## Commit Log
 
@@ -424,12 +425,12 @@ hashes are recorded only after confirmation.
   `SECURITY.md`, `CONTRIBUTING.md`, `AGENTS.md`, `PROJECT_SPEC.md`, `PROJECT_PROGRESS.md`,
   `AI_WORKFLOW.md`, and `CHANGELOG.md`.
 - `HEAD` is `079b240` (local `main`); no push has occurred.
-- Feature 001: T043 timing is recorded; T003 keeps review and CI evidence open (Option D2 documented); T055 sync is performed; T056 keeps the remaining quickstart recording open despite `100%` line/branch coverage for `crypto/`, `policy/`, `keyfile/`, and `generation/`.
+- Feature 001: T043 timing, T055 sync, and T056 full validation are recorded as complete; T003 keeps review and clean-CI evidence open (Option D2 documented).
 - Feature 002: T001–T065 complete; T064 recorded on 2026-12-06 with `100%` line and branch coverage for `vault/` and `backup/`, 490 passing tests, and the automated quickstart equivalents. Feature 002 quickstart §3-8 manual checks remain noted. FR-026 lock-scope remediation is complete (`3cd9605`).
 - Feature 003: spec/plan/research/data-model/tasks/checklist/contracts artifacts exist under
   `specs/003-desktop-application/`; GUI scaffolding code exists under `src/masterkey/gui/`
   (runtime-unvalidated). Further implementation/validation requires explicit owner direction.
-- Open blockers: Feature 001 T003 review/CI evidence and T056 remaining quickstart recording stay open, alongside real-display GUI validation and independent security review. System Python is CPython 3.14.4 / Unicode 16.0.0 (mismatch); isolated `./.venv` provides CPython 3.12.16 / Unicode 15.0.0 for local validation. Coverage is `97.83%`, above the unchanged `90%` fail-under, with `100%` line/branch coverage for all six target packages. Ruff lint debt is resolved. The pip-audit advisories are resolved by the `cryptography 50.0.2` / `pytest 9.2.0` upgrade; the pip/setuptools bootstrap follows Option D2 and the clean-CI `--require-hashes` evidence awaits the first push. The detect-secrets baseline is audited (Option A1) and CI now fails on unreviewed findings or unaudited entries. The flaky lifecycle mutation lambdas are fixed in the working tree. Full GUI runtime/UX validation on a real display is incomplete. Independent cryptographic and source-code security review remains pending before real-world credential use.
+- Open blockers: Feature 001 T003 review and clean-CI `--require-hashes` evidence (pending push), real-display GUI validation, and independent security review. System Python is CPython 3.14.4 / Unicode 16.0.0 (mismatch); isolated `./.venv` provides CPython 3.12.16 / Unicode 15.0.0 for local validation. Coverage is `97.83%`, above the unchanged `90%` fail-under, with `100%` line/branch coverage for all six target packages. Ruff lint debt is resolved. The pip-audit advisories are resolved by the `cryptography 50.0.2` / `pytest 9.2.0` upgrade; the pip/setuptools bootstrap follows Option D2 and the clean-CI `--require-hashes` evidence awaits the first push. The detect-secrets baseline is audited (Option A1) and CI now fails on unreviewed findings or unaudited entries. The flaky lifecycle mutation lambdas are fixed in the working tree. Full GUI runtime/UX validation on a real display is incomplete. Independent cryptographic and source-code security review remains pending before real-world credential use.
 - Offline evidence: Feature 001 164 passed/0 failed/22 skipped; Feature 002 296
   passed/0 failed/88 skipped; 47 Feature 001 vectors and 13 Feature 002 vectors cross-validated;
   `compileall` clean.

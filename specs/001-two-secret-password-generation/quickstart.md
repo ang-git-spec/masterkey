@@ -92,7 +92,7 @@ Using the documented Python API and synthetic fixtures:
 ### 6. Secret-leak checks
 
 ```bash
-detect-secrets scan --baseline .secrets.baseline
+detect-secrets-hook --baseline .secrets.baseline $(git ls-files)
 ```
 
 Also inspect test output and temporary directories for the synthetic passphrase, raw keyfile
