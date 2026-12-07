@@ -6,8 +6,11 @@ dependencies and lockfiles updated; `ruff check src tests` and `ruff format --ch
 clean; isolated .venv validation green; 100% line/branch coverage across `crypto/`, `policy/`,
 `keyfile/`, `generation/`, `vault/`, and `backup/`; 97.83% overall; mypy clean). Phase 3
 validation remains blocked.
-**Current step**: Final gate and closure execution (uncommitted working-tree changes on top of
-`079b240`): detect-secrets Option A1 applied (194 synthetic findings audited as
+**Current step**: Pre-release readiness documentation committed as `27115cb` (T064 status in
+`specs/002-encrypted-vault-backup/release-review.md` §7 and the GUI environment/launch notes in
+`specs/003-desktop-application/quickstart.md` refreshed); this progress update records the
+real-display GUI UX checklist and the independent-review artifact inventory. Earlier gate
+closure: detect-secrets Option A1 applied (194 synthetic findings audited as
 `is_secret: false`; CI now runs `detect-secrets-hook` plus an unaudited-entry guard), the
 probabilistic lifecycle mutation lambdas made deterministic, T043 timing recorded, T064
 recorded under Option C1, T056 recorded as complete (quickstart §1–§7 executed, Unicode 15.0.0 drift, SC-011, audited
@@ -29,9 +32,8 @@ files`); `pip-audit --requirement requirements.txt --requirement requirements-de
 `keyfile/`, `generation/`, `vault/`, and `backup/` vs. unchanged `90%` gate; `ruff check src
 tests` PASS (0 errors); `ruff format --check .` clean (`207` files). Prior 2026-12-03 offline
 Feature 002 evidence unchanged (296 passed, 0 failed, 88 env-dependent skips).
-**Last confirmed commit**: `89a3571` — `Close validation gates and audit detect-secrets baseline`
-**Repository state**: `HEAD` is `89a3571` with uncommitted T056/T055 recording changes in the
-working tree (quickstart commands, tasks, release review, and this progress file). No push has
+**Last confirmed commit**: `27115cb` — `Refresh pre-release documentation for GUI and T064 status`
+**Repository state**: `HEAD` is `27115cb`. This progress update is being committed. No push has
 occurred.
 
 ## Phase 1 — Project Foundation
@@ -260,6 +262,38 @@ Planned objectives:
 - Implement clipboard management.
 - Perform integration testing.
 
+### Pre-release readiness (2026-12-07)
+
+Real-display GUI UX checklist (environment available: Wayland session with `DISPLAY=:0`,
+PySide6 6.12.1; launch with `from masterkey.gui import main; main()`):
+
+1. Window opens at 1000×700 and all six tabs render (vault, backup, profiles, security, help).
+2. Unlock/create: passphrase masking, show/hide toggle, keyfile browse, generic failure messages.
+3. Locking clears passphrase, generated output, and messages; closing the window locks.
+4. Generate/copy/clear: clipboard copy works; clear removes only matching text; nothing stays visible.
+5. Profiles: add/update/remove, policy bounds, canonical duplicate warning.
+6. Backup create/verify/restore after confirmation; wrong keyfile or passphrase fails generically.
+7. Keyfile import/verify and export to a private destination.
+8. Security settings save/reload (defaults 30 s clipboard, 300 s lock, 15 s reveal); invalid values rejected.
+9. High-DPI scaling, keyboard navigation, and no secret in titles, logs, or clipboard after lock.
+10. Record each result with synthetic data only; screenshots must contain no secrets.
+
+Independent security review artifact inventory:
+
+- Governing documents: `.specify/memory/constitution.md`, `AGENTS.md`, `PROJECT_SPEC.md`.
+- Design: `docs/cryptographic-architecture.md`, `docs/password-generation-spec.md`,
+  `docs/vault-and-backup-spec.md`, `docs/threat-model.md` (non-claims and acceptance §14).
+- Feature packages: `specs/001-two-secret-password-generation/` and
+  `specs/002-encrypted-vault-backup/` (spec, plan, data model, contracts, checklists,
+  quickstart, tasks, release-review §7-8 / §10).
+- Evidence: 47 + 13 vectors with `manifest.json` digests and `statistics.json`, the 490-test
+  suite, coverage artifacts, audited `.secrets.baseline`, hash-checked lockfiles, and
+  `.github/workflows/ci.yml`.
+- Invariants to review: two-secret model, Argon2id 3/65536/4 within approved ranges,
+  per-context HKDF salts and labels, exact 91/116-byte AAD layouts, fresh 12-byte nonces with
+  reuse ledger, fail-closed AES-256-GCM, canonical policy encoding, unbiased rejection
+  sampling, no invented primitives, and local-only operation.
+
 ## Phase 5 — Testing and Distribution
 
 Status: Pending.
@@ -311,6 +345,7 @@ Planned objectives:
 | 2026-12-06 | Step 5 ruff lint/format remediation | Passed — 60 files (41 `src`, 19 `tests`; 563 insertions, 140 deletions) committed as `ffb9545`; 89 docstrings added; security triage (`contextlib.suppress`, justified `noqa` for `S105`/`S103`/`S603`/`N802`/`N818`, `tmp_path` in tests, narrowed blind exceptions, `_require_unlocked()` preserved); reviewed unsafe autofixes (`SIM105`, `RUF059`, `PT018`, `RUF005`) and manual fixes (`SIM117`, `PT012`, `E501`, `E741`, `N813`); KDF parameters, crypto/storage invariants, thresholds, and lockfiles untouched; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS (0 known vulnerabilities); pytest PASS (490 passed); `ruff check src tests` PASS (0 errors); `ruff format --check .` PASS (207 files); re-measured coverage `97.83%` overall with `100%` line/branch for all six target packages vs. unchanged `90%` gate; the pre-existing probabilistic flake in `test_tampered_nonce_ciphertext_tag_and_aad_metadata_fail_authentication` was observed once and passes on rerun/isolation |
 | 2026-12-06 | Step 5 final gate closure | Passed with open items recorded — detect-secrets Option A1 (194 synthetic findings audited `is_secret: false`; CI tightened to `detect-secrets-hook` plus an unaudited-entry guard); flaky lifecycle mutation lambdas made deterministic (20/20 isolated runs); T043 recorded (0.2324 s / repeat 0.2588 s / fresh 0.2765 s, KDF defaults unchanged); T064 recorded under C1 (100% `vault/`/`backup/` line and branch coverage, 490 tests, automated quickstart equivalents; §3-8 manual status noted); T056 evidence (Unicode 15.0.0 drift, SC-011, Quickstart §7); T003 Option D2; T055 sync including constitution Sync Impact Report removal; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS; pytest PASS (490 passed); `ruff check` PASS (0 errors); `ruff format --check` PASS (207 files) |
 | 2026-12-06 | T056/T055 quickstart completion | Passed — quickstart §1–§7 executed in isolated `./.venv` (CPython 3.12.16 / Unicode 15.0.0): static checks pass; 490 tests; 97.83% overall with 100% line/branch for `crypto/`, `policy/`, `keyfile/`, `generation/`; vectors and SC-011 pass; §4/§5 executed with 22/22 deterministic-generation checks and negative checks; audited detect-secrets baseline + hook; `pip-audit` and offline checks pass; Unicode drift check passes; T056 and T055 marked complete in `tasks.md` and `release-review.md` |
+| 2026-12-07 | Pre-release readiness documentation | Passed — T064 status refreshed in `specs/002-encrypted-vault-backup/release-review.md` §7 and GUI environment/launch notes refreshed in `specs/003-desktop-application/quickstart.md`; committed as `27115cb`; real-display GUI UX checklist and independent-review artifact inventory recorded; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS; pytest PASS (490 passed); `ruff check` PASS (0 errors); `ruff format --check` PASS (207 files) |
 
 ## Commit Log
 
