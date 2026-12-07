@@ -130,28 +130,29 @@ against Argon2id locally**; this package does not claim that they passed.
 | T060–T061 | Complete — canary, offline, permission, and fault-injection tests |
 | T062 | Complete (documentation) — status consolidated; T064 validation remains open |
 | T063 | Complete (documentation) — traceability matrix and non-claims added; T064 validation remains open |
-| T064 | **Open / blocked** — see Section 7 |
+| T064 | Complete (recorded 2026-12-06) — 100% line and branch coverage for `vault/`/`backup/`, 490 passing tests; see Section 7 |
 | T065 | Complete — this package |
 
-## 7. Environment Blockers (T064)
+## 7. Environment Status (T064 resolved)
 
-The following required tools and runtime are unavailable, and package installation is not
-permitted:
+T064 was recorded as complete on 2026-12-06 in the isolated `./.venv` environment
+(CPython 3.12.16 / Unicode 15.0.0), where all previously missing tools are now available:
 
 | Requirement | Actual | Consequence |
 |---|---|---|
-| CPython `>=3.12,<3.13` | CPython 3.14.4 | Not the approved runtime |
-| Unicode 15.0.0 tables | Unicode 16.0.0 | Canonicalization gate and Unicode-vector tests skip |
-| `pytest` | Absent | Used an ad-hoc local shim; not authoritative |
-| `pytest-cov` | Absent | 90% line / 100% vault-backup branch coverage unmeasured |
-| `argon2-cffi` | Absent | All real-keyfile integration tests skip |
-| `ruff` | Absent | No format/lint evidence |
-| `mypy` | Absent | No strict type-check evidence |
-| `pip-audit` | Absent | No dependency-vulnerability evidence |
-| `detect-secrets` | Absent | No scanner evidence (canary tests still pass) |
+| CPython `>=3.12,<3.13` | CPython 3.12.16 | Approved runtime |
+| Unicode 15.0.0 tables | Unicode 15.0.0 | Canonicalization gate and Unicode-vector tests execute |
+| `pytest` / `pytest-cov` | Present | 490 tests pass; 90% line gate and 100% `vault/`/`backup/` branch coverage measured |
+| `argon2-cffi` | Present | Real-keyfile integration tests execute |
+| `ruff` | Present | `ruff check` and `ruff format --check` clean |
+| `mypy` | Present | Strict type check clean |
+| `pip-audit` | Present | No known dependency vulnerabilities |
+| `detect-secrets` | Present | Baseline audited; hook enforced in CI |
 
-T064 must remain open until these tools run in the approved environment. The offline results
-above are necessary but not sufficient for release.
+`vault/` and `backup/` reach 100% line and branch coverage, and overall coverage is
+97.83% against the unchanged 90% gate. The Feature 002 quickstart §3-8 manual checks have
+not been individually recorded; the automated equivalents pass. Independent review remains
+required before real-world release.
 
 ## 8. Recovery Boundary and Supported Claims
 

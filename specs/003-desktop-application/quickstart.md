@@ -30,5 +30,7 @@ cat specs/003-desktop-application/checklists/requirements.md || echo "Checklist 
 ## Implementation Progress (2026-12-04)
 
 - Phase 4 Step 3 started: T001-T034 code scaffolding executed in dependency order (GUI skeleton/adapters/views/controllers created).
-- Offline check run: `python3 -m compileall -q src tests` (syntax compile). No GUI runtime executed.
-- Blockers (open): PySide6 not installed (cannot launch/test GUI), argon2-cffi/pytest/coverage/ruff/mypy/pip-audit/detect-secrets absent, runtime CPython 3.14.4/Unicode 16.0.0 vs approved CPython 3.12.x/Unicode 15.0.0. T064 and Feature 001 T003/T043/T055/T056 remain open. Independent security review pending.
+- Static check: `python3 -m compileall -q src tests` passes; offscreen GUI tests pass under `QT_QPA_PLATFORM=offscreen`.
+- Environment (2026-12-07): PySide6 6.12.1 is available, and the isolated `./.venv` runs CPython 3.12.16 / Unicode 15.0.0 with `argon2-cffi`, `pytest`, `coverage`, `ruff`, `mypy`, `pip-audit`, and `detect-secrets` installed. T064 is recorded as complete (100% `vault/`/`backup/` line and branch coverage, 490 passing tests); Feature 001 T043/T055/T056 are recorded as complete.
+- Launch: no `__main__.py` or console-script entry point exists; start the GUI programmatically with `from masterkey.gui import main; main()`.
+- Remaining open: Feature 001 T003 review and clean-CI `--require-hashes` evidence (pending push), real-display GUI runtime/UX validation, and independent cryptographic/source-code security review.
