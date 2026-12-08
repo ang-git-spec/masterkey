@@ -1,31 +1,38 @@
 # PROJECT_PROGRESS.md — MasterKey Development Progress
 
 **Last updated**: 2026-12-08
-**Current phase**: Phase 4 — Desktop Application (Step 5 final gate and GUI remediation).
-Live-walkthrough GUI defects are fixed and committed as `e9b16f3`: keyfile Export wiring
-(session export via save dialog with overwrite confirmation), Backup Verify without apply
-(session-backed), explicit Lock button plus `Ctrl+L`, standalone keyfile creation (refuses
-overwrite, requires an existing parent, verifies the new keyfile), and profile Update wiring
-with form population on selection. Tests updated; 493 tests pass; overall branch coverage
-97.58% vs. the unchanged 90% gate. Earlier: detect-secrets baseline audited, T043/T055/T056/
-T064 recorded, Ruff remediation complete, and 100% line/branch coverage across `crypto/`,
-`policy/`, `keyfile/`, `generation/`, `vault/`, and `backup/`. Phase 3 validation remains
-blocked.
-**Current step**: GUI remediation and test updates committed as `e9b16f3` (8 source/test
-files plus the hook-refreshed `.secrets.baseline`); this progress update records the
-remediation and the 493-test / 97.58% coverage status. The three gates below remain open.
-Earlier: pre-release readiness documentation `27115cb`; gate closure `89a3571`; Ruff
-remediation `ffb9545`; branch-coverage tests `0407152`; dependency update `9f3bcd3`.
+**Current phase**: Phase 4 — Desktop Application (Step 5 final gate, GUI remediation, and
+Wayland clipboard-clear fix).
+The real-display walkthrough found that Qt's `QClipboard.clear()` is a no-op on Wayland,
+leaving a copied password on the clipboard. Fixed and committed as `66bdd2e`: both GUI
+clipboard helpers now suppress an ineffective/failing `clear()` and force `setText("")`,
+while still leaving non-matching clipboard content untouched. Clipboard tests cover the
+no-op and raising-clear cases; 495 tests pass. A live Wayland probe with the real helpers
+confirmed both leave the clipboard empty and preserve non-matching text. Earlier: GUI
+remediation `e9b16f3` (keyfile Export, session-backed Backup Verify, Lock button/`Ctrl+L`,
+standalone keyfile creation, profile Update); 97.58% overall branch coverage vs. the
+unchanged 90% gate (last measured at `e9b16f3`); detect-secrets baseline audited;
+T043/T055/T056/T064 recorded; Ruff remediation complete; 100% line/branch coverage across
+`crypto/`, `policy/`, `keyfile/`, `generation/`, `vault/`, and `backup/`. Phase 3 validation
+remains blocked.
+**Current step**: Wayland clipboard-clear fix committed as `66bdd2e` (two GUI helpers, the
+clipboard tests, and the hook-refreshed `.secrets.baseline`); this progress update records
+the fix, the 495-test status, and the live verification. The three gates below remain open.
+Earlier: GUI remediation `e9b16f3`; pre-release readiness documentation `27115cb`; gate
+closure `89a3571`; Ruff remediation `ffb9545`; branch-coverage tests `0407152`; dependency
+update `9f3bcd3`.
 **Current branch**: `main` (feature branches not yet created)
 **Last successful validation**: 2026-12-08 — isolated `./.venv` (CPython 3.12.16 / Unicode
 15.0.0): `python -m compileall -q src tests` PASS; `mypy src` PASS (`0 issues in 72 source
 files`); `pip-audit --requirement requirements.txt --requirement requirements-dev.txt` PASS
-(`0` known vulnerabilities); targeted `test_tampered_nonce_ciphertext_tag_and_aad_metadata_fail_authentication`
-plus `tests/gui/` PASS; full `QT_QPA_PLATFORM=offscreen PYTHONPATH=src pytest -q` PASS
-(`493 passed`); overall branch coverage `97.58%` vs. the unchanged `90%` gate; `ruff check
-src tests` PASS (0 errors); `ruff format --check .` PASS (`207` files).
-**Last confirmed commit**: `e9b16f3` — `Fix GUI export, verify, lock, keyfile creation, and profile update`
-**Repository state**: `HEAD` is `e9b16f3`. This progress update is being committed. No push
+(`0` known vulnerabilities); full `QT_QPA_PLATFORM=offscreen PYTHONPATH=src pytest -q` PASS
+(`495 passed`); `ruff check src tests` PASS (0 errors); `ruff format --check .` PASS (`207`
+files). Live Wayland clipboard verification (real display, focused window, real helpers):
+both `clear_if_matches` and `clear_clipboard_if_matches` left the clipboard empty, and
+non-matching clipboard content was preserved. Coverage remains above the unchanged `90%`
+gate (`97.58%` overall last measured at `e9b16f3`; this fix adds covered lines only).
+**Last confirmed commit**: `66bdd2e` — `Fix Wayland clipboard clearing in GUI helpers`
+**Repository state**: `HEAD` is `66bdd2e`. This progress update is being committed. No push
 has occurred.
 
 ## Phase 1 — Project Foundation
@@ -238,8 +245,9 @@ Pending for this phase:
 
 ## Phase 4 — Desktop Application
 
-Status: In progress — Step 5 GUI remediation committed (`e9b16f3`); real-display GUI
-runtime/UX re-walkthrough and sign-off remain pending.
+Status: In progress — Step 5 GUI remediation (`e9b16f3`) and the Wayland clipboard-clear
+fix (`66bdd2e`) are committed; full real-display GUI runtime/UX re-walkthrough and sign-off
+remain pending.
 
 Planned objectives:
 
@@ -270,12 +278,29 @@ Committed as `e9b16f3` (8 source/test files plus the hook-refreshed `.secrets.ba
 - Profile Update is wired with explicit confirmation and populates the edit form from the
   selected profile; profile history/version rules stay in the core.
 
+### Clipboard-clear remediation (2026-12-08)
+
+Committed as `66bdd2e` (two GUI helpers, clipboard tests, and the hook-refreshed
+`.secrets.baseline`):
+
+- The live real-display walkthrough showed that `QClipboard.clear()` is a no-op on Wayland,
+  so the copied password stayed on the clipboard after Clear.
+- `clear_if_matches` and `clear_clipboard_if_matches` now suppress an ineffective or
+  failing `clear()` and always force `setText("")`; non-matching clipboard content is left
+  untouched.
+- Tests cover a Wayland-style no-op `clear()` and a raising `clear()`; offscreen assertions
+  now require the clipboard to be empty after a matching clear. 495 tests pass.
+- A live Wayland probe using the real helpers confirmed both leave the clipboard empty and
+  preserve non-matching text.
+- Timed clipboard clear (tasks T022-T024) remains unimplemented and open.
+
 Open gates (all three remain open):
 
 - Feature 001 T003 review and clean-CI `--require-hashes` run evidence — pending first push
   to https://github.com/ang-git-spec/masterkey.
 - Real-display GUI runtime/UX re-walkthrough and sign-off — export, verify, lock, keyfile
-  creation, and profile update re-verification on the live display.
+  creation, profile update, and clipboard clear re-verification on the live display; the
+  fix is verified but human sign-off is still pending.
 - Formal independent cryptographic and source-code security review sign-off.
 
 ### Pre-release readiness (2026-12-07)
@@ -363,6 +388,7 @@ Planned objectives:
 | 2026-12-06 | T056/T055 quickstart completion | Passed — quickstart §1–§7 executed in isolated `./.venv` (CPython 3.12.16 / Unicode 15.0.0): static checks pass; 490 tests; 97.83% overall with 100% line/branch for `crypto/`, `policy/`, `keyfile/`, `generation/`; vectors and SC-011 pass; §4/§5 executed with 22/22 deterministic-generation checks and negative checks; audited detect-secrets baseline + hook; `pip-audit` and offline checks pass; Unicode drift check passes; T056 and T055 marked complete in `tasks.md` and `release-review.md` |
 | 2026-12-07 | Pre-release readiness documentation | Passed — T064 status refreshed in `specs/002-encrypted-vault-backup/release-review.md` §7 and GUI environment/launch notes refreshed in `specs/003-desktop-application/quickstart.md`; committed as `27115cb`; real-display GUI UX checklist and independent-review artifact inventory recorded; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS; pytest PASS (490 passed); `ruff check` PASS (0 errors); `ruff format --check` PASS (207 files) |
 | 2026-12-08 | Step 5 GUI remediation | Passed — 8 source/test files plus hook-refreshed `.secrets.baseline` committed as `e9b16f3`; export, session-backed verify, Lock button/Ctrl+L, standalone keyfile creation, and profile Update wiring; 3 new tests (493 total); full suite PASS; targeted lifecycle tamper test plus `tests/gui/` PASS; overall branch coverage 97.58% vs. unchanged 90% gate; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS; `ruff check` PASS; `ruff format --check .` PASS (207 files); three gates remain open |
+| 2026-12-08 | Wayland clipboard-clear fix | Passed — 3 files (two GUI helpers and clipboard tests) plus hook-refreshed `.secrets.baseline` committed as `66bdd2e`; `clear_if_matches` and `clear_clipboard_if_matches` now force `setText("")` after `clear()`; no-op/raising-clear tests added; 495 tests pass; live Wayland probe confirmed empty clipboard and preserved non-matching text; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS; `ruff check` PASS; `ruff format --check .` PASS (207 files); three gates remain open |
 
 ## Commit Log
 
@@ -388,6 +414,7 @@ Planned objectives:
 | 2026-12-06 | `0407152` | Add focused branch-coverage tests for core and storage packages | `main` | Committed; 4 test modules, 64 tests, 897 insertions; 100% line/branch across `crypto/`, `policy/`, `keyfile/`, `generation/`, `vault/`, `backup/`; 97.50% overall; no push |
 | 2026-12-06 | `ffb9545` | Remediate ruff lint and formatting findings | `main` | Committed; 60 files (41 `src`, 19 `tests`), 563 insertions, 140 deletions; `ruff check src tests` and `ruff format --check .` clean; 97.83% overall; no push |
 | 2026-12-08 | `e9b16f3` | Fix GUI export, verify, lock, keyfile creation, and profile update | `main` | Committed; 9 files (8 GUI/test files plus `.secrets.baseline`), 911 insertions, 438 deletions; 493 tests; 97.58% coverage; no push |
+| 2026-12-08 | `66bdd2e` | Fix Wayland clipboard clearing in GUI helpers | `main` | Committed; 4 files (two GUI helpers, clipboard tests, `.secrets.baseline`), 77 insertions, 6 deletions; 495 tests; live Wayland clipboard verification; no push |
 
 ## Repository Note
 
