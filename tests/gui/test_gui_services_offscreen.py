@@ -20,6 +20,8 @@ from PySide6.QtWidgets import QApplication, QFileDialog
 from masterkey import Passphrase, create_keyfile
 from masterkey.errors import MasterKeyError, StorageError
 from masterkey.gui.controllers.auth_controller import AuthController
+from masterkey.gui.controllers.backup_controller import BackupController
+from masterkey.gui.controllers.keyfile_controller import KeyfileController
 from masterkey.gui.formatting import format_timestamp, safe_error_message
 from masterkey.gui.security import clear_line_edit, clear_sensitive_ui
 from masterkey.gui.services import (
@@ -186,10 +188,87 @@ def test_backup_service_create_verify_restore(isolated_xdg: Path) -> None:
         assert Path(info.path).exists()
         verified = backup_service.verify(Path(info.path), keyfile, passphrase)
         assert verified.backup_id == info.backup_id
+        verified_session = backup_service.verify_session(session, Path(info.path))
+        assert verified_session.backup_id == info.backup_id
         backup_service.restore(session, Path(info.path), confirmed=True)
     finally:
         vault_service.lock_vault(session)
     assert keyfile_path.exists()
+
+
+def test_backup_controller_verify_with_session(isolated_xdg: Path) -> None:
+    keyfile_path, keyfile, passphrase = _make_keyfile(isolated_xdg)
+    paths = vault_service.get_paths()
+    session = vault_service.create_vault(paths, keyfile, passphrase)
+    try:
+        state = AppState()
+        controller = BackupController(state)
+        ok, message = controller.verify_with_session(str(isolated_xdg / "missing.mkbackup"))
+        assert ok is False
+        assert message == "Vault is locked."
+
+        state.vault_session = session
+        info = backup_service.create(session)
+        ok, message = controller.verify_with_session(str(info.path))
+        assert ok is True
+        assert message == f"Backup verified: {info.backup_id}"
+
+        ok, message = controller.verify_with_session(str(isolated_xdg / "missing.mkbackup"))
+        assert ok is False
+        assert message
+
+        with pytest.raises(TypeError):
+            backup_service.verify_session(object(), info.path)  # type: ignore[arg-type]
+        with pytest.raises(TypeError):
+            backup_service.export_session_keyfile(object(), isolated_xdg)  # type: ignore[arg-type]
+    finally:
+        vault_service.lock_vault(session)
+    assert keyfile_path.exists()
+
+
+def test_keyfile_controller_create_and_export_session(isolated_xdg: Path) -> None:
+    require_argon2()
+    require_unicode_15()
+    controller = KeyfileController()
+    destination = isolated_xdg / "created.keyfile"
+    ok, message = controller.create(PASSPHRASE, str(destination))
+    assert ok is True, message
+    assert destination.stat().st_size == 144
+    assert stat.S_IMODE(destination.stat().st_mode) == 0o600
+
+    ok, message = controller.create(PASSPHRASE, str(destination))
+    assert ok is False
+    assert message == "Keyfile already exists. Choose a new path."
+
+    ok, message = controller.create(PASSPHRASE, str(isolated_xdg / "missing" / "x.keyfile"))
+    assert ok is False
+    assert message == "The keyfile folder does not exist."
+
+    ok, message = controller.create(PASSPHRASE, "   ")
+    assert ok is False
+    assert message == "Select a keyfile destination path."
+
+    ok, message = controller.create("", str(isolated_xdg / "empty-pass.keyfile"))
+    assert ok is False
+    assert message
+
+    keyfile_path, keyfile, passphrase = _make_keyfile(isolated_xdg)
+    paths = vault_service.get_paths()
+    session = vault_service.create_vault(paths, keyfile, passphrase)
+    try:
+        exported = isolated_xdg / "session-copy.keyfile"
+        ok, message = controller.export_session(session, str(exported))
+        assert ok is True, message
+        assert exported.read_bytes() == keyfile_path.read_bytes()
+
+        ok, message = controller.export_session(object(), str(exported))  # type: ignore[arg-type]
+        assert ok is False
+        assert message
+    finally:
+        vault_service.lock_vault(session)
+    ok, message = controller.export_session(session, str(isolated_xdg / "locked.keyfile"))
+    assert ok is False
+    assert message
 
 
 def test_clipboard_service_safe_on_failures(qapp) -> None:

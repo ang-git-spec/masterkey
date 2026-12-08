@@ -27,6 +27,8 @@ from masterkey.gui.views.history_view import HistoryView
 from masterkey.gui.views.keyfile_view import KeyfileView
 from masterkey.gui.views.profiles_view import ProfilesView
 from masterkey.gui.views.security_view import SecurityView
+from masterkey.keyfile.service import create_keyfile
+from masterkey.secrets import Passphrase
 
 
 @pytest.fixture(scope="module")
@@ -168,12 +170,16 @@ def test_views_instantiate_and_basic_interactions(qapp, tmp_path):
     assert auth.message.text() == "" or isinstance(auth.message.text(), str)
     auth.set_message("m")
     assert auth.message.text() == "m"
+    assert auth.create_keyfile_button.text() == "Create Keyfile"
 
     profiles = ProfilesView()
     profiles.service.setText("svc")
     profiles.account.setText("acc")
     policy = profiles.policy_form.to_policy()
     assert policy.length == 16
+    profiles.policy_form.length.setValue(24)
+    profiles.policy_form.set_policy(policy)
+    assert profiles.policy_form.length.value() == 16
 
     gen = GenerateView()
     gen.profile_id.setText("p1")
@@ -279,24 +285,23 @@ def test_controllers_with_fake_state(tmp_path, monkeypatch):
     ok, _msg = bc.restore(str(tmp_path / "b"), True)
     assert ok is True
 
-    # keyfile controller
+    # keyfile controller: import verification and export round trip.
     kc = KeyfileController()
     monkeypatch.setattr(backup_service, "import_keyfile", lambda p: object())
     ok, kf, _msg = kc.import_verify(str(tmp_path / "k"))
     assert ok is True
     assert kf is not None
-    monkeypatch.setattr(backup_service, "export_keyfile_bytes", lambda k, d: d)
-    ok, _msg = (
-        kc.export(
-            __import__("masterkey.keyfile.format", fromlist=["Keyfile"]).Keyfile,
-            str(tmp_path / "out"),
-        )
-        if False
-        else (False, "")
-    )
-    # safe call path
-    ok2, _msg2 = kc.export(object(), str(tmp_path / "out"))  # type: ignore[arg-type]
-    assert isinstance(ok2, bool)
+
+    passphrase = Passphrase.from_text("synthetic controller passphrase")
+    source = create_keyfile(passphrase, tmp_path / "source.keyfile")
+    destination = tmp_path / "exported.keyfile"
+    ok, message = kc.export(source, str(destination))
+    assert ok is True, message
+    assert destination.read_bytes() == (tmp_path / "source.keyfile").read_bytes()
+
+    # Safe failure path for a non-keyfile object.
+    ok2, _msg2 = kc.export(object(), str(tmp_path / "bad.keyfile"))  # type: ignore[arg-type]
+    assert ok2 is False
 
     # security controller
     sc = SecurityController()
@@ -376,7 +381,11 @@ def test_main_window_smoke_offscreen(qapp, tmp_path, monkeypatch):
     win._handle_backup_create()
     win._backup_view.path.setText(str(tmp_path / "b.mkbackup"))
     win._handle_backup_restore()
+    monkeypatch.setattr(
+        win._backup, "verify_with_session", lambda path: (True, "Backup verified: id")
+    )
     win._handle_backup_verify()
+    assert win._backup_view.message.text() == "Backup verified: id"
 
     # keyfile import
     monkeypatch.setattr(win._keyfiles, "import_verify", lambda p: (True, object(), "ok"))
@@ -390,5 +399,155 @@ def test_main_window_smoke_offscreen(qapp, tmp_path, monkeypatch):
     assert "Saved" in win._security_view.message.text()
 
     # close/lock
+    win.close()
+    assert state.is_unlocked is False
+
+
+def test_main_window_lock_export_verify_update_and_keyfile_creation(qapp, tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+
+    from masterkey.gui.main_window import MainWindow
+
+    state = AppState()
+    win = MainWindow(state)
+    win.show()
+
+    # Lock button and Ctrl+L shortcut lock an unlocked session.
+    state.vault_session = _FakeSession()
+    win._lock_button.click()
+    assert state.is_unlocked is False
+    state.vault_session = _FakeSession()
+    win._lock_shortcut.activated.emit()
+    assert state.is_unlocked is False
+
+    # Locked handlers refuse with the unlock prompt instead of acting.
+    win._handle_keyfile_export()
+    assert win._status.text() == "Vault is locked. Authenticate first."
+    win._handle_backup_verify()
+    assert win._status.text() == "Vault is locked. Authenticate first."
+
+    state.vault_session = _FakeSession()
+
+    # Export: cancelled dialog, overwrite refusal, overwrite confirmation, success.
+    monkeypatch.setattr(
+        "masterkey.gui.main_window.QFileDialog.getSaveFileName", lambda *a, **k: ("", "")
+    )
+    win._handle_keyfile_export()
+    assert win._keyfile_view.message.text() == ""
+
+    destination = tmp_path / "exported.keyfile"
+    destination.write_bytes(b"existing")
+    calls = {"count": 0}
+
+    def fake_export_session(session, path):
+        calls["count"] += 1
+        return True, "Keyfile exported."
+
+    monkeypatch.setattr(win._keyfiles, "export_session", fake_export_session)
+    monkeypatch.setattr(
+        "masterkey.gui.main_window.QFileDialog.getSaveFileName",
+        lambda *a, **k: (str(destination), ""),
+    )
+    monkeypatch.setattr("masterkey.gui.main_window.QMessageBox.question", lambda *a, **k: 0)
+    win._handle_keyfile_export()
+    assert calls["count"] == 0
+
+    monkeypatch.setattr("masterkey.gui.main_window.QMessageBox.question", lambda *a, **k: 16384)
+    win._handle_keyfile_export()
+    assert calls["count"] == 1
+    assert win._keyfile_view.message.text() == "Keyfile exported."
+    assert win._keyfile_view.path.text() == str(destination)
+
+    # Verify: empty path, success, and failure messages.
+    monkeypatch.setattr(
+        win._backup, "verify_with_session", lambda path: (True, "Backup verified: abc")
+    )
+    win._backup_view.path.setText("")
+    win._handle_backup_verify()
+    assert win._backup_view.message.text() == "Select a backup file."
+    win._backup_view.path.setText(str(tmp_path / "backup.mkbackup"))
+    win._handle_backup_verify()
+    assert win._backup_view.message.text() == "Backup verified: abc"
+    monkeypatch.setattr(win._backup, "verify_with_session", lambda path: (False, "Bad backup."))
+    win._handle_backup_verify()
+    assert win._backup_view.message.text() == "Bad backup."
+
+    # Profile update: no selection, selection population, refusal, success, and failure.
+    win._profiles_view.list.clear()
+    win._profiles_view.list.itemSelectionChanged.emit()
+    win._handle_update_profile()
+    assert win._profiles_view.message.text() == "Select a profile to update."
+
+    policy_snapshot = win._profiles_view.policy_form.to_policy()
+    state.vault_session.content.profiles = [
+        SimpleNamespace(profile_id="p0", service="other", account="other", history=[]),
+        SimpleNamespace(
+            profile_id="p1",
+            service="svc",
+            account="acc",
+            policy=SimpleNamespace(to_policy=lambda: policy_snapshot),
+            history=[],
+        ),
+    ]
+    win._refresh_profiles()
+    win._profiles_view.list.setCurrentRow(1)
+    assert win._profiles_view.service.text() == "svc"
+    assert win._profiles_view.account.text() == "acc"
+
+    win._profiles_view.service.setText("svc2")
+    win._profiles_view.account.setText("acc2")
+    win._profiles_view.message.clear()
+    monkeypatch.setattr("masterkey.gui.main_window.QMessageBox.question", lambda *a, **k: 65536)
+    win._handle_update_profile()
+    assert win._profiles_view.message.text() == ""
+
+    captured = {}
+
+    def fake_update(profile_id, **kwargs):
+        captured["profile_id"] = profile_id
+        captured["service"] = kwargs.get("service")
+        captured["account"] = kwargs.get("account")
+        captured["confirmed"] = kwargs.get("confirmed")
+        return SimpleNamespace(profile_id=profile_id)
+
+    monkeypatch.setattr(win._profiles, "update_profile", fake_update)
+    monkeypatch.setattr("masterkey.gui.main_window.QMessageBox.question", lambda *a, **k: 16384)
+    win._handle_update_profile()
+    assert captured == {
+        "profile_id": "p1",
+        "service": "svc2",
+        "account": "acc2",
+        "confirmed": True,
+    }
+    assert win._profiles_view.message.text() == "Updated profile p1"
+
+    win._profiles_view.list.addItem("p1 | svc | acc")
+    win._profiles_view.list.setCurrentRow(1)
+    monkeypatch.setattr(
+        win._profiles,
+        "update_profile",
+        lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")),
+    )
+    win._handle_update_profile()
+    assert "unexpected error" in win._profiles_view.message.text()
+
+    # Standalone keyfile creation clears the passphrase only on success.
+    monkeypatch.setattr(
+        win._keyfiles, "create", lambda p, d: (True, "Keyfile created and verified.")
+    )
+    win._auth_view.passphrase_input.setText("synthetic keyfile passphrase")
+    win._handle_create_keyfile()
+    assert win._auth_view.message.text() == "Keyfile created and verified."
+    assert win._auth_view.passphrase_input.text() == ""
+    assert win._auth_view.passphrase_input.echoMode().name == "Password"
+
+    monkeypatch.setattr(win._keyfiles, "create", lambda p, d: (False, "Keyfile already exists."))
+    win._auth_view.passphrase_input.setText("synthetic keyfile passphrase")
+    win._handle_create_keyfile()
+    assert win._auth_view.message.text() == "Keyfile already exists."
+    assert win._auth_view.passphrase_input.text() == "synthetic keyfile passphrase"
+
     win.close()
     assert state.is_unlocked is False

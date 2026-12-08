@@ -72,3 +72,20 @@ class PolicyForm(QWidget):
             min_symbols=self.min_symbols.value(),
             excluded=excluded,
         )
+
+    def set_policy(self, policy: PasswordPolicy) -> None:
+        """Populate the form from an existing policy.
+
+        Parameters:
+            policy: The policy to display for editing.
+        """
+        self.length.setValue(policy.length)
+        self.upper_cb.setChecked(policy.upper)
+        self.lower_cb.setChecked(policy.lower)
+        self.digits_cb.setChecked(policy.digits)
+        self.symbols_cb.setChecked(policy.symbols)
+        self.min_upper.setValue(policy.min_upper)
+        self.min_lower.setValue(policy.min_lower)
+        self.min_digits.setValue(policy.min_digits)
+        self.min_symbols.setValue(policy.min_symbols)
+        self.excluded.setText("".join(policy.excluded))

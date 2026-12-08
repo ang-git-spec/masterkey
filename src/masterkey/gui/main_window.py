@@ -2,12 +2,23 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 try:
     from PySide6.QtCore import Qt
-    from PySide6.QtGui import QCloseEvent
-    from PySide6.QtWidgets import QLabel, QMainWindow, QMessageBox, QTabWidget, QVBoxLayout, QWidget
+    from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
+    from PySide6.QtWidgets import (
+        QFileDialog,
+        QHBoxLayout,
+        QLabel,
+        QMainWindow,
+        QMessageBox,
+        QPushButton,
+        QTabWidget,
+        QVBoxLayout,
+        QWidget,
+    )
 except ModuleNotFoundError as exc:  # pragma: no cover - environment blocker
     raise RuntimeError("PySide6 is required for the MasterKey desktop GUI.") from exc
 
@@ -57,7 +68,12 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout(root)
         self._status = QLabel("Locked. Authenticate with passphrase and keyfile.")
         self._status.setAlignment(Qt.AlignmentFlag.AlignLeft)
-        layout.addWidget(self._status)
+        self._lock_button = QPushButton("Lock")
+        status_row = QHBoxLayout()
+        status_row.addWidget(self._status)
+        status_row.addStretch(1)
+        status_row.addWidget(self._lock_button)
+        layout.addLayout(status_row)
 
         self._tabs = QTabWidget(root)
         self._views: dict[str, QWidget] = {}
@@ -127,15 +143,22 @@ class MainWindow(QMainWindow):
 
     def _wire_actions(self) -> None:
         self._profiles_view.add_button.clicked.connect(self._handle_add_profile)
+        self._profiles_view.update_button.clicked.connect(self._handle_update_profile)
         self._profiles_view.remove_button.clicked.connect(self._handle_remove_profile)
+        self._profiles_view.list.itemSelectionChanged.connect(self._handle_profile_selected)
         self._generate_view.generate_button.clicked.connect(self._handle_generate)
         self._generate_view.copy_button.clicked.connect(self._handle_copy)
         self._generate_view.clear_button.clicked.connect(self._handle_clear_generated)
         self._backup_view.create_button.clicked.connect(self._handle_backup_create)
         self._backup_view.verify_button.clicked.connect(self._handle_backup_verify)
         self._backup_view.restore_button.clicked.connect(self._handle_backup_restore)
+        self._keyfile_view.export_button.clicked.connect(self._handle_keyfile_export)
         self._keyfile_view.import_button.clicked.connect(self._handle_keyfile_import)
+        self._auth_view.create_keyfile_button.clicked.connect(self._handle_create_keyfile)
         self._security_view.save_button.clicked.connect(self._handle_save_settings)
+        self._lock_button.clicked.connect(self.lock_ui)
+        self._lock_shortcut = QShortcut(QKeySequence("Ctrl+L"), self)
+        self._lock_shortcut.activated.connect(self.lock_ui)
 
     def _load_settings(self) -> None:
         s = load_settings()
@@ -232,6 +255,55 @@ class MainWindow(QMainWindow):
 
             self._profiles_view.message.setText(safe_error_message(exc))
 
+    def _handle_profile_selected(self) -> None:
+        item = self._profiles_view.list.currentItem()
+        if not item:
+            return
+        profile_id = item.text().split("|", 1)[0].strip()
+        for profile in self._profiles.list_profiles():
+            if getattr(profile, "profile_id", "") != profile_id:
+                continue
+            self._profiles_view.service.setText(getattr(profile, "service", ""))
+            self._profiles_view.account.setText(getattr(profile, "account", ""))
+            to_policy = getattr(getattr(profile, "policy", None), "to_policy", None)
+            if callable(to_policy):
+                self._profiles_view.policy_form.set_policy(to_policy())
+            return
+
+    def _handle_update_profile(self) -> None:
+        if not self._require_unlocked():
+            return
+        item = self._profiles_view.list.currentItem()
+        if not item:
+            self._profiles_view.message.setText("Select a profile to update.")
+            return
+        profile_id = item.text().split("|", 1)[0].strip()
+        confirm = QMessageBox.question(
+            self,
+            "Confirm update",
+            "Update the selected profile? Changes to service, account, or policy "
+            "increment the profile version and may change generated passwords.",
+        )
+        if confirm != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            policy = self._profiles_view.policy_form.to_policy()
+            profile = self._profiles.update_profile(
+                profile_id,
+                service=self._profiles_view.service.text(),
+                account=self._profiles_view.account.text(),
+                policy=policy,
+                confirmed=True,
+            )
+            self._profiles_view.message.setText(
+                f"Updated profile {getattr(profile, 'profile_id', '')}"
+            )
+            self._refresh_profiles()
+        except Exception as exc:
+            from masterkey.gui.formatting import safe_error_message
+
+            self._profiles_view.message.setText(safe_error_message(exc))
+
     def _handle_remove_profile(self) -> None:
         if not self._require_unlocked():
             return
@@ -295,11 +367,14 @@ class MainWindow(QMainWindow):
         self._backup_view.message.setText(msg)
 
     def _handle_backup_verify(self) -> None:
-        # Verify requires keyfile+passphrase; UI scaffold keeps this explicit/manual.
-        self._backup_view.message.setText(
-            "Verify requires unlocked keyfile+passphrase context; "
-            "use core CLI/service flow in this scaffold."
-        )
+        if not self._require_unlocked():
+            return
+        path = self._backup_view.path.text().strip()
+        if not path:
+            self._backup_view.message.setText("Select a backup file.")
+            return
+        _ok, msg = self._backup.verify_with_session(path)
+        self._backup_view.message.setText(msg)
 
     def _handle_backup_restore(self) -> None:
         if not self._require_unlocked():
@@ -313,6 +388,40 @@ class MainWindow(QMainWindow):
         self._backup_view.message.setText(msg)
         if ok:
             self._refresh_profiles()
+
+    def _handle_keyfile_export(self) -> None:
+        if not self._require_unlocked():
+            return
+        destination, _selected_filter = QFileDialog.getSaveFileName(
+            self, "Export keyfile", "masterkey.keyfile"
+        )
+        if not destination:
+            return
+        if Path(destination).exists():
+            confirm = QMessageBox.question(
+                self,
+                "Confirm overwrite",
+                "Overwrite the existing file at the selected destination?",
+            )
+            if confirm != QMessageBox.StandardButton.Yes:
+                return
+        session = self._state.vault_session
+        if session is None:
+            self.show_status("Vault is locked. Authenticate first.")
+            return
+        ok, msg = self._keyfiles.export_session(session, destination)
+        self._keyfile_view.message.setText(msg)
+        if ok:
+            self._keyfile_view.path.setText(destination)
+
+    def _handle_create_keyfile(self) -> None:
+        ok, msg = self._keyfiles.create(
+            self._auth_view.passphrase_input.text(),
+            self._auth_view.keyfile_input.text(),
+        )
+        self._auth_view.set_message(msg)
+        if ok:
+            self._auth_view.clear_sensitive()
 
     def _handle_keyfile_import(self) -> None:
         _ok, _kf, msg = self._keyfiles.import_verify(self._keyfile_view.path.text().strip())

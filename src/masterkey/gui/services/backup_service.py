@@ -122,3 +122,40 @@ def export_keyfile_bytes(keyfile: Keyfile, destination: Path) -> None:
 def import_keyfile(path: Path) -> Keyfile:
     """Load and integrity-check a keyfile from disk."""
     return load_keyfile(Path(path))
+
+
+def export_session_keyfile(session: VaultSession, destination: Path | str) -> Path:
+    """Export the active session keyfile to ``destination``.
+
+    The keyfile is obtained through the same internal session seam used by the core
+    backup operations. No key material is copied into persistent GUI state.
+
+    Parameters:
+        session: The unlocked vault session.
+        destination: Destination file path.
+
+    Returns:
+        The destination path.
+    """
+    if not isinstance(session, VaultSession):
+        raise TypeError("session must be a VaultSession")
+    path = Path(destination)
+    export_keyfile_bytes(session._keyfile_value(), path)
+    return path
+
+
+def verify_session(session: VaultSession, path: Path | str) -> BackupInfo:
+    """Verify a backup using the active session's keyfile and passphrase.
+
+    Verification never applies the backup or modifies the live vault or marker.
+
+    Parameters:
+        session: The unlocked vault session.
+        path: Path to the backup file.
+
+    Returns:
+        Metadata for the verified backup.
+    """
+    if not isinstance(session, VaultSession):
+        raise TypeError("session must be a VaultSession")
+    return verify_backup(Path(path), session._keyfile_value(), session._passphrase_value())

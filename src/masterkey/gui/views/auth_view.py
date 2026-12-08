@@ -50,8 +50,10 @@ class AuthView(QWidget):
         actions = QHBoxLayout()
         self.unlock_button = QPushButton("Unlock")
         self.create_button = QPushButton("Create Vault")
+        self.create_keyfile_button = QPushButton("Create Keyfile")
         actions.addWidget(self.unlock_button)
         actions.addWidget(self.create_button)
+        actions.addWidget(self.create_keyfile_button)
         actions.addStretch(1)
         layout.addLayout(actions)
 

@@ -55,6 +55,25 @@ class BackupController:
         except Exception as exc:
             return False, safe_error_message(exc)
 
+    def verify_with_session(self, backup_path: str) -> tuple[bool, str]:
+        """Verify a backup with the unlocked session's two secrets.
+
+        Verification does not apply the backup or modify the live vault or marker.
+
+        Parameters:
+            backup_path: Path to the backup file.
+
+        Returns:
+            ``(True, message)`` on success or ``(False, message)`` on any failure.
+        """
+        try:
+            if not self.state.vault_session:
+                return False, "Vault is locked."
+            info = backup_service.verify_session(self.state.vault_session, Path(backup_path))
+            return True, f"Backup verified: {info.backup_id}"
+        except Exception as exc:
+            return False, safe_error_message(exc)
+
     def restore(self, backup_path: str, confirmed: bool) -> tuple[bool, str]:
         """Restore a backup into the current vault session after confirmation.
 
