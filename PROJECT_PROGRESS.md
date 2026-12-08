@@ -1,40 +1,32 @@
 # PROJECT_PROGRESS.md — MasterKey Development Progress
 
-**Last updated**: 2026-12-06
-**Current phase**: Phase 4 — Desktop Application (Step 5 Ruff lint/format remediation committed;
-dependencies and lockfiles updated; `ruff check src tests` and `ruff format --check .` both
-clean; isolated .venv validation green; 100% line/branch coverage across `crypto/`, `policy/`,
-`keyfile/`, `generation/`, `vault/`, and `backup/`; 97.83% overall; mypy clean). Phase 3
-validation remains blocked.
-**Current step**: Pre-release readiness documentation committed as `27115cb` (T064 status in
-`specs/002-encrypted-vault-backup/release-review.md` §7 and the GUI environment/launch notes in
-`specs/003-desktop-application/quickstart.md` refreshed); this progress update records the
-real-display GUI UX checklist and the independent-review artifact inventory. Earlier gate
-closure: detect-secrets Option A1 applied (194 synthetic findings audited as
-`is_secret: false`; CI now runs `detect-secrets-hook` plus an unaudited-entry guard), the
-probabilistic lifecycle mutation lambdas made deterministic, T043 timing recorded, T064
-recorded under Option C1, T056 recorded as complete (quickstart §1–§7 executed, Unicode 15.0.0 drift, SC-011, audited
-baseline + detect-secrets-hook, 97.83% coverage, 490 tests), T003 documented under Option D2,
-and T055 recorded as complete including removal of the constitution Sync Impact Report. Earlier Step 5 work: `ffb9545` Ruff remediation (0 errors),
-`0407152` branch-coverage tests (100% across the six target packages), `9f3bcd3` dependency
-update. Isolated `./.venv` (CPython 3.12.16, Unicode 15.0.0): `compileall` PASS; `mypy src`
-PASS (`0 issues in 72 source files`); `pip-audit` PASS (both requirement files); pytest PASS
-(`490 passed`); `ruff check src tests` PASS (0 errors); `ruff format --check .` PASS (`207`
-files); coverage `97.83%` overall with `100%` line/branch for all six target packages vs. the
-unchanged `90%` gate; T043 `0.2324 s` (repeat `0.2588 s`, fresh `0.2765 s`) with KDF defaults
-unchanged. Remaining closure blockers are listed below.
+**Last updated**: 2026-12-08
+**Current phase**: Phase 4 — Desktop Application (Step 5 final gate and GUI remediation).
+Live-walkthrough GUI defects are fixed and committed as `e9b16f3`: keyfile Export wiring
+(session export via save dialog with overwrite confirmation), Backup Verify without apply
+(session-backed), explicit Lock button plus `Ctrl+L`, standalone keyfile creation (refuses
+overwrite, requires an existing parent, verifies the new keyfile), and profile Update wiring
+with form population on selection. Tests updated; 493 tests pass; overall branch coverage
+97.58% vs. the unchanged 90% gate. Earlier: detect-secrets baseline audited, T043/T055/T056/
+T064 recorded, Ruff remediation complete, and 100% line/branch coverage across `crypto/`,
+`policy/`, `keyfile/`, `generation/`, `vault/`, and `backup/`. Phase 3 validation remains
+blocked.
+**Current step**: GUI remediation and test updates committed as `e9b16f3` (8 source/test
+files plus the hook-refreshed `.secrets.baseline`); this progress update records the
+remediation and the 493-test / 97.58% coverage status. The three gates below remain open.
+Earlier: pre-release readiness documentation `27115cb`; gate closure `89a3571`; Ruff
+remediation `ffb9545`; branch-coverage tests `0407152`; dependency update `9f3bcd3`.
 **Current branch**: `main` (feature branches not yet created)
-**Last successful validation**: 2026-12-06 — isolated `./.venv` (CPython 3.12.16 / Unicode
+**Last successful validation**: 2026-12-08 — isolated `./.venv` (CPython 3.12.16 / Unicode
 15.0.0): `python -m compileall -q src tests` PASS; `mypy src` PASS (`0 issues in 72 source
 files`); `pip-audit --requirement requirements.txt --requirement requirements-dev.txt` PASS
-(`0` known vulnerabilities); `QT_QPA_PLATFORM=offscreen PYTHONPATH=src pytest -q` PASS
-(`490 passed`); coverage `97.83%` overall and `100%` line/branch for `crypto/`, `policy/`,
-`keyfile/`, `generation/`, `vault/`, and `backup/` vs. unchanged `90%` gate; `ruff check src
-tests` PASS (0 errors); `ruff format --check .` clean (`207` files). Prior 2026-12-03 offline
-Feature 002 evidence unchanged (296 passed, 0 failed, 88 env-dependent skips).
-**Last confirmed commit**: `27115cb` — `Refresh pre-release documentation for GUI and T064 status`
-**Repository state**: `HEAD` is `27115cb`. This progress update is being committed. No push has
-occurred.
+(`0` known vulnerabilities); targeted `test_tampered_nonce_ciphertext_tag_and_aad_metadata_fail_authentication`
+plus `tests/gui/` PASS; full `QT_QPA_PLATFORM=offscreen PYTHONPATH=src pytest -q` PASS
+(`493 passed`); overall branch coverage `97.58%` vs. the unchanged `90%` gate; `ruff check
+src tests` PASS (0 errors); `ruff format --check .` PASS (`207` files).
+**Last confirmed commit**: `e9b16f3` — `Fix GUI export, verify, lock, keyfile creation, and profile update`
+**Repository state**: `HEAD` is `e9b16f3`. This progress update is being committed. No push
+has occurred.
 
 ## Phase 1 — Project Foundation
 
@@ -246,8 +238,8 @@ Pending for this phase:
 
 ## Phase 4 — Desktop Application
 
-Status: In progress — Step 5 coverage remediation committed; real-display GUI runtime/UX
-validation remains pending.
+Status: In progress — Step 5 GUI remediation committed (`e9b16f3`); real-display GUI
+runtime/UX re-walkthrough and sign-off remain pending.
 
 Planned objectives:
 
@@ -261,6 +253,30 @@ Planned objectives:
 - Implement backups and recovery.
 - Implement clipboard management.
 - Perform integration testing.
+
+### GUI remediation (2026-12-08)
+
+Committed as `e9b16f3` (8 source/test files plus the hook-refreshed `.secrets.baseline`):
+
+- Keyfile Export is wired to the active session keyfile with a save dialog, overwrite
+  confirmation, and the existing atomic/`0600`/integrity-verified export path.
+- Backup Verify now verifies without applying via the session's keyfile and passphrase;
+  it does not modify the live vault or marker.
+- An explicit Lock button and `Ctrl+L` shortcut call `lock_ui`; idle-lock and `closeEvent`
+  behavior are unchanged.
+- Keyfile creation is available from the authentication view; it refuses existing paths,
+  requires an existing parent directory, uses core `create_keyfile`, and clears the
+  passphrase on success without auto-creating a vault.
+- Profile Update is wired with explicit confirmation and populates the edit form from the
+  selected profile; profile history/version rules stay in the core.
+
+Open gates (all three remain open):
+
+- Feature 001 T003 review and clean-CI `--require-hashes` run evidence — pending first push
+  to https://github.com/ang-git-spec/masterkey.
+- Real-display GUI runtime/UX re-walkthrough and sign-off — export, verify, lock, keyfile
+  creation, and profile update re-verification on the live display.
+- Formal independent cryptographic and source-code security review sign-off.
 
 ### Pre-release readiness (2026-12-07)
 
@@ -346,6 +362,7 @@ Planned objectives:
 | 2026-12-06 | Step 5 final gate closure | Passed with open items recorded — detect-secrets Option A1 (194 synthetic findings audited `is_secret: false`; CI tightened to `detect-secrets-hook` plus an unaudited-entry guard); flaky lifecycle mutation lambdas made deterministic (20/20 isolated runs); T043 recorded (0.2324 s / repeat 0.2588 s / fresh 0.2765 s, KDF defaults unchanged); T064 recorded under C1 (100% `vault/`/`backup/` line and branch coverage, 490 tests, automated quickstart equivalents; §3-8 manual status noted); T056 evidence (Unicode 15.0.0 drift, SC-011, Quickstart §7); T003 Option D2; T055 sync including constitution Sync Impact Report removal; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS; pytest PASS (490 passed); `ruff check` PASS (0 errors); `ruff format --check` PASS (207 files) |
 | 2026-12-06 | T056/T055 quickstart completion | Passed — quickstart §1–§7 executed in isolated `./.venv` (CPython 3.12.16 / Unicode 15.0.0): static checks pass; 490 tests; 97.83% overall with 100% line/branch for `crypto/`, `policy/`, `keyfile/`, `generation/`; vectors and SC-011 pass; §4/§5 executed with 22/22 deterministic-generation checks and negative checks; audited detect-secrets baseline + hook; `pip-audit` and offline checks pass; Unicode drift check passes; T056 and T055 marked complete in `tasks.md` and `release-review.md` |
 | 2026-12-07 | Pre-release readiness documentation | Passed — T064 status refreshed in `specs/002-encrypted-vault-backup/release-review.md` §7 and GUI environment/launch notes refreshed in `specs/003-desktop-application/quickstart.md`; committed as `27115cb`; real-display GUI UX checklist and independent-review artifact inventory recorded; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS; pytest PASS (490 passed); `ruff check` PASS (0 errors); `ruff format --check` PASS (207 files) |
+| 2026-12-08 | Step 5 GUI remediation | Passed — 8 source/test files plus hook-refreshed `.secrets.baseline` committed as `e9b16f3`; export, session-backed verify, Lock button/Ctrl+L, standalone keyfile creation, and profile Update wiring; 3 new tests (493 total); full suite PASS; targeted lifecycle tamper test plus `tests/gui/` PASS; overall branch coverage 97.58% vs. unchanged 90% gate; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS; `ruff check` PASS; `ruff format --check .` PASS (207 files); three gates remain open |
 
 ## Commit Log
 
@@ -370,10 +387,11 @@ Planned objectives:
 | 2026-12-03 | `28bae46` | Approved project progress | `main` | Committed; progress record |
 | 2026-12-06 | `0407152` | Add focused branch-coverage tests for core and storage packages | `main` | Committed; 4 test modules, 64 tests, 897 insertions; 100% line/branch across `crypto/`, `policy/`, `keyfile/`, `generation/`, `vault/`, `backup/`; 97.50% overall; no push |
 | 2026-12-06 | `ffb9545` | Remediate ruff lint and formatting findings | `main` | Committed; 60 files (41 `src`, 19 `tests`), 563 insertions, 140 deletions; `ruff check src tests` and `ruff format --check .` clean; 97.83% overall; no push |
+| 2026-12-08 | `e9b16f3` | Fix GUI export, verify, lock, keyfile creation, and profile update | `main` | Committed; 9 files (8 GUI/test files plus `.secrets.baseline`), 911 insertions, 438 deletions; 493 tests; 97.58% coverage; no push |
 
 ## Repository Note
 
-`git log` shows seventeen relevant commits through `28bae46`:
+`git log` shows the foundation commits through `28bae46`; later validation, gate-closure, documentation, and GUI-remediation commits are recorded in the Commit Log table above:
 
 - `8fa75cc` — MasterKey constitution and Spec Kit foundation (2026-12-01).
 - `a6937bc` — Context7 MCP configuration and initial agent instructions (2026-12-02).
