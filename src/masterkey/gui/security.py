@@ -37,7 +37,10 @@ def clear_clipboard_if_matches(app: Any, expected: str | None) -> None:
         if clipboard is None:
             return
         if clipboard.text() == expected:
-            clipboard.clear()
+            # Qt on Wayland may treat clear() as a no-op; force empty text as well.
+            with contextlib.suppress(Exception):
+                clipboard.clear()
+            clipboard.setText("")
     except Exception:
         # Clipboard is best-effort; never raise.
         return

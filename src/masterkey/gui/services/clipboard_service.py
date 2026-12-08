@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 from typing import Any
 
 
@@ -37,6 +38,9 @@ def clear_if_matches(app: Any, expected: str) -> None:
         if clipboard is None:
             return
         if clipboard.text() == expected:
-            clipboard.clear()
+            # Qt on Wayland may treat clear() as a no-op; force empty text as well.
+            with contextlib.suppress(Exception):
+                clipboard.clear()
+            clipboard.setText("")
     except Exception:
         return

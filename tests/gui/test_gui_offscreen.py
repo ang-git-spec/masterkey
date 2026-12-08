@@ -123,7 +123,7 @@ def test_formatting_and_security_helpers(qapp):
     clear_clipboard_if_matches(qapp, "zzz")
     assert qapp.clipboard().text() == "abc"
     clear_clipboard_if_matches(qapp, "abc")
-    assert qapp.clipboard().text() in ("", "abc")  # platform may vary; call must be safe
+    assert qapp.clipboard().text() == ""
 
 
 def test_settings_service_load_save_and_validate(tmp_path, monkeypatch):
@@ -157,8 +157,72 @@ def test_clipboard_service(qapp):
     clipboard_service.clear_if_matches(qapp, "nope")
     assert qapp.clipboard().text() == "hello"
     clipboard_service.clear_if_matches(qapp, "hello")
-    # clear() may be async on some platforms; at least no crash
+    assert qapp.clipboard().text() == ""
     assert clipboard_service.copy_text(None, "x") is False
+
+
+def test_clipboard_helpers_force_empty_when_clear_is_noop():
+    class NoopClearClipboard:
+        """Fake clipboard emulating Wayland, where clear() leaves the selection."""
+
+        def __init__(self):
+            self.value = "secret"
+            self.set_calls = []
+
+        def text(self):
+            return self.value
+
+        def clear(self):
+            return
+
+        def setText(self, value):  # noqa: N802 - mimics the Qt API
+            self.value = value
+            self.set_calls.append(value)
+
+    class FakeApp:
+        def __init__(self, clipboard):
+            self._clipboard = clipboard
+
+        def clipboard(self):
+            return self._clipboard
+
+    for helper in (clear_clipboard_if_matches, clipboard_service.clear_if_matches):
+        clipboard = NoopClearClipboard()
+        helper(FakeApp(clipboard), "secret")
+        assert clipboard.value == ""
+        assert clipboard.set_calls == [""]
+
+        clipboard = NoopClearClipboard()
+        helper(FakeApp(clipboard), "different")
+        assert clipboard.value == "secret"
+        assert clipboard.set_calls == []
+
+
+def test_clipboard_helpers_force_empty_when_clear_raises():
+    class RaisingClearClipboard:
+        def __init__(self):
+            self.value = "secret"
+
+        def text(self):
+            return self.value
+
+        def clear(self):
+            raise RuntimeError("clear unavailable")
+
+        def setText(self, value):  # noqa: N802 - mimics the Qt API
+            self.value = value
+
+    class FakeApp:
+        def __init__(self, clipboard):
+            self._clipboard = clipboard
+
+        def clipboard(self):
+            return self._clipboard
+
+    for helper in (clear_clipboard_if_matches, clipboard_service.clear_if_matches):
+        clipboard = RaisingClearClipboard()
+        helper(FakeApp(clipboard), "secret")
+        assert clipboard.value == ""
 
 
 def test_views_instantiate_and_basic_interactions(qapp, tmp_path):
