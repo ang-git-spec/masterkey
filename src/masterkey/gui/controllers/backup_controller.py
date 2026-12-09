@@ -22,8 +22,13 @@ class BackupController:
         """
         self.state = state
 
-    def create(self) -> tuple[bool, str]:
+    def create(self, destination: str | None = None) -> tuple[bool, str]:
         """Create a backup of the current vault session.
+
+        Parameters:
+            destination: Optional explicit backup file path. When blank or omitted the
+                default backup directory is used. A directory target or a missing parent
+                directory is rejected without writing anything.
 
         Returns:
             ``(True, message)`` on success or ``(False, message)`` on any failure.
@@ -31,7 +36,16 @@ class BackupController:
         try:
             if not self.state.vault_session:
                 return False, "Vault is locked."
-            info = backup_service.create(self.state.vault_session)
+            target = (destination or "").strip()
+            if target:
+                path = Path(target)
+                if path.exists() and path.is_dir():
+                    return False, "Destination is a directory."
+                if not path.parent.is_dir():
+                    return False, "The backup folder does not exist."
+                info = backup_service.create(self.state.vault_session, path)
+            else:
+                info = backup_service.create(self.state.vault_session)
             return True, f"Backup created: {getattr(info, 'path', info)}"
         except Exception as exc:
             return False, safe_error_message(exc)

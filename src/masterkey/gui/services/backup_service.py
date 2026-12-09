@@ -16,9 +16,20 @@ from masterkey.secrets import Passphrase
 from masterkey.vault.service import VaultSession
 
 
-def create(session: VaultSession) -> BackupInfo:
-    """Create an encrypted backup using the session's configured backup location."""
-    return create_backup(session)
+def create(session: VaultSession, destination: Path | str | None = None) -> BackupInfo:
+    """Create an encrypted backup, optionally at an explicit destination.
+
+    Parameters:
+        session: The unlocked vault session.
+        destination: Optional backup file path. When omitted the session's default
+            backup directory is used.
+
+    Returns:
+        Metadata for the created and verified backup.
+    """
+    if destination is None:
+        return create_backup(session)
+    return create_backup(session, destination=Path(destination))
 
 
 def verify(path: Path, keyfile: Keyfile, passphrase: Passphrase) -> BackupInfo:

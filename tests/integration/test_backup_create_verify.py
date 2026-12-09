@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import stat
 import tempfile
 from dataclasses import replace
 from pathlib import Path
@@ -197,4 +198,28 @@ def test_backup_info_metadata_matches_source_content() -> None:
                 harness.keyfile,
                 harness.passphrase,
             )
+        session.lock()
+
+
+def test_create_backup_with_explicit_destination() -> None:
+    require_argon2()
+    with tempfile.TemporaryDirectory() as directory:
+        harness = make_harness(Path(directory))
+        session = _populated(harness)
+        custom = Path(directory) / "custom"
+        custom.mkdir(mode=0o700)
+        target = custom / "typed-backup"
+        info = create_backup(session, destination=target)
+        assert info.path == target
+        assert target.is_file()
+        assert stat.S_IMODE(target.stat().st_mode) == 0o600
+        verify_backup(target, harness.keyfile, harness.passphrase)
+
+        with pytest.raises(StorageError):
+            create_backup(session, destination=custom)
+
+        missing = Path(directory) / "missing" / "x.mkbackup"
+        with pytest.raises(StorageError):
+            create_backup(session, destination=missing)
+        assert not missing.parent.exists()
         session.lock()

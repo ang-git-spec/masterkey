@@ -68,13 +68,19 @@ class KeyfileController:
 
         Parameters:
             session: The unlocked vault session.
-            destination: Destination file path.
+            destination: Destination file path. Its parent directory must already
+                exist; an existing directory is rejected.
 
         Returns:
             ``(True, message)`` on success or ``(False, message)`` on any failure.
         """
         try:
-            backup_service.export_session_keyfile(session, Path(destination))
+            target = Path(destination)
+            if target.exists() and target.is_dir():
+                return False, "Destination is a directory."
+            if not target.parent.is_dir():
+                return False, "The keyfile folder does not exist."
+            backup_service.export_session_keyfile(session, target)
             return True, "Keyfile exported."
         except Exception as exc:
             return False, safe_error_message(exc)

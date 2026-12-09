@@ -28,6 +28,7 @@ from masterkey.gui.controllers.generate_controller import GenerateController
 from masterkey.gui.controllers.keyfile_controller import KeyfileController
 from masterkey.gui.controllers.profile_controller import ProfileController
 from masterkey.gui.controllers.security_controller import SecurityController
+from masterkey.gui.security import clear_sensitive_ui
 from masterkey.gui.services.settings_service import load_settings
 from masterkey.gui.views.auth_view import AuthView
 from masterkey.gui.views.backup_view import BackupView
@@ -62,7 +63,10 @@ class MainWindow(QMainWindow):
         self._keyfiles = KeyfileController()
         self._security = SecurityController()
         self.setWindowTitle("MasterKey")
-        self.resize(1000, 700)
+        # Compact default that still fits every tab; the window no longer starts
+        # at an unnecessarily wide 1000x700.
+        self.resize(760, 620)
+        self.setMinimumSize(600, 560)
 
         root = QWidget(self)
         layout = QVBoxLayout(root)
@@ -146,6 +150,7 @@ class MainWindow(QMainWindow):
         self._profiles_view.update_button.clicked.connect(self._handle_update_profile)
         self._profiles_view.remove_button.clicked.connect(self._handle_remove_profile)
         self._profiles_view.list.itemSelectionChanged.connect(self._handle_profile_selected)
+        self._profiles_view.use_in_generate_button.clicked.connect(self._handle_send_profile_id)
         self._generate_view.generate_button.clicked.connect(self._handle_generate)
         self._generate_view.copy_button.clicked.connect(self._handle_copy)
         self._generate_view.clear_button.clicked.connect(self._handle_clear_generated)
@@ -183,13 +188,29 @@ class MainWindow(QMainWindow):
         self._status.setText(str(message))
 
     def lock_ui(self) -> None:
-        """Lock the vault and clear every sensitive UI field."""
+        """Lock the vault and clear every sensitive or stale session field."""
         self._auth.lock()
         self._auth_view.clear_sensitive()
+        clear_sensitive_ui(
+            self._auth_view.keyfile_input,
+            self._profiles_view.service,
+            self._profiles_view.account,
+            self._backup_view.path,
+            self._keyfile_view.path,
+            self._generate_view.profile_id,
+        )
+        self._profiles_view.policy_form.reset()
+        self._profiles_view.list.clear()
+        self._profiles_view.use_in_generate_button.setEnabled(False)
+        self._state.selected_profile_id = None
+        self._history_view.list.clear()
+        self._history_view.message.clear()
         self._generate_view.output.clear()
+        self._generate_view.message.clear()
         self._profiles_view.message.clear()
         self._backup_view.message.clear()
         self._keyfile_view.message.clear()
+        self._auth_view.set_message("")
         self._apply_lock_state()
         self.navigate("vault")
 
@@ -223,6 +244,8 @@ class MainWindow(QMainWindow):
 
     def _refresh_profiles(self) -> None:
         self._profiles_view.list.clear()
+        self._profiles_view.use_in_generate_button.setEnabled(False)
+        self._state.selected_profile_id = None
         self._history_view.list.clear()
         if not self._state.is_unlocked:
             return
@@ -258,17 +281,40 @@ class MainWindow(QMainWindow):
     def _handle_profile_selected(self) -> None:
         item = self._profiles_view.list.currentItem()
         if not item:
+            self._profiles_view.use_in_generate_button.setEnabled(False)
+            self._state.selected_profile_id = None
             return
         profile_id = item.text().split("|", 1)[0].strip()
+        self._profiles_view.use_in_generate_button.setEnabled(bool(profile_id))
         for profile in self._profiles.list_profiles():
             if getattr(profile, "profile_id", "") != profile_id:
                 continue
+            self._state.selected_profile_id = profile_id
             self._profiles_view.service.setText(getattr(profile, "service", ""))
             self._profiles_view.account.setText(getattr(profile, "account", ""))
             to_policy = getattr(getattr(profile, "policy", None), "to_policy", None)
             if callable(to_policy):
                 self._profiles_view.policy_form.set_policy(to_policy())
             return
+        self._profiles_view.use_in_generate_button.setEnabled(False)
+        self._state.selected_profile_id = None
+
+    def _handle_send_profile_id(self) -> None:
+        """Send only the selected profile ID to the Generate Password field."""
+        item = self._profiles_view.list.currentItem()
+        if not item:
+            self._profiles_view.message.setText("Select a profile first.")
+            return
+        profile_id = item.text().split("|", 1)[0].strip()
+        if not profile_id:
+            self._profiles_view.message.setText("Select a profile first.")
+            return
+        self._state.selected_profile_id = profile_id
+        self._generate_view.profile_id.setText(profile_id)
+        self._generate_view.message.setText("Profile ID ready. Click Generate.")
+        self.show_status("Profile ID ready in Generate Password.")
+        self.navigate("vault")
+        self._generate_view.profile_id.setFocus()
 
     def _handle_update_profile(self) -> None:
         if not self._require_unlocked():
@@ -363,7 +409,16 @@ class MainWindow(QMainWindow):
     def _handle_backup_create(self) -> None:
         if not self._require_unlocked():
             return
-        _ok, msg = self._backup.create()
+        typed = self._backup_view.path.text().strip()
+        if typed and Path(typed).is_file():
+            confirm = QMessageBox.question(
+                self,
+                "Confirm overwrite",
+                "Overwrite the existing file at the selected destination?",
+            )
+            if confirm != QMessageBox.StandardButton.Yes:
+                return
+        _ok, msg = self._backup.create(typed or None)
         self._backup_view.message.setText(msg)
 
     def _handle_backup_verify(self) -> None:
@@ -392,12 +447,14 @@ class MainWindow(QMainWindow):
     def _handle_keyfile_export(self) -> None:
         if not self._require_unlocked():
             return
-        destination, _selected_filter = QFileDialog.getSaveFileName(
-            self, "Export keyfile", "masterkey.keyfile"
-        )
+        destination = self._keyfile_view.path.text().strip()
         if not destination:
-            return
-        if Path(destination).exists():
+            destination, _selected_filter = QFileDialog.getSaveFileName(
+                self, "Export keyfile", "masterkey.keyfile"
+            )
+            if not destination:
+                return
+        if Path(destination).is_file():
             confirm = QMessageBox.question(
                 self,
                 "Confirm overwrite",

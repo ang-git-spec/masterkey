@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import os
+import stat
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -615,3 +617,379 @@ def test_main_window_lock_export_verify_update_and_keyfile_creation(qapp, tmp_pa
 
     win.close()
     assert state.is_unlocked is False
+
+
+def test_main_window_typed_export_and_backup_destinations(qapp, tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+
+    from masterkey.gui.main_window import MainWindow
+
+    state = AppState()
+    win = MainWindow(state)
+    win.show()
+    state.vault_session = _FakeSession()
+
+    # Keyfile Export: a pre-filled path bypasses the save dialog entirely.
+    dialog = {"calls": 0}
+
+    def dialog_empty(*_args, **_kwargs):
+        dialog["calls"] += 1
+        return "", ""
+
+    monkeypatch.setattr("masterkey.gui.main_window.QFileDialog.getSaveFileName", dialog_empty)
+    exported: list[str] = []
+
+    def fake_export_session(session, destination):
+        exported.append(destination)
+        target = Path(destination)
+        target.write_bytes(b"k" * 144)
+        target.chmod(0o600)
+        return True, "Keyfile exported."
+
+    monkeypatch.setattr(win._keyfiles, "export_session", fake_export_session)
+
+    typed = tmp_path / "typed-export.keyfile"
+    win._keyfile_view.path.setText(str(typed))
+    win._handle_keyfile_export()
+    assert dialog["calls"] == 0
+    assert exported == [str(typed)]
+    assert typed.is_file()
+    assert stat.S_IMODE(typed.stat().st_mode) == 0o600
+    assert win._keyfile_view.message.text() == "Keyfile exported."
+    assert win._keyfile_view.path.text() == str(typed)
+
+    # An existing typed target prompts; refusal exports nothing.
+    questions: list[tuple[object, ...]] = []
+    monkeypatch.setattr(
+        "masterkey.gui.main_window.QMessageBox.question",
+        lambda *args, **_kwargs: questions.append(args) or 0,
+    )
+    win._keyfile_view.message.clear()
+    win._handle_keyfile_export()
+    assert len(questions) == 1
+    assert exported == [str(typed)]
+    assert win._keyfile_view.message.text() == ""
+
+    monkeypatch.setattr("masterkey.gui.main_window.QMessageBox.question", lambda *a, **k: 16384)
+    win._handle_keyfile_export()
+    assert exported == [str(typed), str(typed)]
+    assert win._keyfile_view.message.text() == "Keyfile exported."
+
+    # An empty path still falls back to the save dialog.
+    dialog_target = tmp_path / "dialog-export.keyfile"
+
+    def dialog_with_path(*_args, **_kwargs):
+        dialog["calls"] += 1
+        return str(dialog_target), "Keyfile (*.keyfile)"
+
+    monkeypatch.setattr("masterkey.gui.main_window.QFileDialog.getSaveFileName", dialog_with_path)
+    win._keyfile_view.path.setText("")
+    win._handle_keyfile_export()
+    assert dialog["calls"] == 1
+    assert exported[-1] == str(dialog_target)
+
+    # Backup Create: a typed destination is passed through; blank uses the default.
+    created: list[str | None] = []
+
+    def fake_backup_create(destination=None):
+        created.append(destination)
+        target = Path(destination) if destination else tmp_path / "default.mkbackup"
+        return True, f"Backup created: {target}"
+
+    monkeypatch.setattr(win._backup, "create", fake_backup_create)
+    win._backup_view.path.setText("")
+    win._handle_backup_create()
+    assert created == [None]
+    assert win._backup_view.message.text() == (f"Backup created: {tmp_path / 'default.mkbackup'}")
+
+    typed_backup = tmp_path / "backup-copy" / "profile-1-bk"
+    typed_backup.parent.mkdir()
+    win._backup_view.path.setText(str(typed_backup))
+    win._handle_backup_create()
+    assert created[-1] == str(typed_backup)
+    assert win._backup_view.message.text() == f"Backup created: {typed_backup}"
+
+    # An existing destination asks for overwrite confirmation first.
+    typed_backup.write_bytes(b"existing")
+    confirmations: list[tuple[object, ...]] = []
+    monkeypatch.setattr(
+        "masterkey.gui.main_window.QMessageBox.question",
+        lambda *args, **_kwargs: confirmations.append(args) or 0,
+    )
+    before = len(created)
+    win._handle_backup_create()
+    assert len(confirmations) == 1
+    assert len(created) == before
+
+    monkeypatch.setattr("masterkey.gui.main_window.QMessageBox.question", lambda *a, **k: 16384)
+    win._handle_backup_create()
+    assert len(created) == before + 1
+    assert created[-1] == str(typed_backup)
+
+    win.close()
+    assert state.is_unlocked is False
+
+
+def test_profiles_use_id_button_state_and_clean_profile_id(qapp, tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+
+    from masterkey.gui.main_window import MainWindow
+
+    state = AppState()
+    win = MainWindow(state)
+    win.show()
+    session = _FakeSession()
+    session.content.profiles = [
+        SimpleNamespace(
+            profile_id="profile-abc-123",
+            service="Mail Service",
+            account="user@example.invalid",
+            policy=None,
+            history=[],
+        )
+    ]
+    state.vault_session = session
+    win._refresh_profiles()
+
+    button = win._profiles_view.use_in_generate_button
+    assert button.text() == "Use Profile ID"
+    assert button.isEnabled() is False
+
+    win._profiles_view.list.setCurrentRow(0)
+    assert button.isEnabled() is True
+    assert state.selected_profile_id == "profile-abc-123"
+    assert win._profiles_view.service.text() == "Mail Service"
+    assert win._profiles_view.account.text() == "user@example.invalid"
+
+    button.click()
+    assert win._generate_view.profile_id.text() == "profile-abc-123"
+    assert "|" not in win._generate_view.profile_id.text()
+    assert "Mail Service" not in win._generate_view.profile_id.text()
+    assert win._tabs.currentWidget() is win._views["vault"]
+    assert win._generate_view.message.text() == "Profile ID ready. Click Generate."
+    assert win._status.text() == "Profile ID ready in Generate Password."
+
+    win._profiles_view.list.setCurrentRow(-1)
+    assert button.isEnabled() is False
+    assert state.selected_profile_id is None
+
+    # No selection is handled without changing the Generate field.
+    win._generate_view.profile_id.setText("unchanged")
+    win._generate_view.message.clear()
+    win._handle_send_profile_id()
+    assert win._generate_view.profile_id.text() == "unchanged"
+    assert win._profiles_view.message.text() == "Select a profile first."
+
+    # A refresh drops the selection and disables the button again.
+    win._profiles_view.list.setCurrentRow(0)
+    assert button.isEnabled() is True
+    win._refresh_profiles()
+    assert button.isEnabled() is False
+    assert state.selected_profile_id is None
+
+    win.close()
+    assert state.is_unlocked is False
+
+
+def test_policy_layout_and_buttons_are_compact(qapp, tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QGridLayout, QSizePolicy
+
+    from masterkey.gui.main_window import MainWindow
+    from masterkey.gui.widgets.policy_form import PolicyForm
+    from masterkey.policy.model import PasswordPolicy
+
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+
+    form = PolicyForm()
+    assert isinstance(form.layout(), QGridLayout)
+    # Three compact rows at their natural height, never vertically stretched.
+    assert form.sizeHint().height() <= 120
+    assert form.sizePolicy().verticalPolicy() == QSizePolicy.Policy.Maximum
+    # Spin boxes stay narrow so the form does not force a wide window.
+    for spin in (form.length, form.min_upper, form.min_lower, form.min_digits, form.min_symbols):
+        assert spin.maximumWidth() <= 64
+
+    policy = PasswordPolicy(
+        length=20,
+        upper=False,
+        lower=True,
+        digits=True,
+        symbols=False,
+        min_upper=0,
+        min_lower=2,
+        min_digits=3,
+        min_symbols=0,
+        excluded=("a", "b", "a"),
+    )
+    form.set_policy(policy)
+    loaded = form.to_policy()
+    assert (loaded.length, loaded.upper, loaded.lower, loaded.digits, loaded.symbols) == (
+        20,
+        False,
+        True,
+        True,
+        False,
+    )
+    assert (loaded.min_upper, loaded.min_lower, loaded.min_digits, loaded.min_symbols) == (
+        0,
+        2,
+        3,
+        0,
+    )
+    assert loaded.excluded == ("a", "b")
+
+    # Existing clamping and excluded-character handling still work.
+    form.length.setValue(1)
+    assert form.length.value() == 8
+    form.min_upper.setValue(999)
+    assert form.min_upper.value() == 128
+    form.excluded.setText("aabbcc")
+    assert form.to_policy().excluded == ("a", "b", "c")
+
+    view = ProfilesView()
+    assert view.list.minimumHeight() == 80
+    assert view.list.maximumHeight() == 150
+    assert view.list.sizePolicy().verticalPolicy() == QSizePolicy.Policy.Maximum
+    assert view.use_in_generate_button.isEnabled() is False
+    for button in (
+        view.add_button,
+        view.update_button,
+        view.remove_button,
+        view.use_in_generate_button,
+    ):
+        assert button.sizeHint().width() <= 110
+
+    win = MainWindow(AppState())
+    assert (win.width(), win.height()) == (760, 620)
+    assert (win.minimumWidth(), win.minimumHeight()) == (600, 560)
+    win.show()
+    assert (win.width(), win.height()) == (760, 620)
+    assert win._profiles_view.list.maximumHeight() == 150
+    win.close()
+
+
+def test_lock_clears_sensitive_and_stale_view_fields(qapp, tmp_path, monkeypatch):
+    from masterkey.gui.main_window import MainWindow
+    from masterkey.policy.model import PasswordPolicy
+
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+
+    state = AppState()
+    win = MainWindow(state)
+    win.show()
+
+    session = _FakeSession()
+    session.content.profiles = [
+        SimpleNamespace(
+            profile_id="profile-123",
+            service="Mail Service",
+            account="user@example.invalid",
+            policy=SimpleNamespace(
+                to_policy=lambda: PasswordPolicy(
+                    length=24,
+                    upper=True,
+                    lower=True,
+                    digits=False,
+                    symbols=False,
+                    min_upper=2,
+                    min_lower=2,
+                    min_digits=0,
+                    min_symbols=0,
+                    excluded=("x",),
+                )
+            ),
+            history=[SimpleNamespace(profile_version=1, updated_at="2026-12-05T00:00:00Z")],
+        )
+    ]
+    state.vault_session = session
+    win._refresh_profiles()
+    win._profiles_view.list.setCurrentRow(0)
+    assert win._profiles_view.use_in_generate_button.isEnabled() is True
+    assert state.selected_profile_id == "profile-123"
+    assert win._profiles_view.policy_form.to_policy().length == 24
+
+    win._auth_view.keyfile_input.setText(str(tmp_path / "keyfile-1"))
+    win._auth_view.passphrase_input.setText("synthetic passphrase")
+    win._auth_view.set_message("old auth message")
+    win._backup_view.path.setText(str(tmp_path / "backup.mkbackup"))
+    win._backup_view.message.setText("old backup message")
+    win._keyfile_view.path.setText(str(tmp_path / "export.keyfile"))
+    win._keyfile_view.message.setText("old keyfile message")
+    win._generate_view.profile_id.setText("profile-123")
+    win._generate_view.output.setText("generated-password")
+    win._generate_view.message.setText("old generate message")
+    win._profiles_view.message.setText("old profile message")
+
+    win._lock_button.click()
+
+    assert state.is_unlocked is False
+    assert session.locked is True
+    assert win._auth_view.passphrase_input.text() == ""
+    assert win._auth_view.keyfile_input.text() == ""
+    assert win._auth_view.message.text() == ""
+    assert win._profiles_view.list.count() == 0
+    assert win._profiles_view.service.text() == ""
+    assert win._profiles_view.account.text() == ""
+    assert win._profiles_view.policy_form.to_policy() == PasswordPolicy()
+    assert win._profiles_view.use_in_generate_button.isEnabled() is False
+    assert state.selected_profile_id is None
+    assert win._history_view.list.count() == 0
+    assert win._history_view.message.text() == ""
+    assert win._backup_view.path.text() == ""
+    assert win._backup_view.message.text() == ""
+    assert win._keyfile_view.path.text() == ""
+    assert win._keyfile_view.message.text() == ""
+    assert win._generate_view.profile_id.text() == ""
+    assert win._generate_view.output.text() == ""
+    assert win._generate_view.message.text() == ""
+    assert win._profiles_view.message.text() == ""
+    assert win._status.text() == "Locked. Authenticate with passphrase and keyfile."
+    assert win._tabs.currentWidget() is win._views["vault"]
+
+    # A later unlock with a newly typed path still works cleanly.
+    captured = {}
+
+    def fake_unlock(passphrase_text, keyfile_path):
+        captured["passphrase"] = passphrase_text
+        captured["keyfile"] = keyfile_path
+        state.vault_session = _FakeSession()
+        return True, "Vault unlocked."
+
+    monkeypatch.setattr(win._auth, "unlock", fake_unlock)
+    win._auth_view.passphrase_input.setText("new synthetic passphrase")
+    win._auth_view.keyfile_input.setText(str(tmp_path / "new.keyfile"))
+    win._handle_unlock()
+    assert captured == {
+        "passphrase": "new synthetic passphrase",
+        "keyfile": str(tmp_path / "new.keyfile"),
+    }
+    assert state.is_unlocked is True
+
+    # A create-vault flow with another new keyfile path also works.
+    captured.clear()
+
+    def fake_create(passphrase_text, keyfile_path):
+        captured["passphrase"] = passphrase_text
+        captured["keyfile"] = keyfile_path
+        state.vault_session = _FakeSession()
+        return True, "Vault created and unlocked."
+
+    monkeypatch.setattr(win._auth, "create_vault", fake_create)
+    win._auth_view.passphrase_input.setText("create synthetic passphrase")
+    win._auth_view.keyfile_input.setText(str(tmp_path / "created.keyfile"))
+    win._handle_create()
+    assert captured == {
+        "passphrase": "create synthetic passphrase",
+        "keyfile": str(tmp_path / "created.keyfile"),
+    }
+    assert state.is_unlocked is True
+
+    win.close()

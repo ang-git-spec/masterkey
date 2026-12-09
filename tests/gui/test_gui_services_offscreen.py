@@ -472,3 +472,90 @@ def test_main_window_deep_handler_paths(
     window.close()
     assert state.is_unlocked is False
     _ = PasswordPolicy()
+
+
+def test_keyfile_controller_export_session_typed_path(isolated_xdg: Path) -> None:
+    require_argon2()
+    require_unicode_15()
+    keyfile_path, keyfile, passphrase = _make_keyfile(isolated_xdg)
+    paths = vault_service.get_paths()
+    session = vault_service.create_vault(paths, keyfile, passphrase)
+    controller = KeyfileController()
+    try:
+        typed_directory = isolated_xdg / "backup-copy"
+        typed_directory.mkdir(mode=0o700)
+        destination = typed_directory / "keyfile-1-bk"
+        ok, message = controller.export_session(session, str(destination))
+        assert ok is True, message
+        assert message == "Keyfile exported."
+        assert destination.is_file()
+        assert destination.read_bytes() == keyfile_path.read_bytes()
+        assert stat.S_IMODE(destination.stat().st_mode) == 0o600
+
+        ok, message = controller.export_session(session, str(typed_directory))
+        assert ok is False
+        assert message == "Destination is a directory."
+
+        missing = isolated_xdg / "missing-parent" / "x.keyfile"
+        ok, message = controller.export_session(session, str(missing))
+        assert ok is False
+        assert message == "The keyfile folder does not exist."
+        assert not missing.parent.exists()
+    finally:
+        vault_service.lock_vault(session)
+    assert keyfile_path.exists()
+
+
+def test_backup_controller_create_typed_destination(isolated_xdg: Path) -> None:
+    require_argon2()
+    require_unicode_15()
+    keyfile_path, keyfile, passphrase = _make_keyfile(isolated_xdg)
+    paths = vault_service.get_paths()
+    session = vault_service.create_vault(paths, keyfile, passphrase)
+    try:
+        state = AppState()
+        state.vault_session = session
+        controller = BackupController(state)
+        typed_directory = isolated_xdg / "backup-copy"
+        typed_directory.mkdir(mode=0o700)
+        destination = typed_directory / "profile-1-bk"
+
+        ok, message = controller.create(str(destination))
+        assert ok is True, message
+        assert message == f"Backup created: {destination}"
+        assert destination.is_file()
+        assert stat.S_IMODE(destination.stat().st_mode) == 0o600
+
+        verified_ok, verified_message = controller.verify_with_session(str(destination))
+        assert verified_ok is True, verified_message
+        assert verified_message.startswith("Backup verified: ")
+
+        restored_ok, restored_message = controller.restore(str(destination), True)
+        assert restored_ok is True, restored_message
+        assert restored_message == "Backup restored."
+
+        # Overwriting the same destination is permitted here; the window prompts first.
+        ok, message = controller.create(str(destination))
+        assert ok is True, message
+        assert destination.is_file()
+
+        missing = isolated_xdg / "missing-parent" / "x.mkbackup"
+        ok, message = controller.create(str(missing))
+        assert ok is False
+        assert message == "The backup folder does not exist."
+        assert not missing.parent.exists()
+
+        ok, message = controller.create(str(typed_directory))
+        assert ok is False
+        assert message == "Destination is a directory."
+
+        # A blank destination still uses the default backups directory.
+        ok, message = controller.create()
+        assert ok is True, message
+        default_path = Path(message.split(": ", 1)[1])
+        assert default_path.parent == paths.backup_dir
+        assert default_path.is_file()
+        assert stat.S_IMODE(default_path.stat().st_mode) == 0o600
+    finally:
+        vault_service.lock_vault(session)
+    assert keyfile_path.exists()

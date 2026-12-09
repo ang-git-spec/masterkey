@@ -25,8 +25,13 @@ class KeyfileView(QWidget):
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("<h3>Keyfile Export / Import</h3>"))
         self.path = QLineEdit()
-        self.path.setPlaceholderText("Keyfile path")
+        self.path.setPlaceholderText("Keyfile path (type to export; Browse to import)")
+        self.path.setToolTip(
+            "Type a destination path to export the active keyfile there, "
+            "or use Browse to select an existing keyfile to import and verify."
+        )
         browse = QPushButton("Browse")
+        browse.setToolTip("Select an existing keyfile to import or verify.")
         browse.clicked.connect(self._browse)
         row = QHBoxLayout()
         row.addWidget(self.path)

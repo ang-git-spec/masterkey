@@ -25,8 +25,16 @@ class BackupView(QWidget):
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("<h3>Backup / Restore</h3>"))
         self.path = QLineEdit()
-        self.path.setPlaceholderText("Backup file path")
+        self.path.setPlaceholderText(
+            "Backup file path (blank = default; type a path to create it there)"
+        )
+        self.path.setToolTip(
+            "Leave blank to create a backup in the default backups directory, "
+            "type a file path to create it there, or use Browse to select an "
+            "existing backup to verify or restore."
+        )
         browse = QPushButton("Browse")
+        browse.setToolTip("Select an existing backup file to verify or restore.")
         browse.clicked.connect(self._browse)
         row0 = QHBoxLayout()
         row0.addWidget(self.path)

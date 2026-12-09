@@ -31,6 +31,7 @@ from masterkey.errors import (
     BackupFormatError,
     ConfirmationRequiredError,
     MasterKeyError,
+    StorageError,
     UnsupportedVersionError,
     VaultContentError,
 )
@@ -197,8 +198,19 @@ def create_backup(
     session: VaultSession,
     *,
     now: datetime | None = None,
+    destination: Path | str | None = None,
 ) -> BackupInfo:
-    """Create, persist the counter for, re-read, and validate one backup."""
+    """Create, persist the counter for, re-read, and validate one backup.
+
+    Parameters:
+        session: The unlocked vault session.
+        now: Optional creation timestamp.
+        destination: Optional explicit backup file path. When omitted the default
+            ``<data_dir>/backups/<backup_id>.mkbackup`` location is used. An explicit
+            destination must name a file inside an existing directory; a directory is
+            rejected. The file is always written atomically with mode ``0600`` and
+            re-read and authenticated before success is reported.
+    """
     if not isinstance(session, VaultSession):
         raise TypeError("session must be a VaultSession")
     current = session._content_value()
@@ -224,8 +236,15 @@ def create_backup(
         created_unix=created_unix,
         source_generation=content.generation,
     )
-    path = session.paths.backup_dir / f"{backup_id.hex()}.mkbackup"
-    ensure_private_directory(session.paths.backup_dir)
+    if destination is None:
+        path = session.paths.backup_dir / f"{backup_id.hex()}.mkbackup"
+        ensure_private_directory(session.paths.backup_dir)
+    else:
+        path = Path(destination)
+        if path.exists() and path.is_dir():
+            raise StorageError(message="Destination is a directory.")
+        if not path.parent.is_dir():
+            raise StorageError(message="The backup folder does not exist.")
     atomic_write_backup(path, envelope.serialize())
     data = read_bounded(path, BACKUP_MAX_FILE_BYTES, error_type=BackupFormatError)
     verified_envelope, _ = _decrypt_backup(data, keyfile, passphrase, path=path)
