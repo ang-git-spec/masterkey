@@ -1,39 +1,31 @@
 # PROJECT_PROGRESS.md — MasterKey Development Progress
 
-**Last updated**: 2026-12-08
-**Current phase**: Phase 4 — Desktop Application (Step 5 final gate, GUI remediation, and
-Wayland clipboard-clear fix).
-The real-display walkthrough found that Qt's `QClipboard.clear()` is a no-op on Wayland,
-leaving a copied password on the clipboard. Fixed and committed as `66bdd2e`: both GUI
-clipboard helpers now suppress an ineffective/failing `clear()` and force `setText("")`,
-while still leaving non-matching clipboard content untouched. Clipboard tests cover the
-no-op and raising-clear cases; 495 tests pass. A live Wayland probe with the real helpers
-confirmed both leave the clipboard empty and preserve non-matching text. Earlier: GUI
-remediation `e9b16f3` (keyfile Export, session-backed Backup Verify, Lock button/`Ctrl+L`,
-standalone keyfile creation, profile Update); 97.58% overall branch coverage vs. the
-unchanged 90% gate (last measured at `e9b16f3`); detect-secrets baseline audited;
-T043/T055/T056/T064 recorded; Ruff remediation complete; 100% line/branch coverage across
-`crypto/`, `policy/`, `keyfile/`, `generation/`, `vault/`, and `backup/`. Phase 3 validation
-remains blocked.
-**Current step**: Wayland clipboard-clear fix committed as `66bdd2e` (two GUI helpers, the
-clipboard tests, and the hook-refreshed `.secrets.baseline`); this progress update records
-the fix, the 495-test status, and the live verification. The three gates below remain open.
-Earlier: GUI remediation `e9b16f3`; pre-release readiness documentation `27115cb`; gate
-closure `89a3571`; Ruff remediation `ffb9545`; branch-coverage tests `0407152`; dependency
-update `9f3bcd3`.
+**Last updated**: 2026-12-09
+**Current phase**: Phase 5 — Testing and Distribution (pre-release gates). Phase 4 GUI work
+is complete and validated: the latest GUI/UX and test changes were committed as `a882dde`
+(Use Profile ID, compact Profiles policy/layout, full lock clearing, typed backup/keyfile
+destinations, offscreen tests). The user confirmed real-display GUI runtime/UX on these
+changes. 502 tests pass; coverage is `97.63%` against the unchanged `90%` gate. Two gates
+remain open: Feature 001 T003 review and clean-CI `--require-hashes` evidence on GitHub
+Actions (pending the first push), and formal independent cryptographic and source-code
+security review sign-off before real-world credential use. Earlier: Wayland clipboard fix
+`66bdd2e`; GUI remediation `e9b16f3`; 100% line/branch coverage across `crypto/`, `policy/`,
+`keyfile/`, `generation/`, `vault/`, and `backup/`. Phase 3 validation remains blocked.
+**Current step**: Phase 4 GUI changes committed as `a882dde`; this progress record documents
+the commit, the confirmed live-display check, the 502-test validation, and the transition to
+Phase 5. The two gates below remain open.
 **Current branch**: `main` (feature branches not yet created)
-**Last successful validation**: 2026-12-08 — isolated `./.venv` (CPython 3.12.16 / Unicode
+**Last successful validation**: 2026-12-09 — isolated `./.venv` (CPython 3.12.16 / Unicode
 15.0.0): `python -m compileall -q src tests` PASS; `mypy src` PASS (`0 issues in 72 source
 files`); `pip-audit --requirement requirements.txt --requirement requirements-dev.txt` PASS
 (`0` known vulnerabilities); full `QT_QPA_PLATFORM=offscreen PYTHONPATH=src pytest -q` PASS
-(`495 passed`); `ruff check src tests` PASS (0 errors); `ruff format --check .` PASS (`207`
-files). Live Wayland clipboard verification (real display, focused window, real helpers):
-both `clear_if_matches` and `clear_clipboard_if_matches` left the clipboard empty, and
-non-matching clipboard content was preserved. Coverage remains above the unchanged `90%`
-gate (`97.58%` overall last measured at `e9b16f3`; this fix adds covered lines only).
-**Last confirmed commit**: `66bdd2e` — `Fix Wayland clipboard clearing in GUI helpers`
-**Repository state**: `HEAD` is `66bdd2e`. This progress update is being committed. No push
-has occurred.
+(`502 passed`); `ruff check src tests` PASS (0 errors); `ruff format --check .` PASS (`207`
+files); coverage `97.63%` overall against the unchanged `90%` gate. Real-display GUI
+runtime/UX on the latest GUI changes was confirmed by the user. No keyfile, vault, backup,
+lock, marker, `.coverage`, or `.env` files are present in the repository.
+**Last confirmed commit**: `a882dde` — `Improve GUI usability and lock clearing`
+**Repository state**: `HEAD` is `a882dde` before this progress commit. This progress update
+is being committed. No push has occurred.
 
 ## Phase 1 — Project Foundation
 
@@ -245,9 +237,11 @@ Pending for this phase:
 
 ## Phase 4 — Desktop Application
 
-Status: In progress — Step 5 GUI remediation (`e9b16f3`) and the Wayland clipboard-clear
-fix (`66bdd2e`) are committed; full real-display GUI runtime/UX re-walkthrough and sign-off
-remain pending.
+Status: Completed for the version 1.0 GUI scope / validated — Step 5 GUI remediation
+(`e9b16f3`), the Wayland clipboard-clear fix (`66bdd2e`), and the 2026-12-09 usability and
+lock-clearing changes (`a882dde`) are committed. Real-display GUI runtime/UX on the latest
+changes was confirmed by the user. Timed clipboard clear (tasks T022–T024) remains
+unimplemented and open.
 
 Planned objectives:
 
@@ -294,14 +288,32 @@ Committed as `66bdd2e` (two GUI helpers, clipboard tests, and the hook-refreshed
   preserve non-matching text.
 - Timed clipboard clear (tasks T022-T024) remains unimplemented and open.
 
-Open gates (all three remain open):
+### GUI usability and lock-clearing remediation (2026-12-09)
 
-- Feature 001 T003 review and clean-CI `--require-hashes` run evidence — pending first push
-  to https://github.com/ang-git-spec/masterkey.
-- Real-display GUI runtime/UX re-walkthrough and sign-off — export, verify, lock, keyfile
-  creation, profile update, and clipboard clear re-verification on the live display; the
-  fix is verified but human sign-off is still pending.
-- Formal independent cryptographic and source-code security review sign-off.
+Committed as `a882dde` (12 GUI/test files plus the detect-secrets-refreshed
+`.secrets.baseline`):
+
+- `Use Profile ID` sends only the clean selected profile ID to the Generate "Profile ID"
+  field, is enabled only for a valid selection, and switches to the Vault tab without
+  touching the clipboard.
+- Profiles policy controls use a compact 3-row grid; the profile list is bounded to
+  80–150 px; action buttons are left-aligned with tight spacing; the window defaults to
+  760×620 with a 600×560 minimum.
+- Lock now clears the passphrase, keyfile path, profile list/selection/editor/policy/history,
+  backup and keyfile export/import paths, Generate profile ID/output, auth status messages,
+  and the status line, and disables `Use Profile ID`.
+- Typed keyfile-export and backup destinations are honored with overwrite confirmation and
+  directory/parent validation; blank paths still use the existing default flows.
+- The offscreen suite grew to 502 tests; coverage is `97.63%` overall. The detect-secrets
+  baseline refresh changed line numbers and `generated_at` only.
+- Real-display GUI runtime/UX on these latest GUI changes was confirmed by the user.
+
+Open gates (two remain open):
+
+- Feature 001 T003 review and clean-CI `--require-hashes` run evidence on GitHub Actions —
+  pending the first push to https://github.com/ang-git-spec/masterkey.
+- Formal independent cryptographic and source-code security review sign-off before
+  real-world credential use.
 
 ### Pre-release readiness (2026-12-07)
 
@@ -337,7 +349,10 @@ Independent security review artifact inventory:
 
 ## Phase 5 — Testing and Distribution
 
-Status: Pending.
+Status: In progress — pre-release gates. Phase 4 GUI work and real-display runtime/UX
+confirmation are complete. Remaining gates are Feature 001 T003 review plus clean-CI
+`--require-hashes` evidence on GitHub Actions, and formal independent cryptographic and
+source-code security review sign-off before real-world credential use.
 
 Planned objectives:
 
@@ -389,6 +404,7 @@ Planned objectives:
 | 2026-12-07 | Pre-release readiness documentation | Passed — T064 status refreshed in `specs/002-encrypted-vault-backup/release-review.md` §7 and GUI environment/launch notes refreshed in `specs/003-desktop-application/quickstart.md`; committed as `27115cb`; real-display GUI UX checklist and independent-review artifact inventory recorded; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS; pytest PASS (490 passed); `ruff check` PASS (0 errors); `ruff format --check` PASS (207 files) |
 | 2026-12-08 | Step 5 GUI remediation | Passed — 8 source/test files plus hook-refreshed `.secrets.baseline` committed as `e9b16f3`; export, session-backed verify, Lock button/Ctrl+L, standalone keyfile creation, and profile Update wiring; 3 new tests (493 total); full suite PASS; targeted lifecycle tamper test plus `tests/gui/` PASS; overall branch coverage 97.58% vs. unchanged 90% gate; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS; `ruff check` PASS; `ruff format --check .` PASS (207 files); three gates remain open |
 | 2026-12-08 | Wayland clipboard-clear fix | Passed — 3 files (two GUI helpers and clipboard tests) plus hook-refreshed `.secrets.baseline` committed as `66bdd2e`; `clear_if_matches` and `clear_clipboard_if_matches` now force `setText("")` after `clear()`; no-op/raising-clear tests added; 495 tests pass; live Wayland probe confirmed empty clipboard and preserved non-matching text; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS; `ruff check` PASS; `ruff format --check .` PASS (207 files); three gates remain open |
+| 2026-12-09 | Phase 5 transition / GUI usability and lock clearing | Passed — 12 GUI/test files plus detect-secrets-refreshed `.secrets.baseline` committed as `a882dde`; Use Profile ID, compact Profiles policy/layout (760×620 default, 600×560 minimum), full lock clearing of keyfile/profile/history/backup/export/Generate fields, and typed backup/keyfile destinations; 502 tests pass; coverage 97.63% vs. unchanged 90% gate; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS; `ruff check` PASS; `ruff format --check .` PASS (207 files); real-display GUI runtime/UX confirmed by user; two gates remain open |
 
 ## Commit Log
 
@@ -415,6 +431,7 @@ Planned objectives:
 | 2026-12-06 | `ffb9545` | Remediate ruff lint and formatting findings | `main` | Committed; 60 files (41 `src`, 19 `tests`), 563 insertions, 140 deletions; `ruff check src tests` and `ruff format --check .` clean; 97.83% overall; no push |
 | 2026-12-08 | `e9b16f3` | Fix GUI export, verify, lock, keyfile creation, and profile update | `main` | Committed; 9 files (8 GUI/test files plus `.secrets.baseline`), 911 insertions, 438 deletions; 493 tests; 97.58% coverage; no push |
 | 2026-12-08 | `66bdd2e` | Fix Wayland clipboard clearing in GUI helpers | `main` | Committed; 4 files (two GUI helpers, clipboard tests, `.secrets.baseline`), 77 insertions, 6 deletions; 495 tests; live Wayland clipboard verification; no push |
+| 2026-12-09 | `a882dde` | Improve GUI usability and lock clearing | `main` | Committed; 13 files (12 GUI/test files plus `.secrets.baseline`), 717 insertions, 52 deletions; Use Profile ID, compact Profiles layout, full lock clearing, typed backup/keyfile destinations; 502 tests; 97.63% coverage; no push |
 
 ## Repository Note
 
