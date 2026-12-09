@@ -22,8 +22,11 @@ stable task IDs and are listed in Phase 8; the dependency named in each task det
 execution order. T061 is a pre-implementation gate that MUST complete before T013, and T062
 MUST complete before T056 and T058. See [Gate Ordering](#gate-ordering) in Phase 8.
 
-**Execution status (2026-12-06)**: 61 of 62 tasks complete. T003 remains open for review and
-clean-CI evidence; T043, T055, and T056 are complete. No task authorizes a commit or push.
+**Execution status (2026-12-09)**: 62 of 62 tasks complete. T003, T043, T055, and T056 are
+complete; T003's clean-CI `--require-hashes` evidence is provided by GitHub Actions run #2
+(https://github.com/ang-git-spec/masterkey/actions/runs/48407292294, SHA `de90e6b`). Gate 2
+formal independent cryptographic and source-code security review remains open before
+real-world credential use. No task authorizes a commit or push.
 
 ## Path Conventions
 
@@ -34,7 +37,7 @@ backup, profile persistence, clipboard, or network module is created by this fea
 
 - [x] T001 Create the package and test tree from plan.md: `src/masterkey/` with `crypto/`, `identity/`, `policy/`, `keyfile/`, `generation/`, `profiles/` subpackages, plus `tests/unit/`, `tests/integration/`, `tests/vectors/v1/`, `tests/vectors/tools/`, and `tests/fixtures/`. **Completed 2026-12-03: directories created with seven empty `__init__.py` placeholders; no application code.**
 - [x] T002 Create `pyproject.toml` with `requires-python = ">=3.12,<3.13"`, runtime dependencies `argon2-cffi` and `cryptography`, development dependencies (pytest, pytest-cov, ruff, mypy, pip-tools, pip-audit, detect-secrets), and pytest/ruff/mypy configuration.
-- [ ] T003 Compile hash-checked lock files `requirements.txt` and `requirements-dev.txt` from `pyproject.toml` with pip-tools; depends on T002. **Lockfiles compiled and committed (`9f3bcd3`): both are hash-checked (`--generate-hashes`) and `pip-audit` clean. Decision 2026-12-06 (Option D2): the runner's `python -m pip` bootstraps pip/setuptools; the lockfiles stay minimal and do not pin the bootstrap tools with `--allow-unsafe`. CI already installs with `--require-hashes`; the clean-CI run evidence is pending the first push to https://github.com/ang-git-spec/masterkey. T003 review remains open.**
+- [x] T003 Compile hash-checked lock files `requirements.txt` and `requirements-dev.txt` from `pyproject.toml` with pip-tools; depends on T002. **Completed 2026-12-09. Lockfiles compiled and committed (`9f3bcd3`): both are hash-checked (`--generate-hashes`) and `pip-audit` clean. Superseding the 2026-12-06 Option D2 note, `requirements-dev.txt` now pins `setuptools==84.2.1` with wheel/sdist SHA-256 hashes (`182fc63`) because `pip-tools` requires `setuptools` under `--require-hashes` in a clean CPython 3.12 environment. GitHub Actions run #2 (https://github.com/ang-git-spec/masterkey/actions/runs/48407292294, run 2, SHA `de90e6b`) concluded success, including the hashed dependency install and every test/coverage/vector gate. Clean-CI `--require-hashes` evidence is satisfied. Gate 2 formal independent cryptographic and source-code security review remains open before real-world credential use.**
 - [x] T004 [P] Create `.github/workflows/ci.yml` to run Ruff, mypy strict, pytest with coverage gates, `pip-audit`, and `detect-secrets` on Ubuntu 24.04 with CPython 3.12.
 - [x] T005 [P] Confirm `.gitignore` protects `*.key`, `*.keyfile`, `*.vault`, `vault.json*`, `secrets/`, `.env`, `.env.*`, `*.mkvault*`, `*.mkbackup*`, and `last-seen.json`, and add a `detect-secrets` baseline configuration.
 - [x] T006 Create `src/masterkey/constants.py` with version labels (`idnorm-v1`, `policy-encode-v1`, `pwdgen-v1`), HKDF and AAD label registry, byte offsets, limits, and the approved 28-character symbol set.

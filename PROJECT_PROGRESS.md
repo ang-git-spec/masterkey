@@ -1,26 +1,21 @@
 # PROJECT_PROGRESS.md — MasterKey Development Progress
 
 **Last updated**: 2026-12-09
-**Current phase**: Phase 5 — Testing and Distribution (Pre-Release Gate 1). Phase 4 GUI work
-is complete and validated. GUI commit `a882dde` and progress commit `0a87466` were pushed to
-`origin/main`; GitHub Actions run #1
-(https://github.com/ang-git-spec/masterkey/actions/runs/48404292072) failed. Diagnosis:
-clean CPython 3.12 lacks `setuptools`, which `pip-tools` requires, so the `--require-hashes`
-install failed; `detect-secrets-hook` scanned `.secrets.baseline` itself via `git ls-files`
-and reported its own hashes; and several latent job defects would have failed later
-(unimportable project, Mypy without PySide6, CI coverage including untested GUI code, an
-invalid coverage option, a vector-gate path, and Ruff scanning `.specify`). Fixed in
-`182fc63`: pin `setuptools==84.2.1` with hashes, exclude the baseline from the secret scan
-and refresh it, install the project editable after hashed dependencies, scope Ruff/Mypy,
-omit GUI from CI coverage (local full-suite coverage remains `97.63%`), and correct the
-vector/coverage commands. 502 local tests pass. Two gates remain open: Feature 001 T003
-review plus clean-CI `--require-hashes` evidence from a passing run, and formal independent
-cryptographic and source-code security review sign-off before real-world credential use.
-Earlier: Wayland clipboard fix `66bdd2e`; GUI remediation `e9b16f3`; 100% line/branch
-coverage across the six target packages. Phase 3 validation remains blocked.
-**Current step**: CI remediation `182fc63` committed; this progress commit and the CI fix
-are being pushed to `origin/main`, after which CI run #2 must pass to produce Gate 1
-evidence.
+**Current phase**: Phase 5 — Testing and Distribution. Pre-Release Gate 1 is complete:
+GitHub Actions run #2
+(https://github.com/ang-git-spec/masterkey/actions/runs/48407292294, run 2, SHA
+`de90e6b`) concluded successfully with the hashed dependency install and every
+test/coverage gate, and Feature 001 T003 is recorded complete. Phase 4 GUI work remains
+complete and validated. Run #1 (`48404292072`, SHA `0a87466`) had failed: clean CPython 3.12
+lacked `setuptools`, which `pip-tools` requires under `--require-hashes`;
+`detect-secrets-hook` scanned `.secrets.baseline` itself via `git ls-files`; and several
+latent job defects would have failed later. Fixed in `182fc63` and recorded in `de90e6b`.
+One gate remains open: Gate 2, formal independent cryptographic and source-code security
+review sign-off before real-world credential use. Earlier: Wayland clipboard fix `66bdd2e`;
+GUI remediation `e9b16f3`; 100% line/branch coverage across the six target packages. Phase 3
+validation remains blocked.
+**Current step**: Gate 1 close-out documentation records run #2 success and T003 completion;
+this commit is being pushed to `origin/main`. Gate 2 independent review is the next gate.
 **Current branch**: `main` (tracking `origin/main`)
 **Last successful validation**: 2026-12-09 — isolated `./.venv` (CPython 3.12.16 / Unicode
 15.0.0): `python -m compileall -q src tests` PASS; `mypy src` PASS (`0 issues in 72 source
@@ -30,13 +25,14 @@ files`); `pip-audit --requirement requirements.txt --requirement requirements-de
 files); coverage `97.63%` overall against the unchanged `90%` gate. A clean throwaway
 CPython 3.12 venv then reproduced every CI job successfully: hashed dependency install,
 Ruff/Mypy, 460 unit/integration tests, 90% project gate, 100% core and vault/backup gates,
-20 vector tests, secret scan, and `pip-audit`. Real-display GUI runtime/UX on the latest GUI
-changes was confirmed by the user. No keyfile, vault, backup, lock, marker, `.coverage`, or
-`.env` files are present in the repository.
-**Last confirmed commit**: `182fc63` — `Fix CI hashed install, secret scan, and test scopes`
-**Repository state**: `HEAD` is `182fc63` before this progress commit. `main` tracks
-`origin/main`, which is at `0a87466`; the CI fix and this progress commit are pending push.
-No history rewrite or force-push has occurred.
+20 vector tests, secret scan, and `pip-audit`. GitHub Actions run #2 on `de90e6b` then passed
+all three jobs, including the `--require-hashes` install and every coverage/vector gate.
+Real-display GUI runtime/UX on the latest GUI changes was confirmed by the user. No keyfile,
+vault, backup, lock, marker, `.coverage`, or `.env` files are present in the repository.
+**Last confirmed commit**: `de90e6b` — `Record CI run #1 failure and remediation in project progress`
+**Repository state**: `HEAD` is `de90e6b` before this documentation commit. `main` tracks
+`origin/main`, which is at `de90e6b`; this Gate 1 close-out commit is pending push. No
+history rewrite or force-push has occurred.
 
 ## Phase 1 — Project Foundation
 
@@ -242,7 +238,7 @@ Pending for this phase:
 
 - T064 is recorded as complete on 2026-12-06 (Option C1): `vault/` and `backup/` are at `100%` line and branch coverage, 490 tests pass, and the automated quickstart equivalents pass. Feature 002 quickstart §3-8 manual checks remain noted for final closure evidence.
 - FR-026 lock-scope gap: resolved in `3cd9605`. The exclusive advisory lock is held across the full read-modify-write cycle in VaultSession mutation paths; contention returns `StorageError(code=CODE_VAULT_IN_USE)`.
-- Feature 001 T003: hash-checked lockfiles exist (`9f3bcd3`) and audit clean. Option D2 documented 2026-12-06: the runner's `python -m pip` bootstraps pip/setuptools and the lockfiles stay minimal (no `--allow-unsafe` pinning); CI uses `--require-hashes` and the clean-CI run evidence is pending the first push. T043 timing is recorded (`0.2324 s`, repeat `0.2588 s`, fresh `0.2765 s`; KDF defaults unchanged). T055 and T056 are recorded as complete (quickstart §1–§7 executed; Sync Impact Report removed).
+- Feature 001 T003: completed 2026-12-09. Hash-checked lockfiles (`9f3bcd3`) are audit clean; `requirements-dev.txt` pins `setuptools==84.2.1` with hashes (`182fc63`), superseding the 2026-12-06 Option D2 unpinned-bootstrap note; GitHub Actions run #2 (SHA `de90e6b`) passed the clean-CI `--require-hashes` install. T043 timing is recorded (`0.2324 s`, repeat `0.2588 s`, fresh `0.2765 s`; KDF defaults unchanged). T055 and T056 are recorded as complete (quickstart §1–§7 executed; Sync Impact Report removed).
 - Independent cryptographic and source-code security review remains required before
   real-world credential use.
 
@@ -319,12 +315,13 @@ Committed as `a882dde` (12 GUI/test files plus the detect-secrets-refreshed
   baseline refresh changed line numbers and `generated_at` only.
 - Real-display GUI runtime/UX on these latest GUI changes was confirmed by the user.
 
-Open gates (two remain open):
+Open gates (Gate 1 closed 2026-12-09; Gate 2 remains open):
 
-- Feature 001 T003 review and clean-CI `--require-hashes` run evidence on GitHub Actions —
-  pending the first push to https://github.com/ang-git-spec/masterkey.
-- Formal independent cryptographic and source-code security review sign-off before
-  real-world credential use.
+- Feature 001 T003 review and clean-CI `--require-hashes` run evidence — complete: GitHub
+  Actions run #2 (https://github.com/ang-git-spec/masterkey/actions/runs/48407292294, SHA
+  `de90e6b`) passed and T003 is recorded complete.
+- Gate 2 formal independent cryptographic and source-code security review sign-off before
+  real-world credential use — remains open.
 
 ### Pre-release readiness (2026-12-07)
 
@@ -360,10 +357,10 @@ Independent security review artifact inventory:
 
 ## Phase 5 — Testing and Distribution
 
-Status: In progress — pre-release gates. Phase 4 GUI work and real-display runtime/UX
-confirmation are complete. Remaining gates are Feature 001 T003 review plus clean-CI
-`--require-hashes` evidence on GitHub Actions, and formal independent cryptographic and
-source-code security review sign-off before real-world credential use.
+Status: In progress — Gate 1 complete. Phase 4 GUI work and real-display runtime/UX
+confirmation are complete. GitHub Actions run #2 passed and Feature 001 T003 is recorded
+complete. The remaining gate is Gate 2: formal independent cryptographic and source-code
+security review sign-off before real-world credential use.
 
 Planned objectives:
 
@@ -418,9 +415,18 @@ parameters, cryptographic/storage invariants, and all existing package hashes. A
 throwaway CPython 3.12 virtualenv reproduced every CI job successfully: hash-checked install,
 Ruff format/lint, strict Mypy, 460 unit/integration tests, 99% project gate (GUI omitted),
 100% core and vault/backup gates, 20 vector tests, secret scan, and `pip-audit`. Local
-full-suite coverage remains `97.63%`. Gate 1 stays open until a passing GitHub Actions run on
-`main` supplies the clean-CI `--require-hashes` evidence; Gate 2 stays open pending formal
-independent cryptographic and source-code security review sign-off before real-world
+full-suite coverage remains `97.63%`.
+
+**Gate 1 closure (2026-12-09).** GitHub Actions run #2
+(https://github.com/ang-git-spec/masterkey/actions/runs/48407292294, run 2, SHA
+`de90e6b`) concluded **success**. All three jobs passed: "Dependency and secret scanning"
+(dependency audit and secret scan), "Lint, format, and type check" (Ruff format, Ruff lint,
+strict Mypy), and "Tests and coverage" (hashed install, unit/integration tests, 90% project
+gate, 100% core gate, vault/backup gate, vector gate, and coverage artifact upload). The
+clean-CI `--require-hashes` evidence is therefore satisfied. Feature 001 T003 is recorded
+complete in `tasks.md` and `release-review.md`, with the `setuptools==84.2.1` pin replacing
+the old unpinned-bootstrap Option D2 note. Gate 1 is complete. Gate 2 remains open pending
+formal independent cryptographic and source-code security review sign-off before real-world
 credential use.
 
 ## Validation Log
@@ -461,7 +467,8 @@ credential use.
 | 2026-12-08 | Step 5 GUI remediation | Passed — 8 source/test files plus hook-refreshed `.secrets.baseline` committed as `e9b16f3`; export, session-backed verify, Lock button/Ctrl+L, standalone keyfile creation, and profile Update wiring; 3 new tests (493 total); full suite PASS; targeted lifecycle tamper test plus `tests/gui/` PASS; overall branch coverage 97.58% vs. unchanged 90% gate; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS; `ruff check` PASS; `ruff format --check .` PASS (207 files); three gates remain open |
 | 2026-12-08 | Wayland clipboard-clear fix | Passed — 3 files (two GUI helpers and clipboard tests) plus hook-refreshed `.secrets.baseline` committed as `66bdd2e`; `clear_if_matches` and `clear_clipboard_if_matches` now force `setText("")` after `clear()`; no-op/raising-clear tests added; 495 tests pass; live Wayland probe confirmed empty clipboard and preserved non-matching text; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS; `ruff check` PASS; `ruff format --check .` PASS (207 files); three gates remain open |
 | 2026-12-09 | Phase 5 transition / GUI usability and lock clearing | Passed — 12 GUI/test files plus detect-secrets-refreshed `.secrets.baseline` committed as `a882dde`; Use Profile ID, compact Profiles policy/layout (760×620 default, 600×560 minimum), full lock clearing of keyfile/profile/history/backup/export/Generate fields, and typed backup/keyfile destinations; 502 tests pass; coverage 97.63% vs. unchanged 90% gate; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS; `ruff check` PASS; `ruff format --check .` PASS (207 files); real-display GUI runtime/UX confirmed by user; two gates remain open |
-| 2026-12-09 | Pre-release Gate 1 CI remediation | Passed locally and in a clean-CI simulation — run #1 (SHA `0a87466`) failed all three jobs: secret scan exit 3 because `git ls-files` included `.secrets.baseline` (308 self-findings), and both install steps exit 1 because unpinned `setuptools` is required by `pip-tools` under `--require-hashes`. Fixed in `182fc63`: `setuptools==84.2.1` pinned with hashes; baseline excluded and refreshed; editable project install; Ruff scoped to `src tests`; strict Mypy excludes GUI; CI coverage omits GUI and keeps the unchanged 90% and 100% gates; invalid coverage option removed; vector gate self-contained. Clean throwaway CPython 3.12 venv: hashed install PASS, Ruff format/lint PASS, strict Mypy PASS, 460 tests PASS, project gate 99%, core/vault gates 100%, 20 vectors PASS, secret scan PASS, pip-audit PASS. Gate 1 remains open pending a passing GitHub Actions run; Gate 2 remains open pending independent review |
+| 2026-12-09 | Pre-release Gate 1 CI remediation | Passed locally and in a clean-CI simulation — run #1 (SHA `0a87466`) failed all three jobs: secret scan exit 3 because `git ls-files` included `.secrets.baseline` (308 self-findings), and both install steps exit 1 because unpinned `setuptools` is required by `pip-tools` under `--require-hashes`. Fixed in `182fc63`: `setuptools==84.2.1` pinned with hashes; baseline excluded and refreshed; editable project install; Ruff scoped to `src tests`; strict Mypy excludes GUI; CI coverage omits GUI and keeps the unchanged 90% and 100% gates; invalid coverage option removed; vector gate self-contained. Clean throwaway CPython 3.12 venv: hashed install PASS, Ruff format/lint PASS, strict Mypy PASS, 460 tests PASS, project gate 99%, core/vault gates 100%, 20 vectors PASS, secret scan PASS, pip-audit PASS. Gate 1 was then closed by run #2; Gate 2 remains open pending independent review |
+| 2026-12-09 | Gate 1 closure / T003 completion | Passed — GitHub Actions run #2 (https://github.com/ang-git-spec/masterkey/actions/runs/48407292294, run 2, SHA `de90e6b`) concluded success across all three jobs: dependency audit and secret scan; Ruff format, Ruff lint, and strict Mypy; and hashed install, unit/integration tests, 90% project gate, 100% core gate, vault/backup gate, vector gate, and artifact upload. Clean-CI `--require-hashes` evidence satisfied; Feature 001 T003 recorded complete in `tasks.md` and `release-review.md` with the `setuptools==84.2.1` pin superseding the old Option D2 note. Gate 1 complete; Gate 2 remains open pending formal independent cryptographic and source-code security review sign-off |
 
 ## Commit Log
 
@@ -491,6 +498,7 @@ credential use.
 | 2026-12-09 | `a882dde` | Improve GUI usability and lock clearing | `main` | Committed; 13 files (12 GUI/test files plus `.secrets.baseline`), 717 insertions, 52 deletions; Use Profile ID, compact Profiles layout, full lock clearing, typed backup/keyfile destinations; 502 tests; 97.63% coverage; pushed to `origin/main` |
 | 2026-12-09 | `0a87466` | Record Phase 5 transition and GUI validation status | `main` | Committed; progress record only; pushed to `origin/main` |
 | 2026-12-09 | `182fc63` | Fix CI hashed install, secret scan, and test scopes | `main` | Committed; 3 files (`.github/workflows/ci.yml`, `requirements-dev.txt`, `.secrets.baseline`), 24 insertions, 10 deletions; pin `setuptools==84.2.1` with hashes, exclude/refresh baseline, editable project install, scoped Ruff/Mypy and GUI-omitted CI coverage, corrected vector/coverage commands; pushed to `origin/main` with this progress commit |
+| 2026-12-09 | `de90e6b` | Record CI run #1 failure and remediation in project progress | `main` | Committed; 1 file, 94 insertions, 23 deletions; records the push, run #1 failure and confirmed causes, CI fix `182fc63`, and clean-CI simulation; pushed to `origin/main` |
 
 ## Repository Note
 
@@ -580,22 +588,25 @@ hashes are recorded only after confirmation.
 - The constitution and all required repository documents exist: `README.md`, `LICENSE`,
   `SECURITY.md`, `CONTRIBUTING.md`, `AGENTS.md`, `PROJECT_SPEC.md`, `PROJECT_PROGRESS.md`,
   `AI_WORKFLOW.md`, and `CHANGELOG.md`.
-- `HEAD` is `182fc63` before this progress commit; local `main` tracks `origin/main`, which is
-  at `0a87466` until this progress commit is pushed.
-- Feature 001: T043 timing, T055 sync, and T056 full validation are recorded as complete; T003 keeps review and clean-CI evidence open (Option D2 documented).
+- `HEAD` is `de90e6b` before this Gate 1 close-out commit; local `main` tracks `origin/main`,
+  which is at `de90e6b` until this commit is pushed.
+- Feature 001: T003, T043 timing, T055 sync, and T056 full validation are recorded as
+  complete. T003 is complete because `requirements-dev.txt` pins `setuptools==84.2.1` with
+  hashes and GitHub Actions run #2 passed the clean-CI `--require-hashes` install.
 - Feature 002: T001–T065 complete; T064 recorded on 2026-12-06 with `100%` line and branch coverage for `vault/` and `backup/`, 490 passing tests, and the automated quickstart equivalents. Feature 002 quickstart §3-8 manual checks remain noted. FR-026 lock-scope remediation is complete (`3cd9605`).
 - Feature 003: spec/plan/research/data-model/tasks/checklist/contracts artifacts exist under
   `specs/003-desktop-application/`; GUI scaffolding code exists under `src/masterkey/gui/`
   (runtime-unvalidated). Further implementation/validation requires explicit owner direction.
-- Open blockers: Feature 001 T003 review and clean-CI `--require-hashes` evidence (awaiting a
-  passing GitHub Actions run), and independent cryptographic/source-code security review.
+- Open blocker: Gate 2 independent cryptographic/source-code security review sign-off before
+  real-world credential use. Gate 1 is complete: GitHub Actions run #2 passed on `de90e6b`,
+  satisfying the clean-CI `--require-hashes` evidence, and T003 is recorded complete.
   System Python is CPython 3.14.4 / Unicode 16.0.0 (mismatch); isolated `./.venv` provides
   CPython 3.12.16 / Unicode 15.0.0 for local validation. Coverage is `97.63%`, above the
   unchanged `90%` fail-under, with `100%` line/branch coverage for all six target packages.
   Ruff lint debt is resolved. The pip-audit advisories are resolved by the `cryptography
-  50.0.2` / `pytest 9.2.0` upgrade; the pip/setuptools bootstrap is pinned (Option D2), and
-  clean-CI `--require-hashes` evidence awaits a passing GitHub Actions run. The
-  detect-secrets baseline is audited (Option A1) and CI now fails on unreviewed findings or
+  50.0.2` / `pytest 9.2.0` upgrade; the pip/setuptools bootstrap is pinned
+  (`setuptools==84.2.1`), and clean-CI `--require-hashes` evidence is satisfied by run #2. The
+  detect-secrets baseline is audited (Option A1) and CI fails on unreviewed findings or
   unaudited entries. Real-display GUI runtime/UX was confirmed by the user on 2026-12-09.
   Independent cryptographic and source-code security review remains pending before
   real-world credential use.
