@@ -6,6 +6,7 @@ network, cloud, telemetry, or secret persistence is involved.
 
 from __future__ import annotations
 
+import json
 import os
 import stat
 from pathlib import Path
@@ -299,6 +300,41 @@ def test_settings_service_rejects_non_object_and_bad_values(
     )
     saved = settings_service.save_settings(settings_service.UiSettings(1, 2, 3), target)
     assert saved == target
+
+
+def test_settings_save_uses_durable_atomic_write(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Settings are written through the durable atomic-write path (file + directory fsync)."""
+    target = tmp_path / "settings.json"
+    calls: list[tuple[Path, bytes]] = []
+    real = settings_service.atomic_write_file
+
+    def spy(path: Path, data: bytes) -> None:
+        calls.append((path, data))
+        return real(path, data)
+
+    monkeypatch.setattr(settings_service, "atomic_write_file", spy)
+    settings = settings_service.UiSettings(30, 300, 15)
+    saved = settings_service.save_settings(settings, target)
+    assert saved == target
+    assert len(calls) == 1
+    assert calls[0][0] == target
+    expected = (
+        json.dumps(
+            {
+                "clipboard_clear_seconds": 30,
+                "lock_timeout_seconds": 300,
+                "reveal_timeout_seconds": 15,
+            },
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n"
+    ).encode("utf-8")
+    assert calls[0][1] == expected
+    assert target.read_bytes() == expected
+    assert stat.S_IMODE(target.stat().st_mode) == 0o600
 
 
 def test_formatting_naive_timestamp_and_blank_error() -> None:

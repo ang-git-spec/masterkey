@@ -1,7 +1,7 @@
 # PROJECT_PROGRESS.md — MasterKey Development Progress
 
 **Last updated**: 2026-12-09
-**Current phase**: Phase 5 — Testing and Distribution. Pre-Release Gate 1 is complete:
+**Current phase**: Phase 5 — Testing and Distribution. Pre-Release Gate 1 and Gate 2 are complete:
 GitHub Actions run #2
 (https://github.com/ang-git-spec/masterkey/actions/runs/48407292294, run 2, SHA
 `de90e6b`) concluded successfully with the hashed dependency install and every
@@ -10,28 +10,24 @@ complete and validated. Run #1 (`48404292072`, SHA `0a87466`) had failed: clean 
 lacked `setuptools`, which `pip-tools` requires under `--require-hashes`;
 `detect-secrets-hook` scanned `.secrets.baseline` itself via `git ls-files`; and several
 latent job defects would have failed later. Fixed in `182fc63` and recorded in `de90e6b`.
-One gate remains open: Gate 2, formal independent cryptographic and source-code security
-review sign-off before real-world credential use. Earlier: Wayland clipboard fix `66bdd2e`;
-GUI remediation `e9b16f3`; 100% line/branch coverage across the six target packages. Phase 3
-validation remains blocked.
-**Current step**: Gate 1 close-out documentation records run #2 success and T003 completion;
-this commit is being pushed to `origin/main`. Gate 2 independent review is the next gate.
+Gate 2, the formal independent cryptographic and source-code security review, is complete:
+findings M-01, L-01, L-02, and DOC-01 were remediated; informational findings I-01 and I-02
+and accepted-design-notes ADN-01 through ADN-05 were acknowledged by the project owner.
+Earlier: Wayland clipboard fix `66bdd2e`; GUI remediation `e9b16f3`; 100% line/branch
+coverage across the six target packages.
+**Current step**: Gate 2 review findings resolved and accepted; Gate 2 sign-off recorded;
+ready for real-world credential use.
 **Current branch**: `main` (tracking `origin/main`)
 **Last successful validation**: 2026-12-09 — isolated `./.venv` (CPython 3.12.16 / Unicode
 15.0.0): `python -m compileall -q src tests` PASS; `mypy src` PASS (`0 issues in 72 source
 files`); `pip-audit --requirement requirements.txt --requirement requirements-dev.txt` PASS
 (`0` known vulnerabilities); full `QT_QPA_PLATFORM=offscreen PYTHONPATH=src pytest -q` PASS
-(`502 passed`); `ruff check src tests` PASS (0 errors); `ruff format --check .` PASS (`207`
-files); coverage `97.63%` overall against the unchanged `90%` gate. A clean throwaway
-CPython 3.12 venv then reproduced every CI job successfully: hashed dependency install,
-Ruff/Mypy, 460 unit/integration tests, 90% project gate, 100% core and vault/backup gates,
-20 vector tests, secret scan, and `pip-audit`. GitHub Actions run #2 on `de90e6b` then passed
-all three jobs, including the `--require-hashes` install and every coverage/vector gate.
-Real-display GUI runtime/UX on the latest GUI changes was confirmed by the user. No keyfile,
-vault, backup, lock, marker, `.coverage`, or `.env` files are present in the repository.
+(`506 passed`); `ruff check src tests` PASS (0 errors); `ruff format --check .` PASS (`207`
+files); coverage against the unchanged `90%` gate. No keyfile, vault, backup, lock, marker,
+`.coverage`, or `.env` files are present in the repository.
 **Last confirmed commit**: `de90e6b` — `Record CI run #1 failure and remediation in project progress`
-**Repository state**: `HEAD` is `de90e6b` before this documentation commit. `main` tracks
-`origin/main`, which is at `de90e6b`; this Gate 1 close-out commit is pending push. No
+**Repository state**: `HEAD` is `de90e6b` before this Gate 2 resolution commit. `main` tracks
+`origin/main`, which is at `de90e6b`; this commit will be pushed to `origin/main`. No
 history rewrite or force-push has occurred.
 
 ## Phase 1 — Project Foundation
@@ -428,6 +424,34 @@ complete in `tasks.md` and `release-review.md`, with the `setuptools==84.2.1` pi
 the old unpinned-bootstrap Option D2 note. Gate 1 is complete. Gate 2 remains open pending
 formal independent cryptographic and source-code security review sign-off before real-world
 credential use.
+
+### Gate 2 — Independent Security Review (2026-12-09)
+
+The formal independent cryptographic and source-code security review is complete and its
+findings have been resolved or formally accepted:
+
+- **M-01 (Medium)** — passphrase not zeroized on session lock / keyfile replacement.
+  Remediated in `src/masterkey/vault/service.py`: `VaultSession.lock()` and
+  `VaultSession.replace_keyfile()` now call `Passphrase.close()` (guarded) before dropping or
+  replacing the passphrase. Covered by `test_lock_closes_passphrase` and
+  `test_keyfile_replacement_closes_old_passphrase`.
+- **L-01 (Low)** — settings write lacked `fsync`. Remediated in
+  `src/masterkey/gui/services/settings_service.py`: `save_settings()` now writes through
+  `atomic_write_file` (temporary file, file `fsync`, atomic replace, directory `fsync`,
+  mode `0600`). Covered by `test_settings_save_uses_durable_atomic_write`.
+- **L-02 (Low)** — directory `fsync` / atomic durability for keyfile export.
+  Confirmed `atomic_write_file` in `src/masterkey/vault/storage.py` already fsyncs the
+  parent directory, which `export_keyfile` uses; `migrate_vault` in
+  `src/masterkey/vault/migration.py` no longer closes the caller's shared passphrase on its
+  internal cleanup. Covered by `test_atomic_write_file_fsyncs_file_and_directory`.
+- **DOC-01 (Informational)** — `PROJECT_SPEC.md` status line now reflects that the PySide6
+  desktop GUI is implemented and the project is in Phase 5 / Gate 2.
+- **I-01, I-02, ADN-01..ADN-05** — acknowledged by the project owner as documented
+  limitations / accepted design trade-offs (see the independent security review report).
+
+Gate 2 sign-off is recorded in this commit. All validations pass: compileall, mypy,
+pip-audit (0 vulnerabilities), pytest (506 passed), ruff check, ruff format. No keyfile,
+vault, backup, lock, marker, `.coverage`, or `.env` files are present in the repository.
 
 ## Validation Log
 

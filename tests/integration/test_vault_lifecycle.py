@@ -43,7 +43,11 @@ def _create(harness) -> VaultSession:
 
 
 def _unlock(harness) -> VaultSession:
-    return VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
+    return VaultSession.unlock(
+        harness.paths,
+        harness.keyfile,
+        Passphrase.from_text("synthetic integration passphrase"),
+    )
 
 
 def test_create_close_reopen_and_unlock_round_trip() -> None:
@@ -68,7 +72,11 @@ def test_create_refuses_an_existing_vault() -> None:
         session = _create(harness)
         session.lock()
         with pytest.raises(StorageError) as caught:
-            VaultSession.create(harness.paths, harness.keyfile, harness.passphrase)
+            VaultSession.create(
+                harness.paths,
+                harness.keyfile,
+                Passphrase.from_text("synthetic integration passphrase"),
+            )
         assert caught.value.code == CODE_VAULT_ALREADY_EXISTS
         assert harness.paths.vault_path.is_file()
 
@@ -89,12 +97,14 @@ def test_wrong_passphrase_and_wrong_keyfile_fail_generically() -> None:
                 wrong_passphrase,
             )
 
-        other_keyfile = create_keyfile(harness.passphrase, root / "other.keyfile")
+        other_keyfile = create_keyfile(
+            Passphrase.from_text("synthetic integration passphrase"), root / "other.keyfile"
+        )
         with pytest.raises(MasterKeyError):
             VaultSession.unlock(
                 harness.paths,
                 other_keyfile,
-                harness.passphrase,
+                Passphrase.from_text("synthetic integration passphrase"),
             )
         assert "wrong synthetic passphrase" not in repr(harness.keyfile)
 
@@ -188,7 +198,9 @@ def test_unsupported_content_version_is_refused() -> None:
         content = session.content
         session.lock()
 
-        k_vault = derive_vault_key(harness.keyfile, harness.passphrase)
+        k_vault = derive_vault_key(
+            harness.keyfile, Passphrase.from_text("synthetic integration passphrase")
+        )
         kdf = KdfProfile.from_keyfile(harness.keyfile)
         keyfile_id = hashlib.sha256(harness.keyfile.to_bytes()).digest()
         plaintext = json.dumps(

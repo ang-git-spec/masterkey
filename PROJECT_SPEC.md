@@ -1,13 +1,13 @@
 # PROJECT_SPEC.md — MasterKey Project Specification
 
-**Status**: Phase 3 — Cryptographic Core. Feature 001 (two-secret password generation) and
-Feature 002 (encrypted vault, persistent profiles, encrypted backup, restore, recovery, and
-migration boundaries) are implemented under `src/masterkey/` and offline-validated (296
-passed, 0 failed, 88 environment-dependent skips; 13 generated vault/backup vectors plus
-per-directory manifests; `compileall` clean). The authoritative pytest/coverage/Ruff/mypy/`pip-audit`/`detect-secrets`
-run, hash-checked lock files, and independent cryptographic and source-code review remain
-pending in the approved CPython 3.12 / Unicode 15.0.0 environment. No desktop interface
-exists yet.
+**Status**: Phase 5 — Testing and Distribution. Feature 001 (two-secret password generation)
+and Feature 002 (encrypted vault, persistent profiles, encrypted backup, restore, recovery,
+and migration boundaries) are implemented under `src/masterkey/` and validated; the PySide6
+desktop interface is implemented under `src/masterkey/gui/`. The authoritative
+pytest/coverage/Ruff/mypy/`pip-audit`/`detect-secrets` run, hash-checked lock files, and the
+independent cryptographic and source-code security review (Gate 2) have been completed,
+with findings remediated or formally accepted, in the approved CPython 3.12 / Unicode 15.0.0
+environment.
 **Version**: 0.2.0
 **Last updated**: 2026-12-03
 

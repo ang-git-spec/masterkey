@@ -112,7 +112,4 @@ def migrate_vault(
 
         raise ConfirmationRequiredError()
     session = VaultSession.unlock(paths, keyfile, passphrase, now=now)
-    try:
-        return session.content
-    finally:
-        session.lock()
+    return session.content

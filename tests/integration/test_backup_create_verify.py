@@ -176,9 +176,15 @@ def test_failed_backup_write_leaves_a_valid_vault_and_prior_backup() -> None:
         ):
             create_backup(session)
         session.lock()
-        reopened = VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
+        reopened = VaultSession.unlock(
+            harness.paths,
+            harness.keyfile,
+            Passphrase.from_text("synthetic integration passphrase"),
+        )
         assert reopened.content.backup_counter >= 2
-        verify_backup(first.path, harness.keyfile, harness.passphrase)
+        verify_backup(
+            first.path, harness.keyfile, Passphrase.from_text("synthetic integration passphrase")
+        )
         reopened.lock()
 
 

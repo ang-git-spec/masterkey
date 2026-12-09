@@ -12,7 +12,6 @@ import pytest
 
 from masterkey.backup.service import create_backup, verify_backup
 from masterkey.errors import (
-    BackupFormatError,
     ConfirmationRequiredError,
     MasterKeyError,
     RollbackWarning,
@@ -50,15 +49,16 @@ def test_missing_vault_with_prior_copy_is_offered_then_recovered() -> None:
         session.lock()
         harness.paths.vault_path.unlink()
         assert recovery_candidates(harness.paths) == (harness.paths.prior_copy_path,)
+        fresh_passphrase = Passphrase.from_text("synthetic integration passphrase")
         with pytest.raises(StorageError) as caught:
-            VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
+            VaultSession.unlock(harness.paths, harness.keyfile, fresh_passphrase)
         assert caught.value.code == "VAULT_UNAVAILABLE"
         with pytest.raises(ConfirmationRequiredError):
-            VaultSession.recover_prior_copy(harness.paths, harness.keyfile, harness.passphrase)
+            VaultSession.recover_prior_copy(harness.paths, harness.keyfile, fresh_passphrase)
         recovered = VaultSession.recover_prior_copy(
             harness.paths,
             harness.keyfile,
-            harness.passphrase,
+            fresh_passphrase,
             confirmed=True,
             rollback_confirmed=True,
         )
@@ -86,6 +86,7 @@ def test_interrupted_write_states_leave_a_usable_vault_or_prior_copy() -> None:
         session = _session(harness)
         session.save(now=DAY_2)
         session.lock()
+        fresh_passphrase = Passphrase.from_text("synthetic integration passphrase")
         old_bytes = harness.paths.prior_copy_path.read_bytes()
         new_bytes = harness.paths.vault_path.read_bytes()
 
@@ -95,7 +96,7 @@ def test_interrupted_write_states_leave_a_usable_vault_or_prior_copy() -> None:
         recovered = VaultSession.recover_prior_copy(
             harness.paths,
             harness.keyfile,
-            harness.passphrase,
+            fresh_passphrase,
             confirmed=True,
             rollback_confirmed=True,
         )
@@ -108,7 +109,10 @@ def test_interrupted_write_states_leave_a_usable_vault_or_prior_copy() -> None:
         # Crash after the new-vault rename: the new vault is already usable.
         harness.paths.vault_path.write_bytes(new_bytes)
         reopened = VaultSession.unlock(
-            harness.paths, harness.keyfile, harness.passphrase, rollback_confirmed=True
+            harness.paths,
+            harness.keyfile,
+            Passphrase.from_text("synthetic integration passphrase"),
+            rollback_confirmed=True,
         )
         assert reopened.content.generation == 2
         assert harness.paths.prior_copy_path.read_bytes() == old_bytes
@@ -123,13 +127,14 @@ def test_stale_marker_requires_confirmation_before_content() -> None:
         session.save(now=DAY_2)
         older_bytes = harness.paths.prior_copy_path.read_bytes()
         session.lock()
+        fresh_passphrase = Passphrase.from_text("synthetic integration passphrase")
         harness.paths.vault_path.write_bytes(older_bytes)
         with pytest.raises(RollbackWarning):
-            VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
+            VaultSession.unlock(harness.paths, harness.keyfile, fresh_passphrase)
         confirmed = VaultSession.unlock(
             harness.paths,
             harness.keyfile,
-            harness.passphrase,
+            fresh_passphrase,
             rollback_confirmed=True,
         )
         assert confirmed.content.generation == 1
@@ -142,8 +147,9 @@ def test_missing_or_foreign_marker_makes_no_rollback_claim() -> None:
         harness = make_harness(Path(directory))
         session = _session(harness)
         session.lock()
+        fresh_passphrase = Passphrase.from_text("synthetic integration passphrase")
         harness.paths.marker_path.unlink()
-        reopened = VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
+        reopened = VaultSession.unlock(harness.paths, harness.keyfile, fresh_passphrase)
         assert harness.paths.marker_path.is_file()
         reopened.lock()
 
@@ -151,7 +157,11 @@ def test_missing_or_foreign_marker_makes_no_rollback_claim() -> None:
             '{"generation":999,"marker_version":1,"updated_unix":0,"vault_id":"' + "ff" * 16 + '"}',
             encoding="utf-8",
         )
-        foreign = VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
+        foreign = VaultSession.unlock(
+            harness.paths,
+            harness.keyfile,
+            Passphrase.from_text("synthetic integration passphrase"),
+        )
         assert foreign.content.generation == 1
         foreign.lock()
 
@@ -175,6 +185,7 @@ def test_unknown_envelope_and_content_versions_are_refused() -> None:
         session = _session(harness)
         content = session.content
         session.lock()
+        fresh_passphrase = Passphrase.from_text("synthetic integration passphrase")
         original = harness.paths.vault_path.read_bytes()
 
         payload = json.loads(original)
@@ -184,11 +195,11 @@ def test_unknown_envelope_and_content_versions_are_refused() -> None:
             encoding="utf-8",
         )
         with pytest.raises(UnsupportedVersionError):
-            VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
+            VaultSession.unlock(harness.paths, harness.keyfile, fresh_passphrase)
         harness.paths.vault_path.write_bytes(original)
 
         envelope = parse_vault_envelope(original, keyfile=harness.keyfile)
-        k_vault = derive_vault_key(harness.keyfile, harness.passphrase)
+        k_vault = derive_vault_key(harness.keyfile, fresh_passphrase)
         forged_content = json.loads(serialize_content(content))
         forged_content["content_version"] = 2
         plaintext = json.dumps(forged_content, separators=(",", ":"), sort_keys=True).encode()
@@ -198,7 +209,7 @@ def test_unknown_envelope_and_content_versions_are_refused() -> None:
         forged_envelope = replace(envelope, nonce=nonce, ciphertext=ciphertext, tag=tag)
         harness.paths.vault_path.write_bytes(forged_envelope.serialize())
         with pytest.raises(UnsupportedVersionError):
-            VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
+            VaultSession.unlock(harness.paths, harness.keyfile, fresh_passphrase)
         harness.paths.vault_path.write_bytes(original)
 
         downgrade = Path(directory) / "downgrade"
@@ -251,7 +262,10 @@ def test_keyfile_replacement_re_encrypts_and_requires_confirmation() -> None:
         root = Path(directory)
         harness = make_harness(root)
         session = _session(harness)
+        old_passphrase = harness.passphrase
         old_info = create_backup(session, now=DAY_2)
+        # The old backup is readable with the original keyfile + passphrase.
+        verify_backup(old_info.path, harness.keyfile, old_passphrase)
         new_passphrase = Passphrase.from_text("replacement synthetic passphrase")
         new_keyfile = create_keyfile(new_passphrase, root / "replacement.keyfile")
         generation = session.content.generation
@@ -262,17 +276,47 @@ def test_keyfile_replacement_re_encrypts_and_requires_confirmation() -> None:
         with pytest.warns(UserWarning, match="Old backups require the previous keyfile"):
             replaced = session.replace_keyfile(new_keyfile, new_passphrase, confirmed=True)
         assert replaced.generation == generation + 1
-        session.lock()
 
-        with pytest.raises(MasterKeyError):
-            VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
+        # replace_keyfile closes the old passphrase; the new passphrase is active.
+        assert old_passphrase._closed is True
+        assert old_passphrase._buffer == bytearray(len(old_passphrase._buffer))
+        assert not new_passphrase._closed
+
+        # New keyfile + new passphrase unlocks the re-encrypted vault.
         reopened = VaultSession.unlock(harness.paths, new_keyfile, new_passphrase)
         assert reopened.content.generation == replaced.generation
         reopened.lock()
 
-        with pytest.raises((BackupFormatError, MasterKeyError)):
+        # Old keyfile cannot unlock the re-encrypted vault.
+        with pytest.raises(MasterKeyError):
+            VaultSession.unlock(
+                harness.paths,
+                harness.keyfile,
+                Passphrase.from_text("synthetic integration passphrase"),
+            )
+
+        # Old backups are unreadable under the new keyfile.
+        with pytest.raises(MasterKeyError):
             verify_backup(old_info.path, new_keyfile, new_passphrase)
-        verify_backup(old_info.path, harness.keyfile, harness.passphrase)
+
+
+def test_keyfile_replacement_closes_old_passphrase() -> None:
+    """Replacing the keyfile overwrites the old passphrase buffer before dropping it."""
+    require_argon2()
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        harness = make_harness(root)
+        session = _session(harness)
+        old_passphrase = harness.passphrase
+        assert not old_passphrase._closed
+        new_passphrase = Passphrase.from_text("replacement synthetic passphrase")
+        new_keyfile = create_keyfile(new_passphrase, root / "replacement.keyfile")
+        with pytest.warns(UserWarning, match="Old backups require the previous keyfile"):
+            session.replace_keyfile(new_keyfile, new_passphrase, confirmed=True)
+        assert old_passphrase._closed is True
+        assert old_passphrase._buffer == bytearray(len(old_passphrase._buffer))
+        assert not new_passphrase._closed
+        session.lock()
 
 
 def test_in_place_kdf_parameter_change_is_refused() -> None:

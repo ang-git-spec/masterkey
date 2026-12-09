@@ -15,6 +15,7 @@ from masterkey.errors import (
     VaultContentError,
 )
 from masterkey.policy.model import PasswordPolicy
+from masterkey.secrets import Passphrase
 from masterkey.vault.content import Preferences
 from masterkey.vault.profile_store import DuplicateProfileWarning
 from masterkey.vault.service import VaultSession
@@ -42,7 +43,11 @@ def test_profiles_survive_restart() -> None:
         )
         expected = {first.profile_id, second.profile_id}
         session.lock()
-        reopened = VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
+        reopened = VaultSession.unlock(
+            harness.paths,
+            harness.keyfile,
+            Passphrase.from_text("synthetic integration passphrase"),
+        )
         assert {profile.profile_id for profile in reopened.content.profiles} == expected
         assert [profile.service for profile in reopened.content.profiles] == [
             "Example Mail",
@@ -71,7 +76,11 @@ def test_derivation_edits_increment_versions_and_keep_history() -> None:
         ]
         assert [snapshot.profile_version for snapshot in profile.history] == [1, 2, 3]
         session.lock()
-        reopened = VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
+        reopened = VaultSession.unlock(
+            harness.paths,
+            harness.keyfile,
+            Passphrase.from_text("synthetic integration passphrase"),
+        )
         assert reopened.content.profiles[0].history == profile.history
         reopened.lock()
 

@@ -103,14 +103,16 @@ def test_error_messages_never_contain_secrets() -> None:
             "Example Mail", "alice@example.invalid", PasswordPolicy(), now=DAY_1
         )
         generated = session.generate(profile.profile_id)
-        session.lock()
 
+        # Capture secrets while the passphrase is still open; lock() closes it next.
         identity = {
             "passphrase": harness.passphrase._secret_bytes(),
             "key_material": harness.keyfile.key_material,
             "k_vault": derive_vault_key(harness.keyfile, harness.passphrase),
             "password": generated.value.encode("ascii"),
         }
+        session.lock()
+
         wrong = Passphrase.from_text("wrong synthetic passphrase")
         failures = []
         try:
@@ -119,7 +121,11 @@ def test_error_messages_never_contain_secrets() -> None:
             failures.append(exc)
         harness.paths.vault_path.write_bytes(b"not a vault")
         try:
-            VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
+            VaultSession.unlock(
+                harness.paths,
+                harness.keyfile,
+                Passphrase.from_text("synthetic integration passphrase"),
+            )
         except MasterKeyError as exc:
             failures.append(exc)
         assert failures

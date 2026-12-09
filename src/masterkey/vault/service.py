@@ -317,13 +317,20 @@ class VaultSession:
         return self._persist_ordinary(now=now)
 
     def lock(self) -> None:
-        """Clear session references on a best-effort basis; erasure is not guaranteed."""
+        """Clear session references on a best-effort basis; erasure is not guaranteed.
+
+        The master passphrase buffer is overwritten (best effort) before its reference is
+        dropped so the passphrase bytes are not left in memory after the session locks.
+        """
         if isinstance(self._k_vault, bytearray):
             for index in range(len(self._k_vault)):
                 self._k_vault[index] = 0
+        passphrase = self._passphrase
+        self._passphrase = None  # type: ignore[assignment]
+        if isinstance(passphrase, Passphrase):
+            passphrase.close()
         self._content = None  # type: ignore[assignment]
         self._keyfile = None  # type: ignore[assignment]
-        self._passphrase = None  # type: ignore[assignment]
 
     def replace_keyfile(
         self,
@@ -369,12 +376,15 @@ class VaultSession:
                 vault_id=loaded.vault_id,
                 generation=loaded.generation,
             )
+            old_passphrase = self._passphrase
             for index in range(len(self._k_vault)):
                 self._k_vault[index] = 0
             self._k_vault = bytearray(new_k_vault)
             self._keyfile = new_keyfile
             self._passphrase = new_passphrase
             self._content = loaded
+            if isinstance(old_passphrase, Passphrase):
+                old_passphrase.close()
             return loaded
 
     # Internal seams used by the backup service and tests. They never expose plaintext

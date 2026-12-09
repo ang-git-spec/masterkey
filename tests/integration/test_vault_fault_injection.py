@@ -12,6 +12,7 @@ import pytest
 from masterkey.backup.service import create_backup, restore_backup
 from masterkey.errors import NonceError, StorageError
 from masterkey.policy.model import PasswordPolicy
+from masterkey.secrets import Passphrase
 from masterkey.vault.service import VaultSession
 from tests.support import require_argon2
 from tests.vault_harness import make_harness
@@ -64,7 +65,11 @@ def test_interrupted_unlock_returns_no_session() -> None:
             ),
             pytest.raises(StorageError),
         ):
-            VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
+            VaultSession.unlock(
+                harness.paths,
+                harness.keyfile,
+                Passphrase.from_text("synthetic integration passphrase"),
+            )
 
 
 def test_csprng_failure_aborts_without_writing_a_vault() -> None:

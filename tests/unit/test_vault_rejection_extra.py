@@ -246,6 +246,25 @@ def test_lock_handles_non_bytearray_key_and_clears_session(tmp_path: Path) -> No
         _ = session.content
 
 
+def test_lock_closes_passphrase(tmp_path: Path) -> None:
+    """Locking overwrites the passphrase buffer before dropping its reference."""
+    paths = _paths(tmp_path)
+    passphrase = Passphrase.from_text("correct horse battery staple")
+    session = VaultSession(
+        paths,
+        synthetic_keyfile(),
+        passphrase,
+        b"k" * 32,
+        synthetic_content(),
+    )
+    assert not passphrase._closed
+    session.lock()
+    assert passphrase._closed is True
+    assert passphrase._buffer == bytearray(len(passphrase._buffer))
+    with pytest.raises(StorageError):
+        _ = session.content
+
+
 def test_vault_key_value_returns_bytes(tmp_path: Path) -> None:
     session = _session(tmp_path)
     assert session._vault_key_value() == b"k" * 32

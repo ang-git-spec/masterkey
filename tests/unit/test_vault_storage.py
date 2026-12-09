@@ -184,6 +184,25 @@ def test_arbitrary_file_write_requires_existing_directory() -> None:
             atomic_write_file(target, "text")  # type: ignore[arg-type]
 
 
+def test_atomic_write_file_fsyncs_file_and_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """atomic_write_file fsyncs the temporary file and its parent directory (L-02)."""
+    target = tmp_path / "artifact"
+    fsynced: list[int] = []
+    real_fsync = os.fsync
+
+    def spy_fsync(fd: int) -> None:
+        fsynced.append(fd)
+        return real_fsync(fd)
+
+    monkeypatch.setattr(os, "fsync", spy_fsync)
+    atomic_write_file(target, b"data")
+    assert target.read_bytes() == b"data"
+    # At least one fsync on the temporary file and one on its parent directory.
+    assert len(fsynced) >= 2
+
+
 def test_read_bounded_rejects_oversized_and_missing_files() -> None:
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "artifact"

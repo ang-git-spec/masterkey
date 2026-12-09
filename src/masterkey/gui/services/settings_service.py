@@ -8,6 +8,8 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from masterkey.vault.storage import atomic_write_file
+
 DEFAULT_CLIPBOARD_CLEAR_SECONDS = 30
 DEFAULT_LOCK_TIMEOUT_SECONDS = 300
 DEFAULT_REVEAL_TIMEOUT_SECONDS = 15
@@ -99,8 +101,7 @@ def save_settings(settings: UiSettings, path: Path | None = None) -> Path:
     target = path or _config_path()
     valid = _validate(settings)
     target.parent.mkdir(parents=True, exist_ok=True)
-    tmp = target.with_suffix(".json.tmp")
-    tmp.write_text(
+    payload = (
         json.dumps(
             {
                 "clipboard_clear_seconds": valid.clipboard_clear_seconds,
@@ -110,10 +111,9 @@ def save_settings(settings: UiSettings, path: Path | None = None) -> Path:
             indent=2,
             sort_keys=True,
         )
-        + "\n",
-        encoding="utf-8",
-    )
-    os.replace(tmp, target)
+        + "\n"
+    ).encode("utf-8")
+    atomic_write_file(target, payload)
     # Best effort: settings are non-secret, but mode 0600 is still preferred.
     with contextlib.suppress(OSError):
         os.chmod(target, 0o600)

@@ -91,7 +91,6 @@ def test_migration_leaves_the_vault_private_and_clean() -> None:
         harness = make_harness(Path(directory))
         session = VaultSession.create(harness.paths, harness.keyfile, harness.passphrase, now=DAY_1)
         vault_id = session.content.vault_id
-        session.lock()
         workspace = migrate_vault(
             harness.paths, harness.keyfile, harness.passphrase, confirmed=True
         )

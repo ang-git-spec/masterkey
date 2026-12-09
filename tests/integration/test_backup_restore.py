@@ -19,6 +19,7 @@ from masterkey.errors import (
 )
 from masterkey.keyfile.service import create_keyfile
 from masterkey.policy.model import PasswordPolicy
+from masterkey.secrets import Passphrase
 from masterkey.vault.service import VaultSession
 from masterkey.vault.storage import VaultPaths
 from tests.support import require_argon2
@@ -77,7 +78,11 @@ def test_restored_vault_reopens_and_continues_generation() -> None:
         restored = restore_backup(session, info.path, confirmed=True, now=DAY_3)
         generation = restored.generation
         session.lock()
-        reopened = VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
+        reopened = VaultSession.unlock(
+            harness.paths,
+            harness.keyfile,
+            Passphrase.from_text("synthetic integration passphrase"),
+        )
         assert reopened.content == restored
         reopened.save(now=DAY_4)
         assert reopened.content.generation == generation + 1
@@ -111,7 +116,9 @@ def test_wrong_keyfile_restore_fails_closed() -> None:
         assert harness.paths.vault_path.read_bytes() == before
         session.lock()
         other.lock()
-        verify_backup(foreign.path, other_keyfile, harness.passphrase)
+        verify_backup(
+            foreign.path, other_keyfile, Passphrase.from_text("synthetic integration passphrase")
+        )
 
 
 def test_restore_keeps_the_live_vault_identity() -> None:
@@ -159,5 +166,9 @@ def test_restore_without_a_current_vault_is_refused() -> None:
         session.lock()
         harness.paths.vault_path.unlink()
         with pytest.raises(StorageError):
-            VaultSession.unlock(harness.paths, harness.keyfile, harness.passphrase)
+            VaultSession.unlock(
+                harness.paths,
+                harness.keyfile,
+                Passphrase.from_text("synthetic integration passphrase"),
+            )
         assert harness.paths.pre_restore_path.exists() is False
