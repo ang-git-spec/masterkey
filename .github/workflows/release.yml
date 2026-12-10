@@ -1,0 +1,248 @@
+name: Release artifacts
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_MINOR: "3.12"
+  APPROVED_UNICODE_VERSION: "15.0.0"
+
+jobs:
+  verify:
+    name: Verify tagged source
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up CPython 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify tag matches package version
+        run: |
+          VERSION="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          if [ "${GITHUB_REF_NAME}" != "v${VERSION}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package version ${VERSION}"
+            exit 1
+          fi
+          echo "Release version: ${VERSION}" >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Verify CPython and Unicode versions
+        run: |
+          python - <<'PY'
+          import platform
+          import sys
+          import unicodedata
+
+          patch = platform.python_version()
+          unidata = unicodedata.unidata_version
+          if sys.version_info[:2] != (3, 12) or not patch.startswith("3.12."):
+              raise SystemExit(f"Unsupported CPython patch: {patch}; 3.12.x is required")
+          if unidata != "15.0.0":
+              raise SystemExit(f"Unsupported Unicode tables: {unidata}; 15.0.0 is required")
+          print(f"Runtime accepted: CPython {patch}, Unicode {unidata}")
+          PY
+
+      - name: Install hash-pinned dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --require-hashes -r requirements-dev.txt
+          python -m pip install --no-deps --no-build-isolation -e .
+
+      - name: Ruff format check
+        run: ruff format --check .
+
+      - name: Ruff lint
+        run: ruff check src tests
+
+      - name: Mypy strict
+        run: mypy --strict src/masterkey --exclude '^src/masterkey/gui($|/)'
+
+      - name: Dependency audit
+        run: pip-audit --requirement requirements.txt --requirement requirements-dev.txt
+
+      - name: Secret scan
+        run: |
+          python - <<'PY'
+          import json
+          import sys
+
+          data = json.load(open(".secrets.baseline", encoding="utf-8"))
+          unaudited = [
+              (filename, item["line_number"], item["type"])
+              for filename, items in data["results"].items()
+              for item in items
+              if "is_secret" not in item
+          ]
+          if unaudited:
+              print("Unaudited detect-secrets baseline entries:")
+              for entry in unaudited:
+                  print(" ", entry)
+              sys.exit(1)
+          PY
+          detect-secrets-hook --baseline .secrets.baseline \
+            --exclude-files '^\.secrets\.baseline$' \
+            $(git ls-files)
+
+      - name: Unit and integration tests with coverage
+        run: |
+          pytest tests/unit tests/integration \
+            --cov=src/masterkey --cov-report=term-missing --cov-report=xml \
+            --cov-fail-under=0
+
+      - name: Project coverage gate (90% lines)
+        run: coverage report --fail-under=90 --omit="src/masterkey/gui/*"
+
+      - name: Cryptographic core coverage gate (100%)
+        run: |
+          coverage report --fail-under=100 \
+            --include="src/masterkey/crypto/*,src/masterkey/policy/*,src/masterkey/keyfile/*,src/masterkey/generation/*"
+
+      - name: Vault and backup branch coverage gate (100%)
+        run: |
+          coverage report --fail-under=100 \
+            --include="src/masterkey/vault/*,src/masterkey/backup/*"
+
+      - name: Vault and backup vector gate
+        run: PYTHONPATH=tests/vectors/tools pytest tests/unit/test_vault_vectors.py tests/vectors --no-cov
+
+  python-artifacts:
+    name: Build Python distributions
+    runs-on: ubuntu-24.04
+    needs: verify
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up CPython 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install hash-pinned build tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --require-hashes -r requirements-dev.txt
+          python -m pip install --no-deps --no-build-isolation -e .
+
+      - name: Build wheel and sdist
+        run: python -m build --no-isolation
+
+      - name: Write checksums
+        run: |
+          cd dist
+          sha256sum ./*.whl ./*.tar.gz > SHA256SUMS-python
+          cat SHA256SUMS-python
+
+      - name: Upload Python distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-dist
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/SHA256SUMS-python
+          if-no-files-found: error
+
+  deb-packages:
+    name: Build Debian packages
+    runs-on: ubuntu-24.04
+    needs: verify
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up CPython 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build unsigned .deb packages
+        run: ./packaging/debian/build-deb.sh --output-dir dist
+
+      - name: Inspect packages
+        run: |
+          for deb in dist/*.deb; do
+            echo "== ${deb} =="
+            dpkg-deb --info "${deb}"
+            dpkg-deb --contents "${deb}"
+          done
+
+      - name: Verify checksums
+        run: |
+          cd dist
+          sha256sum -c SHA256SUMS-deb
+          cat SHA256SUMS-deb
+
+      - name: Upload Debian packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: debian-packages
+          path: |
+            dist/*.deb
+            dist/SHA256SUMS-deb
+          if-no-files-found: error
+
+  draft-release:
+    name: Prepare draft GitHub Release
+    runs-on: ubuntu-24.04
+    needs: [python-artifacts, deb-packages]
+    permissions:
+      contents: write
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Verify artifact inventory
+        run: |
+          set -euo pipefail
+          ls -l release-assets
+          for pattern in '*.deb' '*.whl' '*.tar.gz'; do
+            if ! find release-assets -maxdepth 1 -name "${pattern}" -print -quit | grep -q .; then
+              echo "::error::Missing release asset matching ${pattern}"
+              exit 1
+            fi
+          done
+
+      - name: Write combined checksums
+        run: |
+          cd release-assets
+          sha256sum ./*.deb ./*.whl ./*.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Create or update draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          STATE="$(gh release view "${TAG}" --json isDraft --jq '.isDraft' 2>/dev/null || echo missing)"
+          case "${STATE}" in
+            true)
+              gh release upload "${TAG}" release-assets/* --clobber
+              ;;
+            false)
+              echo "::error::Release ${TAG} is already published; refusing to modify it"
+              exit 1
+              ;;
+            missing)
+              gh release create "${TAG}" release-assets/* \
+                --draft \
+                --verify-tag \
+                --title "MasterKey ${TAG#v}" \
+                --generate-notes
+              ;;
+            *)
+              echo "::error::Unexpected release state for ${TAG}: ${STATE}"
+              exit 1
+              ;;
+          esac

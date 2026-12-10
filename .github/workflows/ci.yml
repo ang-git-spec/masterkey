@@ -165,3 +165,38 @@ jobs:
           detect-secrets-hook --baseline .secrets.baseline \
             --exclude-files '^\.secrets\.baseline$' \
             $(git ls-files)
+
+  package-deb:
+    name: Build Debian packages
+    runs-on: ubuntu-24.04
+    needs: [quality, test, security]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build unsigned .deb packages
+        run: ./packaging/debian/build-deb.sh --output-dir dist
+
+      - name: Inspect packages
+        run: |
+          for deb in dist/*.deb; do
+            echo "== ${deb} =="
+            dpkg-deb --info "${deb}"
+            dpkg-deb --contents "${deb}"
+          done
+
+      - name: Verify checksums
+        run: |
+          cd dist
+          sha256sum -c SHA256SUMS-deb
+          cat SHA256SUMS-deb
+
+      - name: Upload Debian packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: debian-packages
+          path: |
+            dist/*.deb
+            dist/SHA256SUMS-deb
+          if-no-files-found: error
+

@@ -1,0 +1,18 @@
+Package: masterkey
+Version: @VERSION@
+Section: python
+Priority: optional
+Architecture: all
+Depends: python3 (>= 3.12), python3 (<< 3.13), python3-argon2, python3-cryptography
+Installed-Size: @INSTALLED_SIZE@
+Maintainer: MasterKey project owner <masterkey@localhost>
+Homepage: https://github.com/ang-git-spec/masterkey
+Description: local-first deterministic password generator and encrypted vault
+ MasterKey derives deterministic passwords from a master passphrase and an
+ independent 144-byte keyfile. It provides versioned password policies,
+ service profiles, an encrypted local vault, and encrypted backup and
+ restore.
+ .
+ This package contains the Python library and the vault, backup, keyfile,
+ generation, and policy services. The PySide6 desktop interface is provided
+ by the masterkey-gui package.

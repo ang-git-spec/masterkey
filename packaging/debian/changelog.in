@@ -1,0 +1,5 @@
+masterkey (@VERSION@) unstable; urgency=medium
+
+  * Local packaging build from the MasterKey source tree.
+
+ -- MasterKey project owner <masterkey@localhost>  @DATE@

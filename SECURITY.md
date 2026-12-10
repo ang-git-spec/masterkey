@@ -158,10 +158,17 @@ Additional documented boundaries:
   backups may retain deleted vault, backup, or keyfile data.
 - **No secret recovery exists.** Losing the passphrase or the keyfile, or both, makes the vault
   and backups unrecoverable.
+- **Distribution artifacts are unsigned.** Python and Debian builds carry SHA-256 checksums,
+  and the release workflow creates a draft release for owner review, but no signing key or
+  verified build provenance is configured. Verify checksums and build from reviewed source.
+- **Debian packages use distribution libraries.** `python3-argon2` and
+  `python3-cryptography` may be older than the hash-pinned development versions, and the
+  `.deb` install path is not covered by `--require-hashes`.
 
 ## Dependency and disclosure policy
 
-- Runtime and development dependencies are hash-pinned; installs use `--require-hashes`.
+- Virtual-environment runtime and development dependencies are hash-pinned; installs use
+  `--require-hashes`. Debian packages use distribution-provided libraries as noted above.
 - CI runs `pip-audit` against the runtime lock file and a `detect-secrets` baseline audit.
 - Security-relevant failures block progress and release.
 - Dependencies must be justified, minimal, maintained, and GPL-3.0 compatible.

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Launcher installed by the masterkey-gui Debian package.
+set -eu
+exec /usr/bin/python3 -m masterkey.gui.app "$@"

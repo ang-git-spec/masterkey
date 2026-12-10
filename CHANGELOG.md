@@ -22,8 +22,12 @@ unreleased source tree at package version `0.1.0`.
   clipboard clearing (Feature 003).
 - Repository documentation: installation and build guides under `docs/`, plus refreshed
   `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, and this changelog.
-- Hash-pinned runtime and development dependency lock files and a three-job GitHub Actions CI
-  workflow (lint/type check, tests/coverage, dependency and secret scanning).
+- SOURCE_DATE_EPOCH-aware Debian binary packaging recipe under `packaging/debian/` producing
+  the `masterkey` (core library) and `masterkey-gui` (PySide6 interface) `.deb` packages with
+  `dpkg-deb`, plus a tag-driven workflow that prepares a draft GitHub Release with combined
+  SHA-256 checksums.
+- Hash-pinned runtime and development dependency lock files and a GitHub Actions CI workflow
+  (lint/type check, tests/coverage, dependency and secret scanning, and Debian packaging).
 
 ### Changed
 
@@ -36,6 +40,8 @@ unreleased source tree at package version `0.1.0`.
   `ADN-05` formally accepted.
 - CI installs pin `setuptools==84.2.1` because `pip-tools` requires it under
   `--require-hashes` in a clean CPython 3.12 environment.
+- CI builds both `.deb` files only after lint, tests, coverage, and security jobs pass; the
+  release workflow runs the same gates on `v*` tags before preparing draft artifacts.
 
 ### Security
 
@@ -49,7 +55,11 @@ unreleased source tree at package version `0.1.0`.
 
 ### Notes
 
-- No release has been made. There is no signed artifact, Debian package, or PyPI publication.
+- No release has been made. There is no signed artifact, published Debian package, PPA, or
+  PyPI publication. Debian builds are unsigned preview packages.
 - MasterKey remains Linux-targeted, requires CPython 3.12.x with Unicode 15.0.0 tables, and
-  requires PySide6, installed separately, for the desktop interface.
+  requires PySide6, installed separately or via `python3-pyside6.qtwidgets`, for the desktop
+  interface. Debian packages enforce the Python 3.12 constraint and are a preview of the
+  packaging pipeline; Ubuntu 24.04 does not package PySide6, and newer releases ship newer
+  Python.
 - No generated password, passphrase, keyfile, vault, or backup is stored in this repository.

@@ -1,0 +1,17 @@
+Package: masterkey-gui
+Version: @VERSION@
+Section: utils
+Priority: optional
+Architecture: all
+Depends: masterkey (= @VERSION@), python3-pyside6.qtwidgets
+Installed-Size: @INSTALLED_SIZE@
+Maintainer: MasterKey project owner <masterkey@localhost>
+Homepage: https://github.com/ang-git-spec/masterkey
+Description: PySide6 desktop interface for MasterKey
+ The MasterKey desktop application provides keyfile creation, vault unlock,
+ service profile and policy management, deterministic password generation,
+ encrypted backup and restore, idle locking, and best-effort clipboard
+ clearing.
+ .
+ This package requires the PySide6 Qt 6 Python bindings
+ (python3-pyside6.qtwidgets).

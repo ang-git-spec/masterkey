@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=MasterKey
+GenericName=Deterministic Password Generator
+Comment=Local-first deterministic password generator and encrypted vault
+Exec=masterkey
+TryExec=masterkey
+Icon=masterkey
+Terminal=false
+Categories=Utility;Security;
+Keywords=password;vault;deterministic;security;
+StartupNotify=true

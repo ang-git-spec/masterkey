@@ -29,8 +29,9 @@ desktop interface) are implemented under `src/masterkey/` and covered by automat
   was completed; findings `M-01`, `L-01`, `L-02`, and `DOC-01` were remediated, informational
   findings `I-01`/`I-02` and accepted design notes `ADN-01` through `ADN-05` were formally
   accepted. Details and evidence are recorded in [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md).
-- **No release artifacts yet.** There is no signed release, Debian package, or PyPI
-  publication. Version 1.0 packaging remains future work.
+- **Packaging recipes, no published release.** Unsigned Debian (`.deb`) and Python artifact
+  recipes exist, with a tag-driven draft-release workflow. There is no signed release,
+  published Debian package, PPA, or PyPI publication.
 
 Gate 2 sign-off records that the review is complete and its findings are resolved or
 accepted; it is not a guarantee that the software is free of defects. Read
@@ -39,7 +40,9 @@ protecting real credentials.
 
 ## Supported environment
 
-- Linux, with Ubuntu 24.04 LTS as the initial target (Debian-based packaging planned).
+- Linux, with Ubuntu 24.04 LTS as the initial target. Debian binary packaging is available as a
+  preview; the packages require CPython 3.12.x, and the GUI package also requires a release
+  that ships PySide6 as `python3-pyside6.qtwidgets`.
 - CPython `>=3.12,<3.13`; validation is authoritative on CPython 3.12.16 with Unicode 15.0.0
   tables.
 - PySide6 for the desktop interface. PySide6 is a separately installed desktop dependency and
@@ -101,8 +104,8 @@ QT_QPA_PLATFORM=offscreen PYTHONPATH=src ./.venv/bin/pytest -q
 ./.venv/bin/ruff format --check .
 ```
 
-Packaging with `python -m build`, coverage gates, and CI job details are in
-[docs/build.md](docs/build.md).
+Packaging with `python -m build` or `./packaging/debian/build-deb.sh`, coverage gates, CI
+jobs, and the draft-release workflow are in [docs/build.md](docs/build.md).
 
 ## Security boundaries
 
@@ -131,14 +134,16 @@ claim should overstate:
 src/masterkey/     Cryptographic core, vault, backup, generation, policy, and PySide6 GUI
 tests/             Unit, integration, GUI, vector, and fault-injection tests
 docs/              Architecture, cryptography, threat model, and storage specifications
+packaging/debian/  Debian binary packaging recipe and metadata
 specs/             GitHub Spec Kit feature artifacts (001, 002, 003)
-.github/           CI workflow
+.github/           CI, Debian packaging, and release workflows
 ```
 
 ## Documentation
 
 - [Installation guide](docs/installation.md)
 - [Build, test, and packaging guide](docs/build.md)
+- [Debian packaging recipe](packaging/debian/README.md)
 - [Security policy](SECURITY.md)
 - [Contributing guide](CONTRIBUTING.md)
 - [Project specification](PROJECT_SPEC.md)

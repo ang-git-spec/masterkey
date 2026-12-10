@@ -111,16 +111,63 @@ tar -tzf dist/masterkey-0.1.0.tar.gz | head -40
 Verify that no keyfile, vault, backup, marker, lock, `.env`, test output, or personal data is
 inside either artifact. The wheel contains the `masterkey` package and its `data/` files only.
 
+### Debian binary packages
+
+`packaging/debian/build-deb.sh` builds two unsigned architecture-independent `.deb` files with
+`dpkg-deb`; it needs no debhelper, fakeroot, or network access:
+
+```bash
+./packaging/debian/build-deb.sh
+```
+
+Outputs in `dist/` (ignored by Git):
+
+```text
+dist/masterkey_0.1.0-1_all.deb       core library
+dist/masterkey-gui_0.1.0-1_all.deb   PySide6 interface, launcher, desktop entry
+dist/SHA256SUMS-deb
+```
+
+The version comes from `pyproject.toml`; `DEB_REVISION` (default `1`), `OUTPUT_DIR`, and
+`SOURCE_DATE_EPOCH` are overridable. The script stages only `src/masterkey/`, removes
+`__pycache__` and bytecode, rejects keyfile/vault/secret artifacts, normalizes ownership and
+modes (`0755` directories, `0644` files, `0755` launcher), and applies the reproducible
+timestamp to every archive member.
+
+Inspect and verify before installing:
+
+```bash
+dpkg-deb --info dist/masterkey_0.1.0-1_all.deb
+dpkg-deb --contents dist/masterkey-gui_0.1.0-1_all.deb
+cd dist && sha256sum -c SHA256SUMS-deb
+```
+
+Package split and targets:
+
+- `masterkey` depends on `python3 (>= 3.12)`, `python3 (<< 3.13)`, `python3-argon2`, and
+  `python3-cryptography`; it contains no GUI files and no PySide6 dependency.
+- `masterkey-gui` depends on `masterkey (= version)` and `python3-pyside6.qtwidgets`.
+- The Python constraint enforces the approved Unicode 15.0.0 runtime gate. Ubuntu 24.04
+  provides CPython 3.12 but does not package PySide6; Debian 13+ and recent Ubuntu releases
+  package PySide6 but ship newer Python. The current `.deb` files are therefore a preview of
+  the packaging pipeline, and the virtual-environment installation remains the supported GUI
+  route on 24.04.
+- Distribution libraries can be older than the hash-pinned development versions. The `.deb`
+  build is not covered by `--require-hashes`; validate on the target release before use.
+- Packages are unsigned and are not uploaded to a Debian archive or PPA. See
+  [packaging/debian/README.md](../packaging/debian/README.md).
+
 ### Packaging scope and limitations
 
-- Version 1.0 packaging (signed releases, Debian packages, repository hosting) is **not
-  implemented**. `python -m build` produces an unsigned local source distribution and wheel.
-- The wheel is pure Python (`py3-none-any`) but the project is Linux-targeted; it is not
-  tested on other platforms.
-- Builds are not bit-for-bit reproducible across toolchains or timestamps. Published hashes
-  must be recorded per artifact if artifacts are ever distributed.
-- PySide6 is not bundled and is not declared as a project dependency. A wheel install does not
-  provide the desktop interface until PySide6 is installed separately.
+- Python artifacts and `.deb` files are unsigned local builds. No PyPI publication, Debian
+  archive, PPA, or signed repository is configured. The release workflow creates a draft
+  GitHub Release for manual review.
+- The wheel is pure Python (`py3-none-any`) and the `.deb` packages are `Architecture: all`,
+  but the project is Linux-targeted; neither is tested on other platforms.
+- Builds are not guaranteed bit-for-bit reproducible across toolchains. The Debian recipe
+  honors `SOURCE_DATE_EPOCH`, and every artifact set records SHA-256 checksums.
+- PySide6 is not bundled. A wheel install does not provide the desktop interface until
+  PySide6 is installed separately, and the GUI `.deb` requires `python3-pyside6.qtwidgets`.
 - Never publish an artifact built from a tree containing secrets or uncommitted test data.
   Run the secret scan in Section 4 first.
 
@@ -136,13 +183,14 @@ or the virtual environment as part of routine cleanup.
 ## 4. Continuous integration
 
 `.github/workflows/ci.yml` runs on pushes to `main` and `feature/**`, on pull requests to
-`main`, and on manual dispatch. It has three jobs on `ubuntu-24.04` with CPython 3.12:
+`main`, and on manual dispatch. It has four jobs on `ubuntu-24.04` with CPython 3.12:
 
 | Job | Steps |
 |---|---|
 | Lint, format, and type check | `ruff format --check .`, `ruff check src tests`, `mypy --strict src/masterkey` excluding GUI |
 | Tests and coverage | Runtime check for CPython 3.12 and Unicode 15.0.0; hash-checked install; unit/integration tests; 90% project gate; 100% core gate; 100% vault/backup gate; vector gate; coverage artifact upload |
 | Dependency and secret scanning | `pip-audit --requirement requirements.txt`; `detect-secrets` baseline audit; `detect-secrets-hook` over tracked files |
+| Build Debian packages | Runs only after the other three jobs pass; builds both `.deb` files, prints metadata and contents, verifies `SHA256SUMS-deb`, uploads the `debian-packages` artifact |
 
 CI installs with `python -m pip install --require-hashes -r requirements-dev.txt` followed by
 `python -m pip install --no-deps --no-build-isolation -e .`. The `setuptools==84.2.1` pin
@@ -152,6 +200,20 @@ exists because `pip-tools` requires `setuptools` under `--require-hashes` in a c
 The secret-scan step excludes `.secrets.baseline` from the hook and separately rejects any
 baseline entry that lacks an `is_secret` decision. A legitimate line-number shift requires a
 reviewed baseline refresh in the same approved change.
+
+### Release workflow
+
+`.github/workflows/release.yml` runs only for tags matching `v*`. It:
+
+1. verifies the tag equals `v<version from pyproject.toml>`;
+2. repeats the CPython/Unicode check, hash-checked install, Ruff, strict Mypy, `pip-audit`,
+   coverage gates, and vector gate;
+3. builds the wheel, sdist, and both `.deb` packages;
+4. downloads all artifacts, writes a combined `SHA256SUMS`, and creates or updates a **draft**
+   GitHub Release with generated notes.
+
+The final job refuses to modify an already published release. Publishing the draft is a manual
+project-owner action. No artifact is signed, and no Debian archive or PyPI upload occurs.
 
 ## 5. Local quality rules
 

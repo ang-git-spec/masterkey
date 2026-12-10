@@ -65,6 +65,8 @@ python3.12 -m venv .venv
 - Do not add network calls, telemetry, analytics, cloud storage, silent updates, a database, or
   new frameworks without an approved specification and architecture decision.
 - Never implement a cryptographic primitive from scratch.
+- Debian packaging metadata lives in `packaging/debian/`; keep it synchronized with dependency
+  and file-layout changes and rebuild the packages when either changes.
 
 Full setup, storage, upgrade, and troubleshooting detail is in
 [docs/installation.md](docs/installation.md). Build and packaging detail is in
@@ -125,6 +127,8 @@ Full setup, storage, upgrade, and troubleshooting detail is in
 - Tests must not use the network, real user data, real vaults, real keyfiles, or the user's home
   directory.
 - Do not weaken warning filters or strict pytest options to make a test pass.
+- Packaging changes must also build and inspect both packages:
+  `./packaging/debian/build-deb.sh --output-dir /tmp/opencode/masterkey-deb`.
 - Run the full validation suite before requesting approval:
 
   ```bash

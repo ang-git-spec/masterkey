@@ -103,7 +103,9 @@ from masterkey.gui import main
 raise SystemExit(main())
 ```
 
-The package does not define a console script, so there is no `masterkey` command on `PATH`.
+The package does not define a console script for virtual-environment or wheel installs, so
+there is no `masterkey` command on `PATH`. Only the `masterkey-gui` Debian package installs a
+`/usr/bin/masterkey` launcher.
 
 ### First run
 
@@ -132,7 +134,41 @@ Automatic clipboard clearing is best-effort: it clears only when the clipboard s
 the copied password, and it cannot defeat clipboard managers or monitors that already captured
 the value.
 
-## 6. Storage locations and permissions
+## 6. Install from Debian packages (preview)
+
+Unsigned preview packages can be built with `packaging/debian/build-deb.sh` (see
+[build.md](build.md#debian-binary-packages)). Two packages are produced:
+
+- `masterkey` — core library, with no PySide6 dependency.
+- `masterkey-gui` — desktop interface, launcher, desktop entry, and icon; depends on
+  `python3-pyside6.qtwidgets`.
+
+Install from a trusted local build after verifying checksums:
+
+```bash
+cd dist
+sha256sum -c SHA256SUMS-deb
+sudo apt install ./masterkey_0.1.0-1_all.deb ./masterkey-gui_0.1.0-1_all.deb
+masterkey
+```
+
+Caveats:
+
+- The packages enforce `python3 (>= 3.12, << 3.13)` to preserve the approved Unicode 15.0.0
+  runtime behaviour.
+- Ubuntu 24.04 provides Python 3.12 but does not package PySide6, so `masterkey-gui` cannot be
+  installed there from distribution packages. Use the virtual-environment installation in
+  Sections 2-4 on 24.04.
+- Debian 13+ and recent Ubuntu releases package PySide6 but ship newer Python, so the current
+  packages are a preview and are not installable there under the current runtime policy.
+- The `.deb` uses distribution-provided `python3-argon2` and `python3-cryptography`, not the
+  hash-pinned lock files. Versions can differ from the development environment; validate on
+  the target release.
+- Packages are unsigned and are not published in any Debian archive or PPA. Verify
+  `SHA256SUMS-deb` and the source you built from.
+- Removing the packages leaves vault, keyfile, backup, marker, and settings data untouched.
+
+## 7. Storage locations and permissions
 
 Paths follow the XDG base directory specification, with the documented home-directory
 fallbacks.
@@ -173,7 +209,7 @@ The rollback marker is unauthenticated and advisory. It warns when a vault gener
 than the last accepted generation for the same vault identity, but it is not authenticated
 rollback protection.
 
-## 7. Upgrading
+## 8. Upgrading
 
 MasterKey does not auto-update and performs no network checks. To upgrade a source checkout:
 
@@ -188,11 +224,17 @@ MasterKey does not auto-update and performs no network checks. To upgrade a sour
 
 4. Run the validation commands in [build.md](build.md) before trusting the new version.
 
+For a Debian installation, install the newly verified `.deb` files instead:
+
+```bash
+sudo apt install ./masterkey_0.1.0-1_all.deb ./masterkey-gui_0.1.0-1_all.deb
+```
+
 Vault format changes are versioned. Unsupported envelope versions are rejected rather than
 guessed, and a pre-migration copy is retained before any migration. Do not downgrade across a
 format change; older code refuses newer envelopes by design.
 
-## 8. Removing MasterKey
+## 9. Removing MasterKey
 
 Removing the virtual environment deletes only the code and its dependencies:
 
@@ -200,12 +242,18 @@ Removing the virtual environment deletes only the code and its dependencies:
 rm -rf .venv
 ```
 
+For a Debian installation, remove the packages instead:
+
+```bash
+sudo apt remove masterkey-gui masterkey
+```
+
 Your vault, backups, keyfile, marker, and settings are **outside** the repository and are not
 removed. Delete them explicitly only if you accept permanent data loss. File deletion is not a
 secure erase on SSDs, copy-on-write filesystems, snapshots, or backups; MasterKey cannot make
 erasure guarantees at the storage layer.
 
-## 9. Troubleshooting
+## 10. Troubleshooting
 
 | Symptom | Cause and resolution |
 |---|---|
@@ -217,7 +265,7 @@ erasure guarantees at the storage layer.
 | Rollback warning | The vault generation is older than the marker for the same vault identity. Confirm the recovery source deliberately before proceeding. |
 | Vault missing | MasterKey lists available recovery candidates (`.bak`, `.pre-restore`) and never substitutes one silently. |
 
-## 10. Headless validation
+## 11. Headless validation
 
 The GUI tests run without a display:
 
