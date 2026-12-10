@@ -1,100 +1,165 @@
 # MasterKey
 
-MasterKey is a local-first, open-source, deterministic password generator for Linux. It
-derives a password from two independent secrets:
+MasterKey is a local-first, open-source, deterministic password generator and encrypted vault
+for Linux desktops. It derives passwords from two independent secrets:
 
 1. a master passphrase remembered by the user, and
-2. an independently generated random keyfile containing at least 256 bits of cryptographic
-   randomness.
+2. an independently generated 144-byte binary keyfile containing 256 bits of key material.
 
-Both secrets are mandatory. The same inputs, service profile, and algorithm version always
-produce the same password, so MasterKey does not need to store generated passwords.
+Both secrets are mandatory. The same secrets, service profile, and algorithm version always
+produce the same password, so MasterKey never stores generated passwords. The desktop
+interface is built with PySide6; the cryptographic and policy core does not import GUI code.
+
+MasterKey operates entirely offline. It does not require cloud services, subscriptions,
+external authentication, Internet connectivity, or third-party password storage, and it
+contains no telemetry or network calls.
 
 ## Project status
 
-**Phase 2 — Specifications and Security Architecture (in progress).**
+**Phase 5 — Testing and Distribution.** The project is a pre-release source distribution at
+package version `0.1.0`. Features 001 (two-secret password generation), 002 (encrypted vault,
+profiles, encrypted backup, restore, recovery, and migration boundaries), and 003 (PySide6
+desktop interface) are implemented under `src/masterkey/` and covered by automated tests.
 
-- The Feature 001 specification (two-secret password generation) is approved.
-- The plan, research, data model, contracts, quickstart, security checklist, and task list
-  are created and under review.
-- **No application code exists yet.** Implementation is not authorized until the plan,
-  checklist, and tasks are approved.
-- **Independent security review is pending.** MasterKey has not been reviewed by an
-  independent cryptographic or source-code auditor and must not be used for real
-  credentials until that review is complete.
+- **Gate 1 — complete.** GitHub Actions run #2
+  ([48407292294](https://github.com/ang-git-spec/masterkey/actions/runs/48407292294), SHA
+  `de90e6b`) passed the hash-checked install and every test, coverage, and vector gate.
+  Feature 001 `T003` is recorded complete.
+- **Gate 2 — complete.** The formal independent cryptographic and source-code security review
+  was completed; findings `M-01`, `L-01`, `L-02`, and `DOC-01` were remediated, informational
+  findings `I-01`/`I-02` and accepted design notes `ADN-01` through `ADN-05` were formally
+  accepted. Details and evidence are recorded in [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md).
+- **No release artifacts yet.** There is no signed release, Debian package, or PyPI
+  publication. Version 1.0 packaging remains future work.
 
-## Scope of version 1.0
+Gate 2 sign-off records that the review is complete and its findings are resolved or
+accepted; it is not a guarantee that the software is free of defects. Read
+[SECURITY.md](SECURITY.md) for the security model and its explicit limitations before
+protecting real credentials.
 
-Version 1.0 is planned to include:
+## Supported environment
 
-- Two-secret authentication using a master passphrase and a versioned binary keyfile.
-- Deterministic password generation with explicit, versioned algorithms.
-- Password policies: length, character categories, excluded characters, and minimum counts.
-- An encrypted local vault, service profiles, and encrypted backup and recovery.
-- A PySide6 desktop interface.
-- Automated testing, committed test vectors, and security documentation.
+- Linux, with Ubuntu 24.04 LTS as the initial target (Debian-based packaging planned).
+- CPython `>=3.12,<3.13`; validation is authoritative on CPython 3.12.16 with Unicode 15.0.0
+  tables.
+- PySide6 for the desktop interface. PySide6 is a separately installed desktop dependency and
+  is not part of the hash-pinned runtime or development lock files.
 
-MasterKey does not require cloud services, subscriptions, external authentication, Internet
-connectivity, or third-party password storage.
+Identifier canonicalization refuses to run when `unicodedata.unidata_version` differs from
+the approved `15.0.0`, so Unicode tables cannot drift unnoticed. Other core modules do not
+perform that check themselves.
 
-## Supported platform
+## Install and run (quick start)
 
-- Ubuntu 24.04 LTS (x86_64 and arm64); Debian-based packaging is planned.
-- CPython 3.12.x with Unicode 15.0.0 tables for the core library.
-- PySide6 for the desktop interface (later feature).
+```bash
+python3.12 -m venv .venv
+./.venv/bin/python -m pip install --require-hashes -r requirements.txt
+./.venv/bin/python -m pip install --no-deps --no-build-isolation -e .
 
-The core refuses to operate when the runtime Unicode version differs from the approved
-Unicode 15.0.0 tables, because canonicalization and case-folding must not drift.
+# Desktop application (requires PySide6 in the same environment)
+./.venv/bin/python -m masterkey.gui.app
+```
+
+`from masterkey.gui import main` is the equivalent programmatic entry point. The GUI raises a
+clear error when PySide6 is missing rather than falling back silently.
+
+Full instructions, including PySide6 handling, first-run behaviour, storage locations, and
+upgrade/uninstall cautions, are in [docs/installation.md](docs/installation.md).
+
+## Local data and permissions
+
+MasterKey stores data under the XDG base directories:
+
+| Path | Contents |
+|---|---|
+| `$XDG_DATA_HOME/masterkey/vault.mkvault` | Encrypted vault (default `~/.local/share/...`) |
+| `$XDG_DATA_HOME/masterkey/vault.mkvault.bak` | Previous vault retained after each write |
+| `$XDG_DATA_HOME/masterkey/vault.mkvault.pre-restore` | Copy taken before a restore |
+| `$XDG_DATA_HOME/masterkey/vault.mkvault.pre-migration-v{N}` | Copy taken before a migration |
+| `$XDG_DATA_HOME/masterkey/backups/` | Encrypted backups |
+| `$XDG_DATA_HOME/masterkey/vault.lock` | Exclusive advisory lock file |
+| `$XDG_STATE_HOME/masterkey/last-seen.json` | Best-effort rollback warning marker |
+| `$XDG_CONFIG_HOME/masterkey/ui-settings.json` | UI preferences (clipboard/lock/reveal) |
+
+Directories are created with mode `0700` for the vault, backup, and marker roots; vault,
+backup, keyfile, lock, marker, and settings files are written with mode `0600`. The UI
+configuration directory is created with the process default permissions (typically `0755`);
+its `ui-settings.json` is mode `0600` and contains no secrets. Every write uses a
+same-directory temporary file, a file `fsync`, an atomic rename, and a directory `fsync`. The
+vault lock is an exclusive, non-blocking `fcntl.flock` held across the full read-modify-write
+cycle; contention returns a "vault in use" storage error instead of corrupting state. The
+previous vault copy and pre-restore/pre-migration copies are never removed automatically.
+
+## Build, test, and validate
+
+```bash
+./.venv/bin/python -m compileall -q src tests
+./.venv/bin/mypy src
+./.venv/bin/pip-audit --requirement requirements.txt --requirement requirements-dev.txt
+QT_QPA_PLATFORM=offscreen PYTHONPATH=src ./.venv/bin/pytest -q
+./.venv/bin/ruff check src tests
+./.venv/bin/ruff format --check .
+```
+
+Packaging with `python -m build`, coverage gates, and CI job details are in
+[docs/build.md](docs/build.md).
+
+## Security boundaries
+
+MasterKey is designed to fail closed and to keep secrets out of logs, diagnostics,
+configuration, and source control. It also has documented boundaries that no documentation
+claim should overstate:
+
+- Passphrase and key buffer overwrites are best-effort. Python copies, swap, hibernation,
+  core dumps, and crash reporters are outside the guarantee.
+- Reuse of AES-256-GCM nonces is guarded only within a single process by an in-memory ledger.
+  Cross-process encryption with the same key is not permitted, and nonce uniqueness relies on
+  a 96-bit CSPRNG.
+- The rollback marker is unauthenticated and advisory. A local attacker can alter or delete
+  it; it is not rollback protection.
+- Automatic clipboard clearing is best-effort and clears only when the clipboard still holds
+  the copied password. Clipboard managers and monitors can retain a copy.
+- MasterKey does not claim protection against a compromised operating system, malware,
+  keyloggers, screen capture, memory forensics, or an attacker who knows both secrets.
+
+[SECURITY.md](SECURITY.md) states the full policy and limitations; the design rationale is in
+[docs/threat-model.md](docs/threat-model.md).
 
 ## Repository layout
 
 ```text
-AGENTS.md                  Operating instructions for the development agent
-AI_WORKFLOW.md             Development workflow
-PROJECT_SPEC.md            Project specification
-PROJECT_PROGRESS.md        Current phase, validation, and commit history
-docs/                      Architecture, cryptography, threat model, and specifications
-specs/                     GitHub Spec Kit feature artifacts
-src/masterkey/             Core library (no application code yet)
-tests/                     Unit, integration, and committed vector tests (none yet)
+src/masterkey/     Cryptographic core, vault, backup, generation, policy, and PySide6 GUI
+tests/             Unit, integration, GUI, vector, and fault-injection tests
+docs/              Architecture, cryptography, threat model, and storage specifications
+specs/             GitHub Spec Kit feature artifacts (001, 002, 003)
+.github/           CI workflow
 ```
-
-Feature 001 artifacts live in
-[`specs/001-two-secret-password-generation/`](specs/001-two-secret-password-generation/).
 
 ## Documentation
 
+- [Installation guide](docs/installation.md)
+- [Build, test, and packaging guide](docs/build.md)
+- [Security policy](SECURITY.md)
+- [Contributing guide](CONTRIBUTING.md)
 - [Project specification](PROJECT_SPEC.md)
-- [Development progress](PROJECT_PROGRESS.md)
+- [Development progress and gate evidence](PROJECT_PROGRESS.md)
 - [Cryptographic architecture](docs/cryptographic-architecture.md)
 - [Password generation specification](docs/password-generation-spec.md)
 - [Threat model](docs/threat-model.md)
 - [Vault, backup, and migration specification](docs/vault-and-backup-spec.md)
 - [Feature 001 specification](specs/001-two-secret-password-generation/spec.md)
-- [Feature 001 plan](specs/001-two-secret-password-generation/plan.md)
-- [Feature 001 quickstart validation guide](specs/001-two-secret-password-generation/quickstart.md)
-
-## Building and testing
-
-No build or test commands are available yet because no application code has been written.
-The planned validation sequence is documented in the
-[Feature 001 quickstart](specs/001-two-secret-password-generation/quickstart.md). Once the
-implementation is approved, the core will be validated with Pytest, Ruff, mypy in strict
-mode, `pip-audit`, and `detect-secrets` on CPython 3.12.
-
-## Security
-
-MasterKey is not yet suitable for protecting real credentials. Read [SECURITY.md](SECURITY.md)
-for the security model, reporting guidance, and explicit limitations. MasterKey does not
-claim protection against a compromised operating system, malware, keyloggers, clipboard
-monitors, or similar threats.
+- [Feature 002 specification](specs/002-encrypted-vault-backup/spec.md)
+- [Feature 003 specification](specs/003-desktop-application/spec.md)
 
 ## Contributing
 
-Contribution rules, the approval-gated workflow, and the secret-handling policy are in
-[CONTRIBUTING.md](CONTRIBUTING.md). Significant work follows the GitHub Spec Kit workflow
-described in [AGENTS.md](AGENTS.md).
+Contributions follow an approval-gated, specification-first workflow with strict
+secret-handling rules. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md)
+before opening a change. Notable behavior changes must update the affected specifications,
+documentation, and progress records in the same approved task.
 
 ## License
 
-MasterKey is licensed under the GNU General Public License, version 3. See [LICENSE](LICENSE).
+MasterKey is free software licensed under the GNU General Public License, version 3 only
+(`GPL-3.0-only`). The full text is in [LICENSE](LICENSE). There is no warranty, to the extent
+permitted by law.

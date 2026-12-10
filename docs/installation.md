@@ -1,0 +1,229 @@
+# Installing MasterKey
+
+MasterKey is currently a **pre-release source distribution** (package version `0.1.0`). It is
+not published on PyPI, has no signed release artifact, and has no Debian package. Installation
+means creating a local Python environment from this repository.
+
+## 1. Prerequisites
+
+| Requirement | Detail |
+|---|---|
+| Operating system | Linux; Ubuntu 24.04 LTS is the initial target |
+| Python | CPython `>=3.12,<3.13` (validated on 3.12.16) |
+| Unicode | `unicodedata.unidata_version == "15.0.0"` for identifier canonicalization |
+| Desktop | PySide6 for the GUI, installed separately from the hash-pinned lock files |
+| Build tools | Not required for normal use; needed only to build wheels/sdists |
+| Network | Not required at runtime. Downloading pinned dependencies during installation normally needs network access or a local wheel cache |
+
+MasterKey has no service, daemon, system package, or root requirement. Everything runs as the
+invoking user.
+
+Check the interpreter before installing:
+
+```bash
+python3.12 -c 'import sys, unicodedata; print(sys.version); print(unicodedata.unidata_version)'
+```
+
+Expected: a `3.12.x` version string and `15.0.0`. If the Unicode version differs, identifier
+canonicalization raises `UnsupportedVersionError`; install a CPython build with the approved
+Unicode tables instead of bypassing the check.
+
+## 2. Create the environment
+
+From the repository root:
+
+```bash
+python3.12 -m venv .venv
+```
+
+All commands below use `./.venv/bin/python`. Do not install MasterKey into the system Python.
+
+## 3. Install dependencies
+
+Runtime and development dependencies are hash-pinned in `requirements.txt` and
+`requirements-dev.txt`. Both must be installed with `--require-hashes`; pip rejects any
+artifact whose SHA-256 does not match.
+
+### Development or validation environment (recommended; matches CI)
+
+```bash
+./.venv/bin/python -m pip install --require-hashes -r requirements-dev.txt
+./.venv/bin/python -m pip install --no-deps --no-build-isolation -e .
+```
+
+`requirements-dev.txt` includes the pinned build tools (`setuptools`, `wheel`), the test and
+coverage tools, Ruff, mypy, `pip-audit`, `detect-secrets`, and `pip-tools`. The
+`--no-build-isolation` editable install therefore works without downloading build
+requirements.
+
+### Runtime-only environment
+
+```bash
+./.venv/bin/python -m pip install --require-hashes -r requirements.txt
+./.venv/bin/python -m pip install --no-deps -e .
+```
+
+The runtime lock file contains only the cryptographic runtime dependencies (`argon2-cffi` and
+`cryptography`, with their transitive dependencies). The editable install uses pip's default
+build isolation, so pip must be able
+to obtain the build requirements (`setuptools>=69`, `wheel`) from a local cache or an
+approved package source.
+
+Installing with `pip install masterkey` is not supported yet because no distribution is
+published.
+
+## 4. Desktop dependency (PySide6)
+
+The PySide6 desktop interface is implemented under `src/masterkey/gui/`, but PySide6 is
+deliberately **not** part of the hash-pinned runtime or development lock files. Install it in
+the same virtual environment through your approved package source before launching the GUI
+(version 6.12.1 was used for validation).
+
+If PySide6 is absent, launching the application fails immediately with:
+
+```text
+RuntimeError: PySide6 is required to run the MasterKey desktop application.
+```
+
+There is no silent fallback, no bundled copy, and no automatic download. The core library
+(everything outside `masterkey.gui`) works without PySide6, and CI runs Mypy and coverage
+scoped away from the GUI for that reason.
+
+## 5. Launch
+
+```bash
+./.venv/bin/python -m masterkey.gui.app
+```
+
+Equivalent programmatic entry point:
+
+```python
+from masterkey.gui import main
+
+raise SystemExit(main())
+```
+
+The package does not define a console script, so there is no `masterkey` command on `PATH`.
+
+### First run
+
+1. Start the application.
+2. **Create Keyfile** writes a new 144-byte `MKEYFILE` record to the path you choose, with mode
+   `0600`. The record embeds Argon2id parameters, a salt, key material, and two HMAC-SHA-256
+   tags. The file is re-read and verified before creation reports success.
+3. Create the vault with the same passphrase and keyfile. The vault is written atomically and
+   the session unlocks.
+4. On later starts, unlock with the passphrase and keyfile. Both secrets are mandatory.
+
+Keep an independent copy of the keyfile. Losing either secret makes the vault and its backups
+unrecoverable; there is no recovery key, escrow, or backdoor.
+
+### Clipboard and locking defaults
+
+UI preferences live in `$XDG_CONFIG_HOME/masterkey/ui-settings.json`:
+
+| Setting | Default | Range | Effect of `0` |
+|---|---|---|---|
+| `clipboard_clear_seconds` | `30` | `0`-`3600` | Disables automatic clearing |
+| `lock_timeout_seconds` | `300` | `0`-`86400` | Disables idle locking |
+| `reveal_timeout_seconds` | `15` | `0`-`3600` | Requires manual hide |
+
+Automatic clipboard clearing is best-effort: it clears only when the clipboard still contains
+the copied password, and it cannot defeat clipboard managers or monitors that already captured
+the value.
+
+## 6. Storage locations and permissions
+
+Paths follow the XDG base directory specification, with the documented home-directory
+fallbacks.
+
+| Environment variable | Fallback | MasterKey uses |
+|---|---|---|
+| `XDG_DATA_HOME` | `~/.local/share` | `masterkey/` vault, backups, lock, recovery copies |
+| `XDG_STATE_HOME` | `~/.local/state` | `masterkey/last-seen.json` rollback marker |
+| `XDG_CONFIG_HOME` | `~/.config` | `masterkey/ui-settings.json` UI preferences |
+
+Under the data directory:
+
+```text
+masterkey/
+├── vault.mkvault                        encrypted vault (0600)
+├── vault.mkvault.bak                    previous vault, retained after each write
+├── vault.mkvault.pre-restore            copy taken before a restore (when applicable)
+├── vault.mkvault.pre-migration-v{N}     copy taken before a migration (when applicable)
+├── vault.lock                           exclusive advisory lock (0600)
+└── backups/                             encrypted backups (0700 directory, 0600 files)
+```
+
+Guarantees implemented by `src/masterkey/vault/storage.py`:
+
+- Vault, backup, and marker directories are created with mode `0700`; vault, backup, keyfile,
+  lock, marker, and settings files are written with mode `0600`. The UI configuration
+  directory uses the process default permissions (typically `0755`) and its settings file
+  contains no secrets.
+- Every write uses a same-directory temporary file, file `fsync`, atomic rename, and directory
+  `fsync`. Interrupted writes do not leave a partially written vault at the live path.
+- The vault lock is an exclusive, non-blocking `fcntl.flock`, held across the full
+  read-modify-write cycle. A second process receives a "vault in use" storage error rather
+  than racing.
+- Reads are size-bounded. Cleanup is limited to documented temporary file names.
+- Permission and ownership warnings are surfaced, not silently ignored.
+
+The rollback marker is unauthenticated and advisory. It warns when a vault generation is older
+than the last accepted generation for the same vault identity, but it is not authenticated
+rollback protection.
+
+## 7. Upgrading
+
+MasterKey does not auto-update and performs no network checks. To upgrade a source checkout:
+
+1. Stop the application and confirm no session is open.
+2. Update the working tree to the approved commit or tag.
+3. Reinstall the pinned dependencies and the project:
+
+   ```bash
+   ./.venv/bin/python -m pip install --require-hashes -r requirements-dev.txt
+   ./.venv/bin/python -m pip install --no-deps --no-build-isolation -e .
+   ```
+
+4. Run the validation commands in [build.md](build.md) before trusting the new version.
+
+Vault format changes are versioned. Unsupported envelope versions are rejected rather than
+guessed, and a pre-migration copy is retained before any migration. Do not downgrade across a
+format change; older code refuses newer envelopes by design.
+
+## 8. Removing MasterKey
+
+Removing the virtual environment deletes only the code and its dependencies:
+
+```bash
+rm -rf .venv
+```
+
+Your vault, backups, keyfile, marker, and settings are **outside** the repository and are not
+removed. Delete them explicitly only if you accept permanent data loss. File deletion is not a
+secure erase on SSDs, copy-on-write filesystems, snapshots, or backups; MasterKey cannot make
+erasure guarantees at the storage layer.
+
+## 9. Troubleshooting
+
+| Symptom | Cause and resolution |
+|---|---|
+| `Unsupported Unicode tables: ...; 15.0.0 is required` | The interpreter uses different Unicode data. Use CPython 3.12.x with Unicode 15.0.0. Do not patch the check. |
+| `RuntimeError: PySide6 is required ...` | PySide6 is not installed in the active environment. Install it through the approved source. |
+| `Unsupported CPython patch` | The interpreter is not CPython 3.12.x. Recreate the environment with `python3.12`. |
+| Hash mismatch during install | A downloaded artifact does not match the lock file. Do not bypass `--require-hashes`; resolve the source or artifact integrity first. |
+| "Vault in use" error | Another process holds the exclusive lock. Close the other instance and retry; do not delete `vault.lock` while a session is active. |
+| Rollback warning | The vault generation is older than the marker for the same vault identity. Confirm the recovery source deliberately before proceeding. |
+| Vault missing | MasterKey lists available recovery candidates (`.bak`, `.pre-restore`) and never substitutes one silently. |
+
+## 10. Headless validation
+
+The GUI tests run without a display:
+
+```bash
+QT_QPA_PLATFORM=offscreen PYTHONPATH=src ./.venv/bin/pytest -q
+```
+
+This is a test configuration, not a supported way to use the desktop application. See
+[build.md](build.md) for the full validation and packaging workflow.
