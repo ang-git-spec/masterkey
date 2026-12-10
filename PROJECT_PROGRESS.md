@@ -25,10 +25,10 @@ files`); `pip-audit --requirement requirements.txt --requirement requirements-de
 (`506 passed`); `ruff check src tests` PASS (0 errors); `ruff format --check .` PASS (`207`
 files); coverage against the unchanged `90%` gate. No keyfile, vault, backup, lock, marker,
 `.coverage`, or `.env` files are present in the repository.
-**Last confirmed commit**: `de90e6b` — `Record CI run #1 failure and remediation in project progress`
-**Repository state**: `HEAD` is `de90e6b` before this Gate 2 resolution commit. `main` tracks
-`origin/main`, which is at `de90e6b`; this commit will be pushed to `origin/main`. No
-history rewrite or force-push has occurred.
+**Last confirmed commit**: `aaa955f` — `Add Debian packaging and CI/CD release workflows`
+**Repository state**: `HEAD` was `318f0c9` at the start of Step 7. Commit `aaa955f` adds the
+reviewed Debian packaging and CI/CD workflow changes, and this progress record follows on
+`main` and is pushed to `origin/main`. No history rewrite or force-push has occurred.
 
 ## Phase 1 — Project Foundation
 
@@ -453,6 +453,38 @@ Gate 2 sign-off is recorded in this commit. All validations pass: compileall, my
 pip-audit (0 vulnerabilities), pytest (506 passed), ruff check, ruff format. No keyfile,
 vault, backup, lock, marker, `.coverage`, or `.env` files are present in the repository.
 
+### Step 7 — Debian packaging and CI/CD workflows (2026-12-10)
+
+Phase 5 Step 7 adds a reproducible Debian binary packaging recipe and CI/CD release
+automation in commit `aaa955f`. No KDF parameters, cryptographic/storage invariants,
+coverage thresholds, or lock files were changed.
+
+- `packaging/debian/build-deb.sh` builds two unsigned `Architecture: all` packages with
+  `dpkg-deb`, without debhelper, network access, or package installation:
+  `masterkey` (core library; `Depends: python3 (>= 3.12), python3 (<< 3.13),
+  python3-argon2, python3-cryptography`) and `masterkey-gui` (PySide6 interface, launcher,
+  desktop entry, icon; `Depends: masterkey (= version), python3-pyside6.qtwidgets`).
+- The recipe reads the version from `pyproject.toml`, honors `SOURCE_DATE_EPOCH` (default:
+  last commit time), normalizes ownership (`root:root`) and modes, removes bytecode, fails on
+  forbidden artifacts, writes `md5sums`, and emits `SHA256SUMS-deb`. Repeated local builds
+  produced byte-identical packages, and the extracted packages imported correctly.
+- `.github/workflows/ci.yml` gains a `package-deb` job gated by
+  `needs: [quality, test, security]` that builds, inspects, checksum-verifies, and uploads
+  both packages as `debian-packages`.
+- `.github/workflows/release.yml` runs only on `v*` tags: it verifies the tag matches the
+  package version and the CPython 3.12 / Unicode 15.0.0 runtime, installs hash-pinned
+  dependencies, runs Ruff, strict Mypy, `pip-audit`, the secret scan, and the coverage and
+  vector gates, builds Python and Debian artifacts, and creates or updates a **draft** GitHub
+  Release with combined `SHA256SUMS`. It refuses to modify an already published release.
+- Documentation updated: `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`,
+  `docs/build.md`, `docs/installation.md`, and `packaging/debian/README.md`.
+
+The `.deb` files are an unsigned preview of the packaging pipeline. The packages enforce the
+approved CPython 3.12 runtime gate through `python3 (<< 3.13)`. Ubuntu 24.04 provides Python
+3.12 but does not package PySide6, while Debian 13+ and newer Ubuntu releases ship PySide6
+with newer Python; the virtual-environment installation remains the supported GUI route on
+24.04. No release, PPA, Debian archive, or PyPI publication is configured.
+
 ## Validation Log
 
 | Date | Task | Result |
@@ -493,6 +525,7 @@ vault, backup, lock, marker, `.coverage`, or `.env` files are present in the rep
 | 2026-12-09 | Phase 5 transition / GUI usability and lock clearing | Passed — 12 GUI/test files plus detect-secrets-refreshed `.secrets.baseline` committed as `a882dde`; Use Profile ID, compact Profiles policy/layout (760×620 default, 600×560 minimum), full lock clearing of keyfile/profile/history/backup/export/Generate fields, and typed backup/keyfile destinations; 502 tests pass; coverage 97.63% vs. unchanged 90% gate; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS; `ruff check` PASS; `ruff format --check .` PASS (207 files); real-display GUI runtime/UX confirmed by user; two gates remain open |
 | 2026-12-09 | Pre-release Gate 1 CI remediation | Passed locally and in a clean-CI simulation — run #1 (SHA `0a87466`) failed all three jobs: secret scan exit 3 because `git ls-files` included `.secrets.baseline` (308 self-findings), and both install steps exit 1 because unpinned `setuptools` is required by `pip-tools` under `--require-hashes`. Fixed in `182fc63`: `setuptools==84.2.1` pinned with hashes; baseline excluded and refreshed; editable project install; Ruff scoped to `src tests`; strict Mypy excludes GUI; CI coverage omits GUI and keeps the unchanged 90% and 100% gates; invalid coverage option removed; vector gate self-contained. Clean throwaway CPython 3.12 venv: hashed install PASS, Ruff format/lint PASS, strict Mypy PASS, 460 tests PASS, project gate 99%, core/vault gates 100%, 20 vectors PASS, secret scan PASS, pip-audit PASS. Gate 1 was then closed by run #2; Gate 2 remains open pending independent review |
 | 2026-12-09 | Gate 1 closure / T003 completion | Passed — GitHub Actions run #2 (https://github.com/ang-git-spec/masterkey/actions/runs/48407292294, run 2, SHA `de90e6b`) concluded success across all three jobs: dependency audit and secret scan; Ruff format, Ruff lint, and strict Mypy; and hashed install, unit/integration tests, 90% project gate, 100% core gate, vault/backup gate, vector gate, and artifact upload. Clean-CI `--require-hashes` evidence satisfied; Feature 001 T003 recorded complete in `tasks.md` and `release-review.md` with the `setuptools==84.2.1` pin superseding the old Option D2 note. Gate 1 complete; Gate 2 remains open pending formal independent cryptographic and source-code security review sign-off |
+| 2026-12-10 | Phase 5 Step 7 Debian packaging and CI/CD | Passed — added `packaging/debian/` (reproducible two-package `dpkg-deb` recipe with byte-identical rebuilds, `md5sums`, and `SHA256SUMS-deb`), a `package-deb` CI job gated on quality/test/security, and a tag-only `release.yml` that verifies gates and prepares a draft release; changed no KDF, crypto/storage, coverage-threshold, or lockfile content; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS (0 known vulnerabilities); pytest PASS (507 passed in 30.96s); `ruff check` PASS; `ruff format --check .` PASS (210 files); secret scan clean; no keyfile/vault/backup/lock/marker/`.coverage`/`.env` files; `.deb` builds are unsigned preview packages |
 
 ## Commit Log
 
@@ -523,6 +556,7 @@ vault, backup, lock, marker, `.coverage`, or `.env` files are present in the rep
 | 2026-12-09 | `0a87466` | Record Phase 5 transition and GUI validation status | `main` | Committed; progress record only; pushed to `origin/main` |
 | 2026-12-09 | `182fc63` | Fix CI hashed install, secret scan, and test scopes | `main` | Committed; 3 files (`.github/workflows/ci.yml`, `requirements-dev.txt`, `.secrets.baseline`), 24 insertions, 10 deletions; pin `setuptools==84.2.1` with hashes, exclude/refresh baseline, editable project install, scoped Ruff/Mypy and GUI-omitted CI coverage, corrected vector/coverage commands; pushed to `origin/main` with this progress commit |
 | 2026-12-09 | `de90e6b` | Record CI run #1 failure and remediation in project progress | `main` | Committed; 1 file, 94 insertions, 23 deletions; records the push, run #1 failure and confirmed causes, CI fix `182fc63`, and clean-CI simulation; pushed to `origin/main` |
+| 2026-12-10 | `aaa955f` | Add Debian packaging and CI/CD release workflows | `main` | Committed; 17 files, 846 insertions, 26 deletions; adds `packaging/debian/` two-package `dpkg-deb` recipe, `package-deb` CI job, tag-only draft-release workflow, and synchronized documentation; no KDF, crypto/storage, coverage-threshold, or lockfile changes; pushed to `origin/main` with this progress commit |
 
 ## Repository Note
 
@@ -612,8 +646,11 @@ hashes are recorded only after confirmation.
 - The constitution and all required repository documents exist: `README.md`, `LICENSE`,
   `SECURITY.md`, `CONTRIBUTING.md`, `AGENTS.md`, `PROJECT_SPEC.md`, `PROJECT_PROGRESS.md`,
   `AI_WORKFLOW.md`, and `CHANGELOG.md`.
-- `HEAD` is `de90e6b` before this Gate 1 close-out commit; local `main` tracks `origin/main`,
-  which is at `de90e6b` until this commit is pushed.
+- `HEAD` was `318f0c9` at the start of Step 7; `aaa955f` adds Debian packaging and CI/CD
+  workflows, and this progress record follows on `main`. Both are pushed to `origin/main`.
+- Phase 5 Step 7 is complete: the `packaging/debian/` recipe, the `package-deb` CI job, and
+  the tag-only draft-release workflow are committed as `aaa955f`. Remaining Phase 5 work
+  (installation testing, signed releases, release validation) is not started.
 - Feature 001: T003, T043 timing, T055 sync, and T056 full validation are recorded as
   complete. T003 is complete because `requirements-dev.txt` pins `setuptools==84.2.1` with
   hashes and GitHub Actions run #2 passed the clean-CI `--require-hashes` install.
