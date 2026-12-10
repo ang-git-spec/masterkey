@@ -121,6 +121,24 @@ The maintainer address in the control files (`masterkey@localhost`) is an intent
 placeholder for local builds. Replace it with the project's real Debian maintainer address
 before any public upload.
 
+### Signing readiness
+
+Checksums provide integrity, not authenticity, and the current recipe deliberately produces
+unsigned artifacts:
+
+- Each build emits `SHA256SUMS-deb`; the release workflow emits a combined `SHA256SUMS` over
+  both `.deb` files, the wheel, and the sdist. These detect corruption or substitution but do
+  not prove origin.
+- The `.deb` archives contain only `debian-binary`, `control.tar.*`, and `data.tar.*`; no
+  `_gpgorigin` signature member is present.
+- Signing requires a project-owned key or identity: an offline GnuPG release key with
+  `debsign`/`dpkg-sig` (or a signed APT `Release`/`InRelease`), or a Sigstore identity with
+  `cosign`. Keyless provenance would also need an `id-token`/attestation step in the release
+  workflow.
+- Publishing a draft GitHub Release requires an authenticated GitHub CLI (`gh`). No signing
+  key, credential, archive upload path, PPA, or PyPI publication is configured in the
+  repository or workflow.
+
 ## Validation performed by CI
 
 The `package-deb` job in `.github/workflows/ci.yml` runs after the lint/type, test/coverage, and

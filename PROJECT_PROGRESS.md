@@ -485,6 +485,38 @@ approved CPython 3.12 runtime gate through `python3 (<< 3.13)`. Ubuntu 24.04 pro
 with newer Python; the virtual-environment installation remains the supported GUI route on
 24.04. No release, PPA, Debian archive, or PyPI publication is configured.
 
+### Step 9 — Debian installation and release-readiness checks (2026-12-10)
+
+Step 9 validated the packaged artifacts in isolated temporary roots under `/tmp/opencode`.
+No host package was installed, and no release, signature, tag, or publication was created.
+
+- Built both `.deb` files and confirmed `sha256sum -c SHA256SUMS-deb`, byte-identical repeated
+  builds, expected control fields and dependencies, the module/launcher/desktop/icon layout,
+  `md5sums`, documentation, and the absence of bytecode, tests, specs, keyfiles, vaults,
+  backups, `.env`, markers, and lock files.
+- Installed both packages into a throwaway `dpkg --root` with `--force-depends` because the
+  distribution dependencies are absent from the fake root: both reached `ii`,
+  `dpkg --verify` passed, the installed tree imported `masterkey` and `masterkey.gui` with the
+  bundled weak-passphrase data, and the launcher passed `sh -n`.
+- Removed both packages from a second clean root: `dpkg --remove` deleted every package-owned
+  file and directory without warnings, and the host `dpkg` database remained untouched. A
+  first root where the installed modules had been imported as an unprivileged user retained
+  runtime `__pycache__` files, which the binary-only recipe does not own; a real root-owned
+  install is not writable by non-root users, and a future `dh_python3` source package would
+  manage bytecode.
+- Built the wheel and sdist from an archived copy of `HEAD` with `python -m build
+  --no-isolation`; the wheel installed into a temporary `--target` directory without changing
+  `./.venv`, imported the core and GUI, and both artifacts contained no secrets. A combined
+  `SHA256SUMS` over both `.deb` files, the wheel, and the sdist verified.
+- Signing readiness: GnuPG 2.4.8 and OpenSSL are present, but no GPG public/secret key or Git
+  signing key exists. `cosign`, `gh`, `debsign`/`devscripts`, `dpkg-sig`, `apt-ftparchive`, and
+  `reprepro` are not installed. Both `.deb` archives contain only `debian-binary`,
+  `control.tar.zst`, and `data.tar.zst` (no `_gpgorigin`), so artifacts remain unsigned.
+  Checksums provide integrity, not authenticity; signing and release publication remain
+  blocked on project-owner key or identity provisioning and were not performed.
+
+This step is a validation and readiness record, not a release.
+
 ## Validation Log
 
 | Date | Task | Result |
@@ -526,6 +558,7 @@ with newer Python; the virtual-environment installation remains the supported GU
 | 2026-12-09 | Pre-release Gate 1 CI remediation | Passed locally and in a clean-CI simulation — run #1 (SHA `0a87466`) failed all three jobs: secret scan exit 3 because `git ls-files` included `.secrets.baseline` (308 self-findings), and both install steps exit 1 because unpinned `setuptools` is required by `pip-tools` under `--require-hashes`. Fixed in `182fc63`: `setuptools==84.2.1` pinned with hashes; baseline excluded and refreshed; editable project install; Ruff scoped to `src tests`; strict Mypy excludes GUI; CI coverage omits GUI and keeps the unchanged 90% and 100% gates; invalid coverage option removed; vector gate self-contained. Clean throwaway CPython 3.12 venv: hashed install PASS, Ruff format/lint PASS, strict Mypy PASS, 460 tests PASS, project gate 99%, core/vault gates 100%, 20 vectors PASS, secret scan PASS, pip-audit PASS. Gate 1 was then closed by run #2; Gate 2 remains open pending independent review |
 | 2026-12-09 | Gate 1 closure / T003 completion | Passed — GitHub Actions run #2 (https://github.com/ang-git-spec/masterkey/actions/runs/48407292294, run 2, SHA `de90e6b`) concluded success across all three jobs: dependency audit and secret scan; Ruff format, Ruff lint, and strict Mypy; and hashed install, unit/integration tests, 90% project gate, 100% core gate, vault/backup gate, vector gate, and artifact upload. Clean-CI `--require-hashes` evidence satisfied; Feature 001 T003 recorded complete in `tasks.md` and `release-review.md` with the `setuptools==84.2.1` pin superseding the old Option D2 note. Gate 1 complete; Gate 2 remains open pending formal independent cryptographic and source-code security review sign-off |
 | 2026-12-10 | Phase 5 Step 7 Debian packaging and CI/CD | Passed — added `packaging/debian/` (reproducible two-package `dpkg-deb` recipe with byte-identical rebuilds, `md5sums`, and `SHA256SUMS-deb`), a `package-deb` CI job gated on quality/test/security, and a tag-only `release.yml` that verifies gates and prepares a draft release; changed no KDF, crypto/storage, coverage-threshold, or lockfile content; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS (0 known vulnerabilities); pytest PASS (507 passed in 30.96s); `ruff check` PASS; `ruff format --check .` PASS (210 files); secret scan clean; no keyfile/vault/backup/lock/marker/`.coverage`/`.env` files; `.deb` builds are unsigned preview packages |
+| 2026-12-10 | Phase 5 Step 9 Debian install and release readiness | Passed with signing/publication blocked — built both `.deb` files (`sha256sum -c` OK, byte-identical rebuilds, expected metadata/contents/`md5sums`) and installed, `dpkg --verify`-checked, imported from, and removed them in isolated `dpkg --root` trees (both `ii`, clean removal, host DB untouched); built and installed wheel/sdist from archived `HEAD` into a temp target (import OK, no secrets); combined `SHA256SUMS` verified; no GPG keys or `cosign`/`gh`/`debsign`/`dpkg-sig`/`reprepro` available, archives unsigned; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS; pytest PASS (507 passed in 31.59s); `ruff check` PASS; `ruff format --check .` PASS (210 files); secret scan clean |
 
 ## Commit Log
 
@@ -651,6 +684,9 @@ hashes are recorded only after confirmation.
 - Phase 5 Step 7 is complete: the `packaging/debian/` recipe, the `package-deb` CI job, and
   the tag-only draft-release workflow are committed as `aaa955f`. Remaining Phase 5 work
   (installation testing, signed releases, release validation) is not started.
+- Phase 5 Step 9 checks are recorded: isolated `.deb` install/verify/remove and wheel/sdist
+  build/install passed. Signing and release publication remain blocked on project-owner key or
+  identity provisioning; no release, signature, or tag exists.
 - Feature 001: T003, T043 timing, T055 sync, and T056 full validation are recorded as
   complete. T003 is complete because `requirements-dev.txt` pins `setuptools==84.2.1` with
   hashes and GitHub Actions run #2 passed the clean-CI `--require-hashes` install.
