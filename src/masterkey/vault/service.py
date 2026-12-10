@@ -383,8 +383,9 @@ class VaultSession:
             self._keyfile = new_keyfile
             self._passphrase = new_passphrase
             self._content = loaded
-            if isinstance(old_passphrase, Passphrase):
-                old_passphrase.close()
+            # _require_unlocked() guarantees _passphrase is not None here; by
+            # construction it is a Passphrase, so closing is always safe.
+            old_passphrase.close()
             return loaded
 
     # Internal seams used by the backup service and tests. They never expose plaintext

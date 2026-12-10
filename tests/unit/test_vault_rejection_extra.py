@@ -265,6 +265,30 @@ def test_lock_closes_passphrase(tmp_path: Path) -> None:
         _ = session.content
 
 
+def test_lock_is_idempotent_second_lock_skips_close(tmp_path: Path) -> None:
+    """Locking an already-locked session skips passphrase close (passphrase is None).
+
+    Covers the False branch of the isinstance guard in VaultSession.lock().
+    """
+    paths = _paths(tmp_path)
+    passphrase = Passphrase.from_text("correct horse battery staple")
+    session = VaultSession(
+        paths,
+        synthetic_keyfile(),
+        passphrase,
+        b"k" * 32,
+        synthetic_content(),
+    )
+    session.lock()
+    assert passphrase._closed is True
+    # Second lock: self._passphrase is None, so close() is not called.
+    session.lock()
+    assert passphrase._closed is True
+    assert passphrase._buffer == bytearray(len(passphrase._buffer))
+    with pytest.raises(StorageError):
+        _ = session.content
+
+
 def test_vault_key_value_returns_bytes(tmp_path: Path) -> None:
     session = _session(tmp_path)
     assert session._vault_key_value() == b"k" * 32
