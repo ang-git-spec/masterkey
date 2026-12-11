@@ -1,8 +1,9 @@
 # Installing MasterKey
 
 MasterKey is currently a **pre-release source distribution** (package version `0.1.0`). It is
-not published on PyPI, has no signed release artifact, and has no Debian package. Installation
-means creating a local Python environment from this repository.
+not published on PyPI and has no published signed release artifact. Installation means creating
+a local Python environment from this repository, or building the preview Debian packages. When
+release artifacts exist, Section 9 explains how to verify their checksums and signature.
 
 ## 1. Prerequisites
 
@@ -164,8 +165,9 @@ Caveats:
 - The `.deb` uses distribution-provided `python3-argon2` and `python3-cryptography`, not the
   hash-pinned lock files. Versions can differ from the development environment; validate on
   the target release.
-- Packages are unsigned and are not published in any Debian archive or PPA. Verify
-  `SHA256SUMS-deb` and the source you built from.
+- Packages are not published in any Debian archive or PPA, and the recipe does not embed a
+  Debian archive signature. Verify `SHA256SUMS-deb` and the source you built from. Release
+  artifacts can additionally carry a detached GPG signature over `SHA256SUMS`; see Section 9.
 - Removing the packages leaves vault, keyfile, backup, marker, and settings data untouched.
 
 ## 7. Storage locations and permissions
@@ -234,7 +236,60 @@ Vault format changes are versioned. Unsupported envelope versions are rejected r
 guessed, and a pre-migration copy is retained before any migration. Do not downgrade across a
 format change; older code refuses newer envelopes by design.
 
-## 9. Removing MasterKey
+## 9. Verify release artifacts
+
+A published release may contain the build outputs, `SHA256SUMS`, and a detached ASCII-armored
+signature `SHA256SUMS.asc`. The signature proves that the checksum file came from the project
+release key; the checksums bind those names and hashes to the downloaded archives.
+
+1. Download every release asset into one directory, for example `masterkey-release/`.
+2. Obtain the project's public key and its fingerprint from an independent channel, such as the
+   project website or repository, not from the same release directory. Do not trust a key
+   supplied beside the signature you are checking.
+3. Import the key and confirm its fingerprint matches the published value:
+
+   ```bash
+   gpg --import masterkey-release-key.asc
+   gpg --fingerprint "MasterKey release"
+   ```
+
+   Compare the 40-character fingerprint byte for byte. A key ID or short fingerprint is not
+   sufficient; keys can be crafted with colliding short IDs.
+
+4. Verify the signature over the checksum file:
+
+   ```bash
+   gpg --verify SHA256SUMS.asc SHA256SUMS
+   ```
+
+   A good result reports `Good signature` and the expected fingerprint. `gpg` may still warn
+   that the key is not certified; with a fingerprint you confirmed independently, that warning
+   concerns the OpenPGP web of trust, not this signature. A `BAD signature` or a different
+   fingerprint means the file is not the reviewed release.
+
+5. Check every artifact against the signed checksums:
+
+   ```bash
+   sha256sum -c SHA256SUMS
+   ```
+
+   Every listed file must report `OK`. Missing files and mismatches make `sha256sum` exit
+   non-zero. Run the command from the directory that contains the artifacts.
+
+The repository helper performs steps 4 and 5 together and can pin the expected fingerprint:
+
+```bash
+GNUPGHOME=/secure/masterkey-verify \
+./scripts/release-sign.sh --dir masterkey-release --verify \
+  --fingerprint <expected-40-character-fingerprint>
+```
+
+If a release has no `SHA256SUMS.asc`, the checksums alone detect corruption but do not prove
+origin. Use an unsigned artifact only when you obtained its checksum through a channel you
+already trust. The signature authenticates `SHA256SUMS`, not each archive individually, and it
+does not protect against a compromised operating system or a tampered download of both files.
+
+## 10. Removing MasterKey
 
 Removing the virtual environment deletes only the code and its dependencies:
 
@@ -253,7 +308,7 @@ removed. Delete them explicitly only if you accept permanent data loss. File del
 secure erase on SSDs, copy-on-write filesystems, snapshots, or backups; MasterKey cannot make
 erasure guarantees at the storage layer.
 
-## 10. Troubleshooting
+## 11. Troubleshooting
 
 | Symptom | Cause and resolution |
 |---|---|
@@ -265,7 +320,7 @@ erasure guarantees at the storage layer.
 | Rollback warning | The vault generation is older than the marker for the same vault identity. Confirm the recovery source deliberately before proceeding. |
 | Vault missing | MasterKey lists available recovery candidates (`.bak`, `.pre-restore`) and never substitutes one silently. |
 
-## 11. Headless validation
+## 12. Headless validation
 
 The GUI tests run without a display:
 

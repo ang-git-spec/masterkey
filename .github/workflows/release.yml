@@ -195,7 +195,24 @@ jobs:
     needs: [python-artifacts, deb-packages]
     permissions:
       contents: write
+    env:
+      RELEASE_GPG_CONFIGURED: ${{ secrets.RELEASE_GPG_PRIVATE_KEY != '' && 'true' || 'false' }}
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Import release signing key
+        if: env.RELEASE_GPG_CONFIGURED == 'true'
+        env:
+          RELEASE_GPG_PRIVATE_KEY: ${{ secrets.RELEASE_GPG_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          install -d -m 0700 "${RUNNER_TEMP}/release-gnupg"
+          printf '%s\n' "${RELEASE_GPG_PRIVATE_KEY}" |
+            gpg --homedir "${RUNNER_TEMP}/release-gnupg" --batch --no-tty --import
+          gpg --homedir "${RUNNER_TEMP}/release-gnupg" --batch \
+            --list-secret-keys --with-colons | grep '^sec:' >/dev/null
+
       - name: Download release artifacts
         uses: actions/download-artifact@v4
         with:
@@ -213,11 +230,30 @@ jobs:
             fi
           done
 
-      - name: Write combined checksums
+      - name: Write combined checksums (unsigned)
+        if: env.RELEASE_GPG_CONFIGURED != 'true'
+        run: ./scripts/release-sign.sh --dir release-assets
+
+      - name: Sign release checksums
+        if: env.RELEASE_GPG_CONFIGURED == 'true'
+        env:
+          GNUPGHOME: ${{ runner.temp }}/release-gnupg
+          MASTERKEY_GPG_KEY_ID: ${{ secrets.RELEASE_GPG_KEY_ID }}
+          MASTERKEY_GPG_PASSPHRASE: ${{ secrets.RELEASE_GPG_PASSPHRASE }}
+          MASTERKEY_GPG_FINGERPRINT: ${{ secrets.RELEASE_GPG_FINGERPRINT }}
+        run: ./scripts/release-sign.sh --dir release-assets --sign
+
+      - name: Verify release signature and checksums
+        if: env.RELEASE_GPG_CONFIGURED == 'true'
+        env:
+          GNUPGHOME: ${{ runner.temp }}/release-gnupg
+          MASTERKEY_GPG_FINGERPRINT: ${{ secrets.RELEASE_GPG_FINGERPRINT }}
+        run: ./scripts/release-sign.sh --dir release-assets --verify
+
+      - name: Warn about unsigned draft
+        if: env.RELEASE_GPG_CONFIGURED != 'true'
         run: |
-          cd release-assets
-          sha256sum ./*.deb ./*.whl ./*.tar.gz > SHA256SUMS
-          cat SHA256SUMS
+          echo "::warning::Release signing skipped because RELEASE_GPG_PRIVATE_KEY is not configured."
 
       - name: Create or update draft release
         env:
@@ -225,6 +261,10 @@ jobs:
         run: |
           set -euo pipefail
           TAG="${GITHUB_REF_NAME}"
+          if [ "${RELEASE_GPG_CONFIGURED}" = "true" ] && [ ! -f release-assets/SHA256SUMS.asc ]; then
+            echo "::error::Signed release requested but SHA256SUMS.asc is missing"
+            exit 1
+          fi
           STATE="$(gh release view "${TAG}" --json isDraft --jq '.isDraft' 2>/dev/null || echo missing)"
           case "${STATE}" in
             true)
@@ -246,3 +286,11 @@ jobs:
               exit 1
               ;;
           esac
+
+      - name: Remove temporary signing key material
+        if: always()
+        run: |
+          if [ -d "${RUNNER_TEMP}/release-gnupg" ]; then
+            gpgconf --homedir "${RUNNER_TEMP}/release-gnupg" --kill all || true
+            rm -rf -- "${RUNNER_TEMP}/release-gnupg"
+          fi

@@ -1,6 +1,6 @@
 # PROJECT_PROGRESS.md — MasterKey Development Progress
 
-**Last updated**: 2026-12-09
+**Last updated**: 2026-12-10
 **Current phase**: Phase 5 — Testing and Distribution. Pre-Release Gate 1 and Gate 2 are complete:
 GitHub Actions run #2
 (https://github.com/ang-git-spec/masterkey/actions/runs/48407292294, run 2, SHA
@@ -15,20 +15,20 @@ findings M-01, L-01, L-02, and DOC-01 were remediated; informational findings I-
 and accepted-design-notes ADN-01 through ADN-05 were acknowledged by the project owner.
 Earlier: Wayland clipboard fix `66bdd2e`; GUI remediation `e9b16f3`; 100% line/branch
 coverage across the six target packages.
-**Current step**: Gate 2 review findings resolved and accepted; Gate 2 sign-off recorded;
-ready for real-world credential use.
+**Current step**: Phase 5 Step 10 release checksum and GPG signing tooling implemented and
+locally validated; pending project-owner review before any commit or push.
 **Current branch**: `main` (tracking `origin/main`)
-**Last successful validation**: 2026-12-09 — isolated `./.venv` (CPython 3.12.16 / Unicode
+**Last successful validation**: 2026-12-10 — isolated `./.venv` (CPython 3.12.16 / Unicode
 15.0.0): `python -m compileall -q src tests` PASS; `mypy src` PASS (`0 issues in 72 source
 files`); `pip-audit --requirement requirements.txt --requirement requirements-dev.txt` PASS
 (`0` known vulnerabilities); full `QT_QPA_PLATFORM=offscreen PYTHONPATH=src pytest -q` PASS
-(`506 passed`); `ruff check src tests` PASS (0 errors); `ruff format --check .` PASS (`207`
-files); coverage against the unchanged `90%` gate. No keyfile, vault, backup, lock, marker,
-`.coverage`, or `.env` files are present in the repository.
-**Last confirmed commit**: `aaa955f` — `Add Debian packaging and CI/CD release workflows`
-**Repository state**: `HEAD` was `318f0c9` at the start of Step 7. Commit `aaa955f` adds the
-reviewed Debian packaging and CI/CD workflow changes, and this progress record follows on
-`main` and is pushed to `origin/main`. No history rewrite or force-push has occurred.
+(`512 passed`); `ruff check src tests scripts` PASS (0 errors); `ruff format --check .` PASS
+(`211` files); coverage against the unchanged `90%` gate. No keyfile, vault, backup, lock,
+marker, `.coverage`, or `.env` files are present in the repository.
+**Last confirmed commit**: `026b5b8` — `Record Phase 5 Step 9 packaging and signing-readiness checks`
+**Repository state**: `HEAD` is `026b5b8` on `main`, synchronized with `origin/main`. The Step 10
+release-signing changes are uncommitted and pending review. No history rewrite or force-push has
+occurred.
 
 ## Phase 1 — Project Foundation
 
@@ -517,6 +517,41 @@ No host package was installed, and no release, signature, tag, or publication wa
 
 This step is a validation and readiness record, not a release.
 
+### Step 10 — Release artifact checksums and GPG signing tooling (2026-12-10)
+
+Phase 5 Step 10 adds reproducible release checksum and detached-signature support. No KDF
+parameters, cryptographic/storage invariants, coverage thresholds, or dependency lock files were
+changed, and no private key, keyring, or secret is committed.
+
+- `scripts/release-sign.sh` writes a sorted `SHA256SUMS` over `*.deb`, `*.whl`, and `*.tar.gz`
+  artifacts. With `--sign` it creates a detached ASCII-armored `SHA256SUMS.asc` and then
+  verifies the signature and every listed artifact; `--verify` checks an existing signature,
+  optional fingerprint pin, and all checksums without regenerating them. Options cover the
+  artifact/output directory, key ID, required fingerprint, GnuPG home, and the name of the
+  passphrase environment variable.
+- Non-interactive signing reads the passphrase only from an environment variable
+  (`MASTERKEY_GPG_PASSPHRASE` by default) and passes it to GnuPG over standard input with
+  `--pinentry-mode loopback --passphrase-fd 0`, so it never appears in `argv`, output, or logs.
+  Unprotected keys sign without a passphrase. The script fails on missing tools, an empty
+  artifact set, a bad signature, a fingerprint mismatch, a missing artifact, or a checksum
+  mismatch.
+- `.github/workflows/release.yml` now imports a key into a `0700` directory under `RUNNER_TEMP`
+  only when `RELEASE_GPG_PRIVATE_KEY` is configured. Signed builds use
+  `RELEASE_GPG_PASSPHRASE`, `RELEASE_GPG_KEY_ID`, and `RELEASE_GPG_FINGERPRINT`, verify the
+  signature and artifacts, gate draft creation on `SHA256SUMS.asc`, and always kill
+  `gpg-agent` and delete the temporary keyring. Without the private key, the job creates an
+  unsigned draft and emits a warning.
+- `tests/unit/test_release_signing.py` adds five tests with a temporary `GNUPGHOME`: sorted and
+  artifact-scoped checksums, refusal of an empty directory, detached sign/verify plus artifact
+  and checksum tampering, unexpected-fingerprint refusal, and passphrase-protected signing
+  through the environment variable.
+- Documentation updated: `packaging/debian/README.md`, `docs/build.md`, `docs/installation.md`
+  (new Section 9 user verification flow), and `CHANGELOG.md`.
+
+No project GPG key exists and no signature was produced for a real release. Checksums without a
+valid signature provide integrity but not authenticity; the signature authenticates
+`SHA256SUMS`, and users must confirm the signing fingerprint through an independent channel.
+
 ## Validation Log
 
 | Date | Task | Result |
@@ -559,6 +594,7 @@ This step is a validation and readiness record, not a release.
 | 2026-12-09 | Gate 1 closure / T003 completion | Passed — GitHub Actions run #2 (https://github.com/ang-git-spec/masterkey/actions/runs/48407292294, run 2, SHA `de90e6b`) concluded success across all three jobs: dependency audit and secret scan; Ruff format, Ruff lint, and strict Mypy; and hashed install, unit/integration tests, 90% project gate, 100% core gate, vault/backup gate, vector gate, and artifact upload. Clean-CI `--require-hashes` evidence satisfied; Feature 001 T003 recorded complete in `tasks.md` and `release-review.md` with the `setuptools==84.2.1` pin superseding the old Option D2 note. Gate 1 complete; Gate 2 remains open pending formal independent cryptographic and source-code security review sign-off |
 | 2026-12-10 | Phase 5 Step 7 Debian packaging and CI/CD | Passed — added `packaging/debian/` (reproducible two-package `dpkg-deb` recipe with byte-identical rebuilds, `md5sums`, and `SHA256SUMS-deb`), a `package-deb` CI job gated on quality/test/security, and a tag-only `release.yml` that verifies gates and prepares a draft release; changed no KDF, crypto/storage, coverage-threshold, or lockfile content; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS (0 known vulnerabilities); pytest PASS (507 passed in 30.96s); `ruff check` PASS; `ruff format --check .` PASS (210 files); secret scan clean; no keyfile/vault/backup/lock/marker/`.coverage`/`.env` files; `.deb` builds are unsigned preview packages |
 | 2026-12-10 | Phase 5 Step 9 Debian install and release readiness | Passed with signing/publication blocked — built both `.deb` files (`sha256sum -c` OK, byte-identical rebuilds, expected metadata/contents/`md5sums`) and installed, `dpkg --verify`-checked, imported from, and removed them in isolated `dpkg --root` trees (both `ii`, clean removal, host DB untouched); built and installed wheel/sdist from archived `HEAD` into a temp target (import OK, no secrets); combined `SHA256SUMS` verified; no GPG keys or `cosign`/`gh`/`debsign`/`dpkg-sig`/`reprepro` available, archives unsigned; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS; pytest PASS (507 passed in 31.59s); `ruff check` PASS; `ruff format --check .` PASS (210 files); secret scan clean |
+| 2026-12-10 | Phase 5 Step 10 release checksums and GPG signing tooling | Passed — added `scripts/release-sign.sh` (sorted artifact-scoped `SHA256SUMS`; detached ASCII-armored `SHA256SUMS.asc`; `--sign`/`--verify`, key ID, fingerprint pin, `GNUPGHOME`, and passphrase-env options; passphrase over stdin only), five tests using a temporary `GNUPGHOME` under `/tmp/opencode` (checksum scope/sort, empty-dir refusal, sign/verify plus artifact and checksum tampering, fingerprint mismatch, protected-key environment signing), optional signed release-workflow path with `0700` temporary keyring and always-cleanup, and documentation updates (`packaging/debian/README.md`, `docs/build.md`, `docs/installation.md` Section 9, `CHANGELOG.md`); manual GPG 2.4.8 probes confirmed unprotected and protected-key signing, wrong-passphrase failure, fingerprint pinning, and tamper detection; compileall PASS; mypy PASS (0 issues in 72 files); pip-audit PASS (0 known vulnerabilities); pytest PASS (512 passed in 32.69s); `ruff check src tests scripts` PASS; `ruff format --check .` PASS (211 files); secret scan clean; no private key, keyring, or secret committed; no real release signature produced |
 
 ## Commit Log
 
@@ -687,6 +723,11 @@ hashes are recorded only after confirmation.
 - Phase 5 Step 9 checks are recorded: isolated `.deb` install/verify/remove and wheel/sdist
   build/install passed. Signing and release publication remain blocked on project-owner key or
   identity provisioning; no release, signature, or tag exists.
+- Phase 5 Step 10 adds the release checksum and GPG signing tooling: `scripts/release-sign.sh`,
+  five temporary-`GNUPGHOME` tests, an optional signed path in the release workflow, and user
+  verification documentation. Local validation passes (`512 passed`). The tooling is not yet
+  committed, no project key or keyring is present, and no real release signature has been
+  produced.
 - Feature 001: T003, T043 timing, T055 sync, and T056 full validation are recorded as
   complete. T003 is complete because `requirements-dev.txt` pins `setuptools==84.2.1` with
   hashes and GitHub Actions run #2 passed the clean-CI `--require-hashes` install.

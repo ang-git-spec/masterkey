@@ -154,14 +154,59 @@ Package split and targets:
   route on 24.04.
 - Distribution libraries can be older than the hash-pinned development versions. The `.deb`
   build is not covered by `--require-hashes`; validate on the target release before use.
-- Packages are unsigned and are not uploaded to a Debian archive or PPA. See
+- Packages are not uploaded to a Debian archive or PPA. See
   [packaging/debian/README.md](../packaging/debian/README.md).
+
+### Release checksums and signing
+
+`scripts/release-sign.sh` writes `SHA256SUMS` for the release artifacts and, when a GnuPG key
+is available, a detached ASCII-armored `SHA256SUMS.asc`. It includes only `*.deb`, `*.whl`, and
+`*.tar.gz` files, sorted by name, so build notes and other files in the directory are ignored:
+
+```bash
+# Checksums only
+./scripts/release-sign.sh --dir dist
+
+# Sign with a local offline key (the passphrase is read from the environment)
+GNUPGHOME=/secure/masterkey-gnupg \
+MASTERKEY_GPG_KEY_ID=<fingerprint> \
+MASTERKEY_GPG_PASSPHRASE='<passphrase>' \
+./scripts/release-sign.sh --dir dist --sign --fingerprint <fingerprint>
+
+# Verify a downloaded release without regenerating checksums
+GNUPGHOME=/secure/masterkey-verify \
+./scripts/release-sign.sh --dir dist --verify --fingerprint <fingerprint>
+```
+
+Options and environment:
+
+| Setting | Option | Environment | Purpose |
+|---|---|---|---|
+| Artifact directory | `--dir` | `ARTIFACT_DIR` | Inputs; defaults to `dist/` |
+| Output directory | `--output` | — | Where to write `SHA256SUMS` and `.asc`; defaults to `--dir` |
+| Signing key | `--key` | `MASTERKEY_GPG_KEY_ID` | Key ID, fingerprint, or UID |
+| Required fingerprint | `--fingerprint` | `MASTERKEY_GPG_FINGERPRINT` | Signing/verification identity pin |
+| GnuPG home | `--gpg-home` | `GNUPGHOME` | Isolated keyring location |
+| Passphrase variable | `--passphrase-env` | `MASTERKEY_GPG_PASSPHRASE_ENV` | Names the variable to read; defaults to `MASTERKEY_GPG_PASSPHRASE` |
+
+The passphrase is never accepted as an argument. When set, it is passed to GnuPG over standard
+input with `--pinentry-mode loopback --passphrase-fd 0`, so it does not appear in the process
+list; the script does not print or log it. Without a passphrase, signing only works for an
+unprotected key. `--sign` writes the checksums, signs them, then verifies the signature and
+every listed artifact. `--verify` never regenerates `SHA256SUMS`; it fails on a bad signature,
+a fingerprint mismatch, a missing artifact, or a checksum mismatch.
+
+The signature authenticates `SHA256SUMS`, not each archive individually. Users bind the
+checksums to the artifacts with `sha256sum -c SHA256SUMS`. Signing keys, keyrings, and
+passphrases must stay outside the repository; use an offline key and an independent channel to
+publish its fingerprint. See
+[installation.md](installation.md#9-verify-release-artifacts) for the user verification flow.
 
 ### Packaging scope and limitations
 
-- Python artifacts and `.deb` files are unsigned local builds. No PyPI publication, Debian
-  archive, PPA, or signed repository is configured. The release workflow creates a draft
-  GitHub Release for manual review.
+- Python artifacts and `.deb` files are unsigned local builds unless `scripts/release-sign.sh`
+  is run with a project key. No PyPI publication, Debian archive, PPA, or signed repository is
+  configured. The release workflow creates a draft GitHub Release for manual review.
 - The wheel is pure Python (`py3-none-any`) and the `.deb` packages are `Architecture: all`,
   but the project is Linux-targeted; neither is tested on other platforms.
 - Builds are not guaranteed bit-for-bit reproducible across toolchains. The Debian recipe
@@ -209,11 +254,21 @@ reviewed baseline refresh in the same approved change.
 2. repeats the CPython/Unicode check, hash-checked install, Ruff, strict Mypy, `pip-audit`,
    coverage gates, and vector gate;
 3. builds the wheel, sdist, and both `.deb` packages;
-4. downloads all artifacts, writes a combined `SHA256SUMS`, and creates or updates a **draft**
+4. downloads all artifacts, writes a combined `SHA256SUMS`, and, when signing secrets are
+   configured, creates and verifies `SHA256SUMS.asc` before creating or updating a **draft**
    GitHub Release with generated notes.
 
+Signing is optional but recommended. It runs only when the `RELEASE_GPG_PRIVATE_KEY` secret is
+set. The job imports that key into a `0700` directory under `RUNNER_TEMP`, uses the passphrase
+from `RELEASE_GPG_PASSPHRASE` over standard input, enforces `RELEASE_GPG_FINGERPRINT` when
+provided, verifies the detached signature and every artifact, and always kills `gpg-agent` and
+deletes the temporary keyring. Without the private key, the job creates an unsigned draft and
+emits a warning; it also fails if signing was requested but `SHA256SUMS.asc` is missing.
+
 The final job refuses to modify an already published release. Publishing the draft is a manual
-project-owner action. No artifact is signed, and no Debian archive or PyPI upload occurs.
+project-owner action. No Debian archive or PyPI upload occurs. See
+[release signing setup](#release-checksums-and-signing) for the local commands and
+[installation.md](installation.md#9-verify-release-artifacts) for user verification.
 
 ## 5. Local quality rules
 

@@ -28,6 +28,14 @@ unreleased source tree at package version `0.1.0`.
   SHA-256 checksums.
 - Hash-pinned runtime and development dependency lock files and a GitHub Actions CI workflow
   (lint/type check, tests/coverage, dependency and secret scanning, and Debian packaging).
+- Release signing tooling: `scripts/release-sign.sh` writes `SHA256SUMS` over the `.deb`,
+  wheel, and sdist artifacts and creates or verifies a detached ASCII-armored
+  `SHA256SUMS.asc` with a local GnuPG key. Non-interactive signing reads the passphrase from an
+  environment variable and passes it to GnuPG over standard input, and the release workflow
+  imports a signing key only when the `RELEASE_GPG_PRIVATE_KEY` secret is configured, verifies
+  the signature and artifacts, and always removes the temporary keyring. `docs/build.md`,
+  `docs/installation.md`, and `packaging/debian/README.md` document setup and user
+  verification.
 
 ### Changed
 
@@ -55,8 +63,10 @@ unreleased source tree at package version `0.1.0`.
 
 ### Notes
 
-- No release has been made. There is no signed artifact, published Debian package, PPA, or
-  PyPI publication. Debian builds are unsigned preview packages.
+- No release has been made. There is no published signed artifact, published Debian package,
+  PPA, or PyPI publication. The signing tooling and optional workflow path are implemented, but
+  no project key or keyring is committed and no signature has been produced. Debian builds are
+  preview packages and do not embed an archive signature.
 - MasterKey remains Linux-targeted, requires CPython 3.12.x with Unicode 15.0.0 tables, and
   requires PySide6, installed separately or via `python3-pyside6.qtwidgets`, for the desktop
   interface. Debian packages enforce the Python 3.12 constraint and are a preview of the

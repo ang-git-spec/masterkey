@@ -113,31 +113,59 @@ that transition.
 
 ## Signing and release status
 
-These builds are **unsigned** and are not uploaded to any Debian archive or PPA. The release
-workflow creates a **draft** GitHub Release containing the two `.deb` files, the Python wheel
-and sdist, and a combined `SHA256SUMS` for review. Publishing is a manual project-owner action.
+`scripts/release-sign.sh` generates a combined `SHA256SUMS` over the `.deb`, wheel, and sdist
+artifacts. When a GnuPG key is available it also creates and verifies a detached,
+ASCII-armored `SHA256SUMS.asc`. The release workflow includes both files in a **draft** GitHub
+Release for manual review and publication.
+
+```bash
+# Checksums only
+./scripts/release-sign.sh --dir dist
+
+# Sign with an offline key; the passphrase is read from the environment
+GNUPGHOME=/secure/masterkey-gnupg \
+MASTERKEY_GPG_KEY_ID=<fingerprint> \
+MASTERKEY_GPG_PASSPHRASE='<passphrase>' \
+./scripts/release-sign.sh --dir dist --sign --fingerprint <fingerprint>
+
+# Verify a downloaded release
+GNUPGHOME=/secure/masterkey-verify \
+./scripts/release-sign.sh --dir dist --verify --fingerprint <fingerprint>
+```
+
+The passphrase is passed to GnuPG over standard input with `--pinentry-mode loopback`; it is
+never accepted as an argument or printed. Unprotected keys work without it. See
+[installation.md](../../docs/installation.md#9-verify-release-artifacts) for the step-by-step
+user verification flow.
+
+### CI signing secrets
+
+| Secret | Required | Purpose |
+|---|---|---|
+| `RELEASE_GPG_PRIVATE_KEY` | to sign | ASCII-armored private key |
+| `RELEASE_GPG_PASSPHRASE` | if protected | Key passphrase |
+| `RELEASE_GPG_KEY_ID` | recommended | Key ID or fingerprint to select |
+| `RELEASE_GPG_FINGERPRINT` | recommended | Fingerprint that signing and verification must match |
+
+The `draft-release` job imports the private key into a `0700` directory under `RUNNER_TEMP`,
+signs and verifies `SHA256SUMS`, removes the keyring, and kills `gpg-agent` even on failure.
+Without `RELEASE_GPG_PRIVATE_KEY`, the job creates an unsigned draft and emits a warning.
+
+### Signing limitations
+
+- The detached signature authenticates `SHA256SUMS`, not each archive individually;
+  `sha256sum -c` then binds the checksums to the artifacts.
+- The `.deb` archives contain only `debian-binary`, `control.tar.*`, and `data.tar.*`; no
+  `_gpgorigin` member is embedded.
+- Checksums without a valid signature provide integrity but not authenticity. Users must
+  confirm the signing fingerprint through an independent channel.
+- Debian archive or PPA signing with `debsign`, and Sigstore `cosign` keyless provenance, remain
+  future options; neither is configured.
+- Publishing the draft requires an authenticated GitHub CLI (`gh`) and project-owner action.
 
 The maintainer address in the control files (`masterkey@localhost`) is an intentional
 placeholder for local builds. Replace it with the project's real Debian maintainer address
 before any public upload.
-
-### Signing readiness
-
-Checksums provide integrity, not authenticity, and the current recipe deliberately produces
-unsigned artifacts:
-
-- Each build emits `SHA256SUMS-deb`; the release workflow emits a combined `SHA256SUMS` over
-  both `.deb` files, the wheel, and the sdist. These detect corruption or substitution but do
-  not prove origin.
-- The `.deb` archives contain only `debian-binary`, `control.tar.*`, and `data.tar.*`; no
-  `_gpgorigin` signature member is present.
-- Signing requires a project-owned key or identity: an offline GnuPG release key with
-  `debsign`/`dpkg-sig` (or a signed APT `Release`/`InRelease`), or a Sigstore identity with
-  `cosign`. Keyless provenance would also need an `id-token`/attestation step in the release
-  workflow.
-- Publishing a draft GitHub Release requires an authenticated GitHub CLI (`gh`). No signing
-  key, credential, archive upload path, PPA, or PyPI publication is configured in the
-  repository or workflow.
 
 ## Validation performed by CI
 
