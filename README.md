@@ -29,14 +29,29 @@ desktop interface) are implemented under `src/masterkey/` and covered by automat
   was completed; findings `M-01`, `L-01`, `L-02`, and `DOC-01` were remediated, informational
   findings `I-01`/`I-02` and accepted design notes `ADN-01` through `ADN-05` were formally
   accepted. Details and evidence are recorded in [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md).
-- **Packaging recipes, no published release.** Unsigned Debian (`.deb`) and Python artifact
-  recipes exist, with a tag-driven draft-release workflow. There is no signed release,
+- **Packaging and signing recipes, no published release.** Debian (`.deb`) and Python artifact
+  recipes exist, along with optional detached GPG signing (`scripts/release-sign.sh`) and a
+  tag-driven draft-release workflow. No signed release has been published, and there is no
   published Debian package, PPA, or PyPI publication.
 
 Gate 2 sign-off records that the review is complete and its findings are resolved or
 accepted; it is not a guarantee that the software is free of defects. Read
 [SECURITY.md](SECURITY.md) for the security model and its explicit limitations before
 protecting real credentials.
+
+## Interface preview
+
+The desktop interface is locked by default and requires both the master passphrase and the
+keyfile before it shows vault content. These screenshots were captured with empty fields; they
+contain no passphrase, keyfile, generated password, profile, path, or personal data.
+
+| Vault | Profiles |
+|---|---|
+| ![Vault tab with locked status and blank passphrase, keyfile, and password fields](docs/screenshots/vault-tab.png) | ![Profiles tab with an empty profile list and blank service and account fields](docs/screenshots/profiles-tab.png) |
+
+| Backup / Restore | Security Settings |
+|---|---|
+| ![Backup tab with blank backup and keyfile export paths](docs/screenshots/backup-tab.png) | ![Security tab showing default clipboard, lock, and reveal timeouts](docs/screenshots/security-tab.png) |
 
 ## Supported environment
 
@@ -52,22 +67,66 @@ Identifier canonicalization refuses to run when `unicodedata.unidata_version` di
 the approved `15.0.0`, so Unicode tables cannot drift unnoticed. Other core modules do not
 perform that check themselves.
 
-## Install and run (quick start)
+## Installation and usage
+
+### Option 1 — Clone and run in `./.venv` (recommended for `0.1.0`)
+
+This mode needs no system-wide installation and keeps the code inside the checkout:
 
 ```bash
 python3.12 -m venv .venv
 ./.venv/bin/python -m pip install --require-hashes -r requirements.txt
 ./.venv/bin/python -m pip install --no-deps --no-build-isolation -e .
 
-# Desktop application (requires PySide6 in the same environment)
+# Install PySide6 in the same environment through your approved source, then launch
 ./.venv/bin/python -m masterkey.gui.app
 ```
 
-`from masterkey.gui import main` is the equivalent programmatic entry point. The GUI raises a
-clear error when PySide6 is missing rather than falling back silently.
+The GUI refuses to start with a clear error if PySide6 is missing instead of falling back
+silently. `from masterkey.gui import main` is the equivalent programmatic entry point.
 
-Full instructions, including PySide6 handling, first-run behaviour, storage locations, and
-upgrade/uninstall cautions, are in [docs/installation.md](docs/installation.md).
+Runtime data stays outside the repository under the XDG directories, by default
+`~/.local/share/masterkey` for the vault, backups, lock, and recovery copies. Choose the keyfile
+path and backup destination yourself, preferably on a separate encrypted volume, so they are
+never written into the checkout. Back up the keyfile independently: without it, the vault
+cannot be unlocked.
+
+### Option 2 — Debian package (preview, built locally)
+
+```bash
+./packaging/debian/build-deb.sh
+cd dist && sha256sum -c SHA256SUMS-deb
+sudo apt install ./masterkey_0.1.0-1_all.deb ./masterkey-gui_0.1.0-1_all.deb
+masterkey
+```
+
+- No Debian package is published. These are local preview builds from this repository; no
+  Debian archive, PPA, or Debian archive signature is configured.
+- `masterkey` depends on `python3 (>= 3.12)`, `python3 (<< 3.13)`, `python3-argon2`, and
+  `python3-cryptography`. The Python constraint enforces the approved Unicode 15.0.0 runtime.
+- `masterkey-gui` additionally requires `python3-pyside6.qtwidgets`. Ubuntu 24.04 provides
+  Python 3.12 but does not package PySide6, so the GUI package is not installable there; use
+  Option 1 on 24.04. Debian 13+ and newer Ubuntu releases ship PySide6 with a newer Python,
+  outside the current runtime policy.
+- Distribution libraries can differ from the hash-pinned development versions. Validate on the
+  target release.
+
+### Verify release artifacts
+
+When release artifacts and signed checksums are available, confirm the signing key's
+40-character fingerprint through an independent channel, then run:
+
+```bash
+gpg --verify SHA256SUMS.asc SHA256SUMS
+sha256sum -c SHA256SUMS
+```
+
+The signature authenticates `SHA256SUMS`, not each archive individually, and `sha256sum` binds
+those checksums to the downloaded files. Checksums without a valid signature provide integrity
+but not authenticity. No signed release has been published yet; the signing and verification
+tooling is `scripts/release-sign.sh`. See
+[docs/installation.md](docs/installation.md#9-verify-release-artifacts) for the full
+step-by-step flow, storage permissions, upgrade/uninstall cautions, and Debian package caveats.
 
 ## Local data and permissions
 
@@ -133,8 +192,9 @@ claim should overstate:
 ```text
 src/masterkey/     Cryptographic core, vault, backup, generation, policy, and PySide6 GUI
 tests/             Unit, integration, GUI, vector, and fault-injection tests
-docs/              Architecture, cryptography, threat model, and storage specifications
+docs/              Architecture, cryptography, threat model, storage specs, and UI screenshots
 packaging/debian/  Debian binary packaging recipe and metadata
+scripts/           Release checksum and detached GPG signing helper
 specs/             GitHub Spec Kit feature artifacts (001, 002, 003)
 .github/           CI, Debian packaging, and release workflows
 ```

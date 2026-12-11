@@ -5,6 +5,11 @@ not published on PyPI and has no published signed release artifact. Installation
 a local Python environment from this repository, or building the preview Debian packages. When
 release artifacts exist, Section 9 explains how to verify their checksums and signature.
 
+There are two paths: run from a cloned checkout in `./.venv` (Sections 2–5; no system-wide
+install), or install locally built preview `.deb` packages (Section 6). The
+[README interface preview](../README.md#interface-preview) shows the Vault, Profiles,
+Backup/Restore, and Security Settings tabs with empty fields.
+
 ## 1. Prerequisites
 
 | Requirement | Detail |
